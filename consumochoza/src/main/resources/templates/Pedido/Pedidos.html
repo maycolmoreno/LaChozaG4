@@ -128,7 +128,7 @@
                                 </button>
                             </form>
                             <a th:href="@{/pedidos/eliminar/{id}(id=${ped.idpedido})}" class="kb-btn kb-btn-cancelar" title="Cancelar"
-                               onclick="return confirm('Cancelar este pedido?')">
+                               onclick="return cancelarConMotivo(this)">
                                 <i class="bi bi-x-lg"></i>
                             </a>
                         </div>
@@ -184,7 +184,7 @@
                                 </button>
                             </form>
                             <a th:href="@{/pedidos/eliminar/{id}(id=${ped.idpedido})}" class="kb-btn kb-btn-cancelar" title="Cancelar"
-                               onclick="return confirm('Cancelar este pedido?')">
+                               onclick="return cancelarConMotivo(this)">
                                 <i class="bi bi-x-lg"></i>
                             </a>
                         </div>
@@ -237,7 +237,7 @@
                                 </button>
                             </form>
                             <a th:href="@{/pedidos/eliminar/{id}(id=${ped.idpedido})}" class="kb-btn kb-btn-cancelar" title="Cancelar"
-                               onclick="return confirm('Cancelar este pedido?')">
+                               onclick="return cancelarConMotivo(this)">
                                 <i class="bi bi-x-lg"></i>
                             </a>
                         </div>
@@ -292,7 +292,7 @@
                                 </button>
                             </form>
                             <a th:href="@{/pedidos/eliminar/{id}(id=${ped.idpedido})}" class="kb-btn kb-btn-cancelar" title="Cancelar"
-                               onclick="return confirm('Cancelar este pedido?')">
+                               onclick="return cancelarConMotivo(this)">
                                 <i class="bi bi-x-lg"></i>
                             </a>
                         </div>
@@ -517,7 +517,7 @@
                                 </form>
                                 <a th:if="${ped.estado != 'COMPLETADO' and ped.estado != 'CANCELADO'}"
                                    th:href="@{/pedidos/eliminar/{id}(id=${ped.idpedido})}" class="btn btn-danger btn-sm"
-                                   onclick="return confirm('Cancelar este pedido?')">
+                                   onclick="return cancelarConMotivo(this)">
                                     <i class="bi bi-x-lg"></i>
                                 </a>
                                 <form th:if="${ped.estado == 'EN_COCINA'}" th:action="@{'/pedidos/finalizar/' + ${ped.idpedido}}" method="post" style="display:inline">
@@ -794,6 +794,18 @@
 
         <!-- JS toggle vista -->
         <script>
+            // Cancelar exige un motivo: queda en el historial del pedido.
+            function cancelarConMotivo(enlace) {
+                var motivo = window.prompt('Motivo de la cancelación (obligatorio):');
+                if (motivo === null) { return false; }
+                motivo = motivo.trim();
+                if (!motivo) { window.alert('Indica el motivo para cancelar el pedido.'); return false; }
+                var base = enlace.getAttribute('data-base') || enlace.getAttribute('href').split('?')[0];
+                enlace.setAttribute('data-base', base);
+                enlace.setAttribute('href', base + '?motivo=' + encodeURIComponent(motivo));
+                return true;
+            }
+
             function toggleVista(tipo) {
                 var kanban = document.getElementById('vistaKanban');
                 var tabla = document.getElementById('vistaTabla');

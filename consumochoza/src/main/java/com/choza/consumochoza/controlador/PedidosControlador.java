@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
+import com.choza.consumochoza.modelo.dto.ClienteDTO;
 import com.choza.consumochoza.modelo.dto.PedidoDTO;
 import com.choza.consumochoza.modelo.dto.PedidoDetalleDTO;
 import com.choza.consumochoza.modelo.dto.PedidosPaginadosDTO;
@@ -46,6 +47,9 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Slf4j
 public class PedidosControlador {
+
+    /** Cedula estandar de "Consumidor final": cliente por defecto cuando no se identifica a nadie. */
+    private static final String CEDULA_CONSUMIDOR_FINAL = "9999999999999";
 
     private final IPedidoService pedidoService;
     private final IUsuarioService usuarioService;
@@ -280,11 +284,14 @@ public class PedidosControlador {
                           @org.springframework.web.bind.annotation.RequestParam(name = "modoCobro", required = false, defaultValue = "AL_FINAL") String modoCobro,
                           @org.springframework.web.bind.annotation.RequestParam(name = "metodoPagoInicio", required = false, defaultValue = "EFECTIVO") String metodoPagoInicio,
                           @org.springframework.web.bind.annotation.RequestParam(name = "referenciaPagoInicio", required = false) String referenciaPagoInicio,
+                          @org.springframework.web.bind.annotation.RequestParam(name = "accion", required = false, defaultValue = "ENVIAR") String accion,
                           Model model,
                           Authentication authentication,
                           RedirectAttributes redirectAttributes) {
         Map<Integer, ProductoDTO> productosMap = new HashMap<>();
         int cantidadPedidosCreados = 0;
+        boolean pedidosEnviados = false;
+        String avisoEnvio = null;
         
         // Validar campos obligatorios (si falla, volvemos al POS sin perder lo cargado)
         if (pedido.getIdMesa() == 0) {
@@ -293,9 +300,15 @@ public class PedidosControlador {
             return "Pedido/POS";
         }
         if (pedido.getIdCliente() == 0) {
-            model.addAttribute("error", "Debe seleccionar un cliente");
-            prepararModeloPos(model, authentication, pedido);
-            return "Pedido/POS";
+            // Sin cliente identificado el pedido va a "Consumidor final" (se puede cambiar al cobrar).
+            try {
+                pedido.setIdCliente(obtenerClienteConsumidorFinal().getIdcliente());
+            } catch (Exception e) {
+                log.error("No se pudo asignar el cliente por defecto: {}", e.getMessage(), e);
+                model.addAttribute("error", "No se pudo asignar 'Consumidor final'. Selecciona un cliente.");
+                prepararModeloPos(model, authentication, pedido);
+                return "Pedido/POS";
+            }
         }
         if (pedido.getDetalles() == null || pedido.getDetalles().isEmpty()) {
             model.addAttribute("error", "Debe agregar al menos un producto al pedido");
@@ -321,6 +334,9 @@ public class PedidosControlador {
                         redirectAttributes.addFlashAttribute("error", 
                                 "Producto no encontrado con ID: " + detalle.getIdProducto());
                         return "redirect:/pedidos/nuevo";
+                    }
+                    if (!producto.isControlaStock()) {
+                        continue; // servicio (p. ej. entrada a la piscina): no tiene inventario
                     }
                     int stockDisponible = producto.getStockActual();
 
@@ -410,8 +426,7 @@ public class PedidosControlador {
                             cuenta = cuentaService.crearCuenta(pedido.getIdMesa(), pedido.getIdCliente());
                         } else {
                             cuenta = cuentaService.listarAbiertas().stream()
-                                    .filter(c -> c.getMesa() != null && c.getMesa().getIdmesa() == pedido.getIdMesa()
-                                            && c.getCliente() != null && c.getCliente().getIdcliente() == pedido.getIdCliente())
+                                    .filter(c -> c.getMesa() != null && c.getMesa().getIdmesa() == pedido.getIdMesa())
                                     .findFirst()
                                     .orElseGet(() -> cuentaService.crearCuenta(pedido.getIdMesa(), pedido.getIdCliente()));
                         }
@@ -441,6 +456,24 @@ public class PedidosControlador {
                     }
                 } catch (Exception e) {
                     log.error("Error al asociar pedido a cuenta: {}", e.getMessage(), e);
+                }
+
+                // Por defecto el pedido se envia a produccion al crearlo (cocina y/o barra segun el contenido).
+                // Con accion=GUARDAR queda PENDIENTE para enviarlo despues.
+                if (!"GUARDAR".equalsIgnoreCase(accion)) {
+                    pedidosEnviados = true;
+                    for (PedidoDTO creado : pedidosCreados) {
+                        try {
+                            pedidoService.cambiarEstado(creado.getIdpedido(), "EN_COCINA");
+                        } catch (Exception e) {
+                            pedidosEnviados = false;
+                            String detalle = (e instanceof WebClientResponseException webEx)
+                                    ? webEx.getResponseBodyAsString() : e.getMessage();
+                            avisoEnvio = "El pedido #" + creado.getIdpedido()
+                                    + " se guardo pero no se pudo enviar: " + detalle;
+                            log.error("Error al enviar el pedido {} a produccion: {}", creado.getIdpedido(), detalle);
+                        }
+                    }
                 }
             } else {
                 pedidoService.actualizar(pedido.getIdpedido(), pedido);
@@ -488,10 +521,14 @@ public class PedidosControlador {
         // Ãƒâ€°xito: para nuevos pedidos mostramos mensaje en el POS, para ediciones en la lista
         if (pedido.getIdpedido() == 0) {
             redirectAttributes.addFlashAttribute("error", null);
-            if (cantidadPedidosCreados > 1) {
-                redirectAttributes.addFlashAttribute("exito", "Pedido mixto creado y dividido en cocina y bar.");
+            if (avisoEnvio != null) {
+                redirectAttributes.addFlashAttribute("error", avisoEnvio);
+            } else if (pedidosEnviados) {
+                redirectAttributes.addFlashAttribute("exito", cantidadPedidosCreados > 1
+                        ? "Pedido enviado: una parte a cocina y otra a la barra."
+                        : "Pedido enviado.");
             } else {
-                redirectAttributes.addFlashAttribute("exito", "Pedido creado exitosamente");
+                redirectAttributes.addFlashAttribute("exito", "Pedido guardado. Quedo pendiente de enviar.");
             }
             return "redirect:/pedidos/nuevo";
         } else {
@@ -552,10 +589,16 @@ public class PedidosControlador {
     }
 
     @GetMapping("/eliminar/{id}")
-    public String eliminar(@PathVariable int id, RedirectAttributes redirectAttributes) {
+    public String eliminar(@PathVariable int id,
+                           @org.springframework.web.bind.annotation.RequestParam(name = "motivo", required = false) String motivo,
+                           RedirectAttributes redirectAttributes) {
+        if (motivo == null || motivo.isBlank()) {
+            redirectAttributes.addFlashAttribute("mensajeError", "Indica el motivo para cancelar el pedido.");
+            return "redirect:/pedidos";
+        }
         try {
-            pedidoService.eliminar(id);
-            redirectAttributes.addFlashAttribute("mensajeExito", "Pedido cancelado correctamente. Stock restaurado.");
+            pedidoService.cancelar(id, motivo.trim());
+            redirectAttributes.addFlashAttribute("mensajeExito", "Pedido #" + id + " cancelado.");
         } catch (Exception e) {
             log.error("Error al cancelar pedido {}: {}", id, e.getMessage(), e);
 
@@ -716,6 +759,20 @@ public class PedidosControlador {
         }
         ProductoDTO producto = productosMap.get(detalle.getIdProducto());
         return producto != null && categoriasBarIds.contains(producto.getCategoriaId());
+    }
+
+    /** Cliente por defecto: se reutiliza el existente o se crea la primera vez. */
+    private ClienteDTO obtenerClienteConsumidorFinal() {
+        return clienteService.listarTodos().stream()
+                .filter(c -> CEDULA_CONSUMIDOR_FINAL.equals(c.getCedula()))
+                .findFirst()
+                .orElseGet(() -> {
+                    ClienteDTO nuevo = new ClienteDTO();
+                    nuevo.setNombre("Consumidor final");
+                    nuevo.setCedula(CEDULA_CONSUMIDOR_FINAL);
+                    nuevo.setEstado(true);
+                    return clienteService.crear(nuevo);
+                });
     }
 
     private PedidoDetalleDTO clonarDetalle(PedidoDetalleDTO origen) {

@@ -111,6 +111,11 @@
                     img.onerror = function() { preview.style.display = 'none'; };
                 } else { preview.style.display = 'none'; }
             });
+            // Un servicio no tiene existencias: si el stock se deja vacio, se guarda como 0.
+            document.querySelector('form').addEventListener('submit', function() {
+                const stock = document.getElementById('stockActual');
+                if (stock && stock.value.trim() === '') stock.value = '0';
+            });
             window.addEventListener('load', function() {
                 const urlInput = document.getElementById('imagenUrl');
                 if (urlInput.value) urlInput.dispatchEvent(new Event('input'));

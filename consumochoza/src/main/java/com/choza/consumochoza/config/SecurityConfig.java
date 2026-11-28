@@ -52,8 +52,8 @@ public class SecurityConfig {
 				// BAR: ve los pedidos de bebidas pendientes de preparar
 				.requestMatchers("/bar/**").hasAnyRole("BAR", "ADMIN")
 
-				// Cancelación/eliminación lógica de pedidos: solo ADMIN
-				.requestMatchers("/pedidos/eliminar/**").hasRole("ADMIN")
+				// Cancelación de pedidos (con motivo): ADMIN cualquiera; CAMARERO solo los suyos pendientes (lo valida la API)
+				.requestMatchers("/pedidos/eliminar/**").hasAnyRole("ADMIN", "CAMARERO")
 
 				// Creación y cambios operativos de pedidos desde mesas: ADMIN/CAMARERO/CAJERO
 				.requestMatchers("/pedidos/nuevo", "/pedidos/guardar", "/pedidos/editar/**",

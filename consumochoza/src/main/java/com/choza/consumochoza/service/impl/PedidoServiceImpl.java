@@ -111,6 +111,16 @@ public class PedidoServiceImpl implements IPedidoService {
     }
 
     @Override
+    public PedidoDTO cancelar(int id, String motivo) {
+        return webClient.patch()
+                .uri(ENDPOINT + "/{id}/cancelar", id)
+                .bodyValue(java.util.Map.of("motivo", motivo))
+                .retrieve()
+                .bodyToMono(PedidoDTO.class)
+                .block(TIMEOUT);
+    }
+
+    @Override
     public void eliminar(int id) {
         webClient.delete()
                 .uri(ENDPOINT + "/{id}", id)

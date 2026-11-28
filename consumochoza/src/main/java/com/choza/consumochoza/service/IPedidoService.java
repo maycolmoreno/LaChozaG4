@@ -34,4 +34,7 @@ public interface IPedidoService {
     PedidoDTO cambiarEstado(int id, String estado);
     
     void eliminar(int id);
+
+    /** Cancela un pedido con motivo obligatorio (queda en el historial). */
+    PedidoDTO cancelar(int id, String motivo);
 }

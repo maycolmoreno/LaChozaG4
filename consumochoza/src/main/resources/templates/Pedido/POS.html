@@ -151,7 +151,7 @@
                             <div class="pos-client-search">
                                 <div class="pos-search-input">
                                     <i class="bi bi-search"></i>
-                                    <input type="text" id="clienteBusqueda" placeholder="Buscar por nombre o c&#233;dula..." autocomplete="off" />
+                                    <input type="text" id="clienteBusqueda" placeholder="Consumidor final (busca para cambiar)" autocomplete="off" />
                                 </div>
                                 <div id="clienteResultados" class="pos-client-results" style="display: none;"></div>
                                 <div id="clienteSeleccionado" class="tp-client-selected"></div>
@@ -160,8 +160,8 @@
                                 <i class="bi bi-person-plus-fill"></i> Nuevo
                             </button>
                         </div>
-                        <!-- Cuenta -->
-                        <div class="tp-config-card">
+                        <!-- Cuenta: se usa la cuenta abierta de la mesa o se crea sola (selector oculto) -->
+                        <div class="tp-config-card" style="display:none;">
                             <div class="tp-config-card-title"><i class="bi bi-wallet2"></i> Cuenta</div>
                             <div class="pos-radio-group">
                                 <label class="pos-radio-option">
@@ -297,8 +297,12 @@
                             <span>TOTAL</span>
                             <span class="tp-total-amount" id="totalPedido">$0.00</span>
                         </div>
-                        <button type="submit" class="btn tp-btn-confirmar" id="btnGuardar" disabled>
+                        <button type="submit" name="accion" value="ENVIAR" class="btn tp-btn-confirmar" id="btnGuardar" disabled>
                             <i class="bi bi-send-fill"></i> Enviar Pedido
+                        </button>
+                        <button type="submit" name="accion" value="GUARDAR" class="btn btn-link btn-sm w-100 mt-1"
+                                id="btnGuardarSinEnviar" disabled>
+                            Guardar sin enviar
                         </button>
                         <div class="tp-order-actions">
                             <button type="button" class="btn btn-outline-danger btn-sm" onclick="limpiarCarrito()">
@@ -612,11 +616,6 @@
                     mostrarErrorPos('Debe seleccionar una mesa');
                     return false;
                 }
-                if (!idCliente || idCliente === '' || idCliente === '0' || idCliente === 'undefined') {
-                    if (e) e.preventDefault();
-                    mostrarErrorPos('Debe seleccionar un cliente');
-                    return false;
-                }
                 if (!carrito || carrito.length === 0) {
                     if (e) e.preventDefault();
                     mostrarErrorPos('Debe agregar al menos un producto');
@@ -763,12 +762,14 @@
                     container.innerHTML = '<div class="tp-order-empty"><i class="bi bi-basket"></i><p>Sin productos</p><small>Toca un producto para agregarlo</small></div>';
                     hidden.innerHTML = '';
                     btnGuardar.disabled = true;
+                    document.getElementById('btnGuardarSinEnviar').disabled = true;
                     document.getElementById('totalPedido').textContent = '$0.00';
                     if (badge) badge.textContent = '0';
                     return;
                 }
 
                 btnGuardar.disabled = false;
+                document.getElementById('btnGuardarSinEnviar').disabled = false;
                 var html = '', hiddenHtml = '', total = 0;
 
                 carrito.forEach(function(item, idx) {
