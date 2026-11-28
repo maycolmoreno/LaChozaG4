@@ -338,6 +338,19 @@ public class Pedido implements Serializable {
 				: actualizado;
 	}
 
+	/**
+	 * Devuelve un pedido en produccion a PENDIENTE para que el camarero lo corrija (por ejemplo, falta un
+	 * ingrediente). Se limpian las marcas de avance: al reenviarse, cocina y barra empiezan de nuevo, porque
+	 * el contenido puede haber cambiado. No pasa por el mapa de transiciones: es una devolucion, no un avance.
+	 */
+	public Pedido devolverAPendiente() {
+		if (!estaEnCocina() && !estaEnBar()) {
+			throw new IllegalStateException("Solo se puede devolver un pedido que esta en cocina o barra. Estado: " + estado);
+		}
+		return new Pedido(idpedido, fecha, null, null, null, ESTADO_PENDIENTE, observaciones, fkUsuario, fkMesa,
+				fkCliente, fkCuenta, detalles, null, null);
+	}
+
 	/** Marca todas las partes pendientes como terminadas (uso del ADMIN) y deja el pedido listo. */
 	public Pedido conTodoLista() {
 		if (!estaEnCocina() && !estaEnBar()) {

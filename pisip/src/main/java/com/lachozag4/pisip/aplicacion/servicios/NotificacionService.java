@@ -70,6 +70,17 @@ public class NotificacionService {
     }
 
     /**
+     * Avisa a los camareros (y a cocina y barra, para que dejen de preparar) que un pedido se devolvio
+     * con un motivo: vuelve a PENDIENTE para corregirse.
+     */
+    public void notificarDevuelto(int pedidoId, String estadoNuevo, String emisor, String motivo) {
+        var dto = NotificacionPedidoDTO.de(pedidoId, "DEVUELTO", estadoNuevo, emisor, motivo);
+        messaging.convertAndSend(TOPIC_CAMARERO, dto);
+        messaging.convertAndSend(TOPIC_COCINA,   dto);
+        messaging.convertAndSend(TOPIC_BAR,      dto);
+    }
+
+    /**
      * Notifica a la barra que hay un pedido con bebidas para preparar.
      */
     public void notificarBar(int pedidoId, String estadoNuevo, String emisor) {

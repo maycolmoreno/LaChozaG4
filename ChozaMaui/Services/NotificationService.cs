@@ -60,7 +60,7 @@ public class NotificationService
             if (ws.Evento == "LISTO")
                 _notificados.Add(ws.PedidoId);
 
-            if (ws.Evento is "ENTREGADO" or "CANCELADO")
+            if (ws.Evento is "ENTREGADO" or "CANCELADO" or "DEVUELTO")
                 _notificados.Remove(ws.PedidoId);
         }
 
@@ -70,6 +70,7 @@ public class NotificationService
             "CONFIRMAR" => ("Nuevo pedido en cocina",       "PEDIDO"),
             "ENTREGADO" => ("Pedido entregado",             "PEDIDO"),
             "CANCELADO" => ("Pedido cancelado",             "PEDIDO"),
+            "DEVUELTO"  => ("Pedido devuelto por produccion", "PEDIDO"),
             _           => ("Cambio en pedido",             "PEDIDO"),
         };
 
@@ -191,11 +192,13 @@ public class NotificationService
             if (!_eventosWebSocketProcesados.Add(key))
                 return false;
 
-            if (ws.PedidoId > 0 && ws.Evento is "ENTREGADO" or "CANCELADO" or "COMPLETADO")
+            if (ws.PedidoId > 0 && ws.Evento is "ENTREGADO" or "CANCELADO" or "COMPLETADO" or "DEVUELTO")
             {
                 var prefijo = $"{ws.PedidoId}:";
                 _eventosWebSocketProcesados.RemoveWhere(k => k.StartsWith(prefijo, StringComparison.Ordinal));
-                _eventosWebSocketProcesados.Add(key);
+                // Una devolucion reinicia el ciclo: el reenvio a cocina y una nueva devolucion deben avisar de nuevo.
+                if (ws.Evento != "DEVUELTO")
+                    _eventosWebSocketProcesados.Add(key);
             }
 
             return true;

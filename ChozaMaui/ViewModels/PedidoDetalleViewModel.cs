@@ -150,6 +150,43 @@ public partial class PedidoDetalleViewModel : ObservableObject
         await CambiarEstadoRapidoAsync("CANCELADO", motivo.Trim());
     }
 
+    // Cocina o barra devuelven el pedido al camarero (ej. se acabo un ingrediente): vuelve a PENDIENTE.
+    [RelayCommand]
+    public async Task DevolverPedidoAsync()
+    {
+        if (!PuedeMarcarListo)
+            return;
+
+        var motivo = await Shell.Current.DisplayPromptAsync(
+            "Devolver pedido", "¿Por qué no se puede preparar?", "Devolver al camarero", "Volver",
+            "Motivo (ej. se acabo el pollo)", maxLength: 200);
+        if (motivo is null)
+            return; // eligio Volver
+        if (string.IsNullOrWhiteSpace(motivo))
+        {
+            MensajeCambio = "Indica el motivo para devolver el pedido.";
+            return;
+        }
+
+        IsBusy = true;
+        MensajeCambio = string.Empty;
+        try
+        {
+            var actualizado = await _pedidoWorkflow.DevolverPedidoAsync(PedidoId, motivo.Trim());
+            PedidoCompleto = actualizado;
+            AplicarPresentacion(_presentation.BuildDetail(actualizado));
+            MensajeCambio = "Pedido devuelto al camarero.";
+        }
+        catch (Exception ex)
+        {
+            MensajeCambio = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
     [RelayCommand]
     public async Task VolverAsync()
     {

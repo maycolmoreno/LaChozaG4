@@ -436,6 +436,49 @@ class RoleAuthorizationWebMvcTest {
     }
 
     @Test
+    void cocinaYBarDevuelvenPedidosSegunSuRolYElAdminSinDestino() throws Exception {
+        Pedido pedido = pedidoDominio(Pedido.ESTADO_PENDIENTE);
+        when(pedidoUseCase.devolver(10, "Se acabo el pollo", Pedido.DESTINO_COCINA)).thenReturn(pedido);
+        when(pedidoUseCase.devolver(10, "Sin hielo", Pedido.DESTINO_BAR)).thenReturn(pedido);
+        when(pedidoUseCase.devolver(10, "Revision", null)).thenReturn(pedido);
+        when(pedidoDtoMapper.toResponseDTO(pedido)).thenReturn(pedidoResponse(10, Pedido.ESTADO_PENDIENTE));
+
+        mvc.perform(patch("/api/pedidos/10/devolver").with(user("cocina").roles("COCINA"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"Se acabo el pollo\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(patch("/api/pedidos/10/devolver").with(user("bar").roles("BAR"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"Sin hielo\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(patch("/api/pedidos/10/devolver").with(user("admin").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"Revision\"}"))
+                .andExpect(status().isOk());
+
+        verify(pedidoUseCase).devolver(10, "Se acabo el pollo", Pedido.DESTINO_COCINA);
+        verify(pedidoUseCase).devolver(10, "Sin hielo", Pedido.DESTINO_BAR);
+        verify(pedidoUseCase).devolver(10, "Revision", null);
+    }
+
+    @Test
+    void camareroYCajeroNoPuedenDevolverPedidosDeProduccion() throws Exception {
+        for (String rol : new String[] { "CAMARERO", "CAJERO" }) {
+            mvc.perform(patch("/api/pedidos/10/devolver").with(user("alguien").roles(rol))
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"x\"}"))
+                    .andExpect(status().isForbidden());
+        }
+
+        verifyNoInteractions(pedidoUseCase);
+    }
+
+    @Test
+    void devolverSinMotivoSeRechaza() throws Exception {
+        mvc.perform(patch("/api/pedidos/10/devolver").with(user("cocina").roles("COCINA"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"  \"}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(pedidoUseCase);
+    }
+
+    @Test
     void cualquierRolOperativoPuedeConsultarLaProduccionPendienteDeUnDestino() throws Exception {
         when(pedidoUseCase.listarPendientesDe("BAR")).thenReturn(List.of());
 

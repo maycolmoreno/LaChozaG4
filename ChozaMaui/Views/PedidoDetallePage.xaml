@@ -258,6 +258,17 @@
                             IsVisible="{Binding PuedeMarcarListo}"
                             IsEnabled="{Binding IsBusy, Converter={StaticResource InvertBoolConverter}}" />
 
+                    <Button Text="DEVOLVER AL CAMARERO"
+                            FontAttributes="Bold"
+                            FontSize="14"
+                            HeightRequest="48"
+                            CornerRadius="16"
+                            BackgroundColor="#FEF2F2"
+                            TextColor="#B91C1C"
+                            Command="{Binding DevolverPedidoCommand}"
+                            IsVisible="{Binding PuedeMarcarListo}"
+                            IsEnabled="{Binding IsBusy, Converter={StaticResource InvertBoolConverter}}" />
+
                     <Button Text="ENTREGAR AL CLIENTE"
                             FontAttributes="Bold"
                             FontSize="15"

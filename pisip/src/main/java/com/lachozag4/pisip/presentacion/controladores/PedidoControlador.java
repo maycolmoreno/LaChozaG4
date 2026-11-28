@@ -32,6 +32,7 @@ import com.lachozag4.pisip.dominio.entidades.Pedido;
 import com.lachozag4.pisip.infraestructura.seguridad.Roles;
 import com.lachozag4.pisip.presentacion.dto.request.CambiarEstadoRequestDTO;
 import com.lachozag4.pisip.presentacion.dto.request.CancelarPedidoRequestDTO;
+import com.lachozag4.pisip.presentacion.dto.request.DevolverPedidoRequestDTO;
 import com.lachozag4.pisip.presentacion.dto.request.PedidoRequestDTO;
 import com.lachozag4.pisip.presentacion.dto.response.PedidoHistorialResponseDTO;
 import com.lachozag4.pisip.presentacion.dto.response.PedidoPaginadoResponseDTO;
@@ -236,6 +237,21 @@ public class PedidoControlador {
             notificaciones.notificarCamareroListo(idpedido, actualizado.getEstado(),
                     obtenerRolOperativo(authentication));
         }
+        return ResponseEntity.ok(responseMapper.toResponseDTO(actualizado));
+    }
+
+    /**
+     * COCINA o BAR devuelven al camarero un pedido que no pueden preparar (p. ej. falta un ingrediente).
+     * El motivo es obligatorio. Transicion: EN_COCINA | EN_BAR -> PENDIENTE (el camarero lo corrige y reenvia).
+     */
+    @PatchMapping(value = "/{id:\\d+}/devolver", consumes = "application/json")
+    @PreAuthorize(Roles.ADMIN_COCINA_BAR)
+    public ResponseEntity<PedidoResponseDTO> devolver(@PathVariable("id") int idpedido,
+                                                      @Valid @RequestBody DevolverPedidoRequestDTO request,
+                                                      Authentication authentication) {
+        var actualizado = pedidoUseCase.devolver(idpedido, request.getMotivo(), destinoDelRol(authentication));
+        notificaciones.notificarDevuelto(idpedido, actualizado.getEstado(), obtenerRolOperativo(authentication),
+                request.getMotivo());
         return ResponseEntity.ok(responseMapper.toResponseDTO(actualizado));
     }
 

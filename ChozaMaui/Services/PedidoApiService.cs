@@ -70,6 +70,15 @@ public class PedidoApiService
         return (await response.Content.ReadFromJsonAsync<PedidoResponse>())!;
     }
 
+    /// <summary>Cocina o barra devuelven al camarero un pedido que no pueden preparar (motivo obligatorio).</summary>
+    public async Task<PedidoResponse> DevolverPedidoAsync(int id, string motivo)
+    {
+        var response = await _http.PatchAsJsonAsync($"/api/pedidos/{id}/devolver", new { motivo }, _camelCase);
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(await LeerMensajeErrorAsync(response));
+        return (await response.Content.ReadFromJsonAsync<PedidoResponse>())!;
+    }
+
     // La API responde { codigo, mensaje, ... } en los errores de negocio.
     private static async Task<string> LeerMensajeErrorAsync(HttpResponseMessage response)
     {
@@ -82,7 +91,7 @@ public class PedidoApiService
         catch { /* cuerpo no JSON */ }
 
         return response.StatusCode == System.Net.HttpStatusCode.Forbidden
-            ? "Tu rol no puede cancelar este pedido."
+            ? "No tienes permiso para realizar esta accion."
             : $"No se pudo completar la operacion ({(int)response.StatusCode}).";
     }
 }

@@ -86,6 +86,15 @@ public sealed class PosOrderWorkflowService
         return actualizado;
     }
 
+    public async Task<PedidoResponse> DevolverPedidoAsync(int pedidoId, string motivo)
+    {
+        var pedidoAnterior = await ObtenerPedidoDetalleAsync(pedidoId);
+        var actualizado = await _pedidosApi.DevolverPedidoAsync(pedidoId, motivo);
+        await InvalidarPedidoCacheAsync(pedidoAnterior);
+        await GuardarPedidoEnCacheAsync(actualizado);
+        return actualizado;
+    }
+
     public async Task<string?> ValidarStockCarritoAsync(IEnumerable<ItemCarrito> carrito)
     {
         try

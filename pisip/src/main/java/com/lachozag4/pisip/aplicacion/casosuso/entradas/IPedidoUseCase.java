@@ -34,6 +34,13 @@ public interface IPedidoUseCase {
 	 */
 	Pedido marcarListo(int idpedido, String destino);
 
+	/**
+	 * Cocina o barra devuelven al camarero un pedido que no pueden preparar (motivo obligatorio): vuelve a
+	 * PENDIENTE para corregirse. Con destino COCINA o BAR solo si ese area tiene trabajo pendiente; con
+	 * destino null (ADMIN), cualquier pedido en produccion.
+	 */
+	Pedido devolver(int idpedido, String motivo, String destino);
+
 	/** Pedidos en produccion con trabajo pendiente para el destino indicado (COCINA o BAR). */
 	List<Pedido> listarPendientesDe(String destino);
 

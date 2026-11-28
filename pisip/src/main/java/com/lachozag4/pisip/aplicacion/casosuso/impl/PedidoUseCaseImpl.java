@@ -226,6 +226,32 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 	}
 
 	@Override
+	@Transactional
+	public Pedido devolver(int id, String motivo, String destino) {
+		if (motivo == null || motivo.isBlank()) {
+			throw new BusinessException("Indica el motivo por el que se devuelve el pedido.");
+		}
+		Pedido existente = obtenerPorId(id);
+		if (!existente.estaEnCocina() && !existente.estaEnBar()) {
+			throw new BusinessException("Solo se puede devolver un pedido que está en cocina o barra.");
+		}
+		// Cada area solo devuelve lo que aun tiene pendiente: si ya termino su parte, no hay nada que devolver.
+		if (Pedido.DESTINO_COCINA.equals(destino) && !existente.pendienteEnCocina()) {
+			throw new BusinessException("Cocina no tiene trabajo pendiente en este pedido.");
+		}
+		if (Pedido.DESTINO_BAR.equals(destino) && !existente.pendienteEnBar()) {
+			throw new BusinessException("La barra no tiene trabajo pendiente en este pedido.");
+		}
+		// Un pedido de una cuenta ya cerrada no se puede corregir: lo resuelve el administrador.
+		validarCuentaNoCerrada(existente);
+
+		Pedido devuelto = repositorio.guardar(existente.devolverAPendiente());
+		historialService.registrarEvento(id, PedidoHistorialService.ACCION_DEVOLVER, existente.getEstado(),
+				devuelto.getEstado(), "Motivo: " + motivo.trim());
+		return devuelto;
+	}
+
+	@Override
 	public List<Pedido> listarPendientesDe(String destino) {
 		if (Pedido.DESTINO_COCINA.equals(destino)) {
 			return repositorio.listarEnProduccion().stream().filter(Pedido::pendienteEnCocina).toList();

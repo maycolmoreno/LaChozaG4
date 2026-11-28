@@ -27,6 +27,16 @@ public class NotificacionPedidoDTO {
         return dto;
     }
 
+    /** Variante con motivo (p. ej. devolucion de un pedido por cocina o barra). */
+    public static NotificacionPedidoDTO de(int pedidoId, String evento, String estadoNuevo, String emisor,
+                                           String motivo) {
+        NotificacionPedidoDTO dto = de(pedidoId, evento, estadoNuevo, emisor);
+        if (motivo != null && !motivo.isBlank()) {
+            dto.mensaje = dto.mensaje + ": " + motivo.trim();
+        }
+        return dto;
+    }
+
     private static String generarMensaje(String evento, int pedidoId) {
         return switch (evento) {
             case "CONFIRMAR"  -> "Pedido #" + pedidoId + " enviado a cocina";
@@ -34,6 +44,7 @@ public class NotificacionPedidoDTO {
             case "LISTO"      -> "Pedido #" + pedidoId + " listo para entregar";
             case "ENTREGADO"  -> "Pedido #" + pedidoId + " entregado al cliente";
             case "CANCELADO"  -> "Pedido #" + pedidoId + " cancelado";
+            case "DEVUELTO"   -> "Pedido #" + pedidoId + " devuelto al camarero";
             default           -> "Cambio de estado en pedido #" + pedidoId;
         };
     }
