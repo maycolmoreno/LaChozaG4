@@ -217,7 +217,16 @@
                         headers: headers,
                         body: JSON.stringify({ estado: 'LISTO_PARA_ENTREGA' })
                     })
-                    .then(function(r) { return r.json(); })
+                    .then(function(r) {
+                        return r.text().then(function(texto) {
+                            var data = {};
+                            try { data = texto ? JSON.parse(texto) : {}; } catch (e) { data = { error: texto }; }
+                            if (!r.ok || data.error) {
+                                throw new Error(data.error || data.mensaje || ('Error ' + r.status));
+                            }
+                            return data;
+                        });
+                    })
                     .then(function(data) {
                         var card = btn.closest('.kds-order-card');
                         if (card) {

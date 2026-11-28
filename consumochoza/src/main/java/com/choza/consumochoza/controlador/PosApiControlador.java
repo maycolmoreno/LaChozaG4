@@ -209,7 +209,45 @@ public class PosApiControlador {
         return pedido.getDetalle().stream()
                 .filter(det -> det != null && det.getCantidad() > 0)
                 .filter(det -> !esDetalleBar(det, categoriasBarIds, productosMap))
+                .filter(det -> !esServicio(det, productosMap)) // las entradas de piscina no se preparan
                 .toList();
+    }
+
+    /**
+     * Devuelve los pedidos EN_BAR como JSON para la pantalla de barra. Solo conserva los items de la
+     * categoria BAR.
+     */
+    @GetMapping("/bar/ordenes")
+    public List<PedidoDTO> listarOrdenesBar() {
+        Set<Integer> categoriasBarIds = categoriaService.listarTodas().stream()
+                .filter(c -> c.getNombre() != null && c.getNombre().trim().equalsIgnoreCase("BAR"))
+                .map(c -> c.getIdcategoria())
+                .collect(java.util.stream.Collectors.toSet());
+
+        Map<Integer, ProductoDTO> productosMap = productoService.listarActivos().stream()
+                .collect(Collectors.toMap(ProductoDTO::getIdproducto, p -> p));
+
+        return pedidoService.listarTodos().stream()
+                .filter(p -> "EN_BAR".equals(p.getEstado()))
+                .map(this::rehidratarPedidoSiHaceFalta)
+                .peek(p -> p.setDetalle(p.getDetalle() == null ? List.of()
+                        : p.getDetalle().stream()
+                                .filter(det -> det != null && det.getCantidad() > 0)
+                                .filter(det -> esDetalleBar(det, categoriasBarIds, productosMap))
+                                .toList()))
+                .toList();
+    }
+
+    private boolean esServicio(com.choza.consumochoza.modelo.dto.PedidoDetalleDTO detalle,
+                               Map<Integer, ProductoDTO> productosMap) {
+        if (detalle == null) {
+            return false;
+        }
+        int id = detalle.getProducto() != null && detalle.getProducto().getIdproducto() > 0
+                ? detalle.getProducto().getIdproducto()
+                : detalle.getIdProducto();
+        ProductoDTO producto = productosMap.get(id);
+        return producto != null && !producto.isControlaStock();
     }
 
     private boolean esDetalleBar(com.choza.consumochoza.modelo.dto.PedidoDetalleDTO detalle,

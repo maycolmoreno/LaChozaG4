@@ -38,13 +38,19 @@ public class SecurityConfig {
 				.requestMatchers("/api/pos/cocina/**").hasAnyRole("COCINA", "ADMIN")
 
 				// Cambio de estado de pedidos desde POS/KDS
-				.requestMatchers("/api/pos/pedidos/**").hasAnyRole("CAMARERO", "ADMIN", "CAJERO", "COCINA")
+				.requestMatchers("/api/pos/pedidos/**").hasAnyRole("CAMARERO", "ADMIN", "CAJERO", "COCINA", "BAR")
+
+				// API de la pantalla de barra
+				.requestMatchers("/api/pos/bar/**").hasAnyRole("BAR", "ADMIN")
 
 				// API del POS (clientes, cuentas, pedidos activos y soporte general)
 				.requestMatchers("/api/pos/**").hasAnyRole("CAMARERO", "ADMIN", "CAJERO")
 
 				// COCINA: ve pedidos pendientes (ADMIN también puede acceder)
 				.requestMatchers("/cocina/**").hasAnyRole("COCINA", "ADMIN")
+
+				// BAR: ve los pedidos de bebidas pendientes de preparar
+				.requestMatchers("/bar/**").hasAnyRole("BAR", "ADMIN")
 
 				// Cancelación/eliminación lógica de pedidos: solo ADMIN
 				.requestMatchers("/pedidos/eliminar/**").hasRole("ADMIN")

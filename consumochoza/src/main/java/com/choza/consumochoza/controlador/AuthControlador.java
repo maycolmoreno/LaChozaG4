@@ -40,6 +40,8 @@ public class AuthControlador {
         if (auth != null) {
             if (auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_COCINA"))) {
                 return "redirect:/cocina";
+            } else if (auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_BAR"))) {
+                return "redirect:/bar";
             } else if (auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_CAJERO"))) {
                 return "redirect:/cuentas";
             } else if (auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_CAMARERO"))) {

@@ -42,8 +42,16 @@
                         <div class="col-md-6 mb-3">
                             <label for="stockActual" class="form-label">Stock Actual</label>
                             <input type="number" class="form-control" id="stockActual"
-                                   th:field="*{stockActual}" min="0" required placeholder="0" />
-                            <div class="invalid-feedback">El stock actual es obligatorio.</div>
+                                   th:field="*{stockActual}" min="0" placeholder="0" />
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" id="controlaStock"
+                                       th:field="*{controlaStock}" />
+                                <label class="form-check-label" for="controlaStock">
+                                    Controla inventario
+                                </label>
+                            </div>
+                            <small class="text-muted">Desmarca esta casilla en servicios que no tienen existencias,
+                                como las entradas a la piscina.</small>
                         </div>
                     </div>
                     <div class="mb-3">

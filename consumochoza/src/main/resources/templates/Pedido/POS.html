@@ -238,21 +238,21 @@
                     <div class="tp-products-grid" id="productosGrid">
                         <div th:each="prod : ${productos}"
                              class="pos-product-card"
-                             th:classappend="${prod.stockActual == null || prod.stockActual == 0 ? 'pos-product-out' : (prod.stockActual <= 5 ? 'pos-product-low' : '')}"
+                             th:classappend="${prod.controlaStock and (prod.stockActual == null || prod.stockActual == 0) ? 'pos-product-out' : (prod.controlaStock and prod.stockActual <= 5 ? 'pos-product-low' : '')}"
                              th:data-categoria="${prod.categoriaId}"
                              th:data-id="${prod.idproducto}"
                              th:data-nombre="${prod.nombre}"
                              th:data-precio="${prod.precio}"
-                             th:data-stock="${prod.stockActual != null ? prod.stockActual : 0}"
+                             th:data-stock="${!prod.controlaStock ? 9999 : (prod.stockActual != null ? prod.stockActual : 0)}"
                              onclick="agregarAlCarrito(this)">
                             <div class="pos-product-img">
                                 <img th:if="${prod.imagenUrl != null and !prod.imagenUrl.isEmpty()}"
                                      th:src="${prod.imagenUrl}" th:alt="${prod.nombre}" />
                                 <i th:if="${prod.imagenUrl == null or prod.imagenUrl.isEmpty()}"
                                    class="bi bi-box-seam"></i>
-                                <span th:if="${prod.stockActual == null || prod.stockActual == 0}"
+                                <span th:if="${prod.controlaStock and (prod.stockActual == null || prod.stockActual == 0)}"
                                       class="pos-stock-badge pos-stock-out">AGOTADO</span>
-                                <span th:if="${prod.stockActual != null and prod.stockActual > 0 and prod.stockActual <= 5}"
+                                <span th:if="${prod.controlaStock and prod.stockActual != null and prod.stockActual > 0 and prod.stockActual <= 5}"
                                       class="pos-stock-badge pos-stock-low"
                                       th:text="'Stock: ' + ${prod.stockActual}"></span>
                             </div>
@@ -409,7 +409,7 @@
             // ── Mapa de stock ──
             var stockMap = {};
             (productosData || []).forEach(function(p) {
-                stockMap[p.idproducto] = (p.stockActual != null && p.stockActual > 0) ? p.stockActual : 0;
+                stockMap[p.idproducto] = p.controlaStock === false ? 9999 : ((p.stockActual != null && p.stockActual > 0) ? p.stockActual : 0);
             });
             if (detallesExistentes && detallesExistentes.length > 0) {
                 detallesExistentes.forEach(function(det) {
@@ -926,13 +926,13 @@
                     .then(function(productos) {
                         if (!Array.isArray(productos) || productos.length === 0) return;
                         productos.forEach(function(p) {
-                            stockMap[p.idproducto] = (p.stockActual != null && p.stockActual > 0) ? p.stockActual : 0;
+                            stockMap[p.idproducto] = p.controlaStock === false ? 9999 : ((p.stockActual != null && p.stockActual > 0) ? p.stockActual : 0);
                         });
                         document.querySelectorAll('.pos-product-card').forEach(function(card) {
                             var id = parseInt(card.getAttribute('data-id'));
                             var prod = productos.find(function(p) { return p.idproducto === id; });
                             if (!prod) return;
-                            var stock = (prod.stockActual != null && prod.stockActual > 0) ? prod.stockActual : 0;
+                            var stock = prod.controlaStock === false ? 9999 : ((prod.stockActual != null && prod.stockActual > 0) ? prod.stockActual : 0);
                             card.setAttribute('data-stock', stock);
                             card.setAttribute('data-precio', prod.precio);
                             card.classList.remove('pos-product-out', 'pos-product-low');

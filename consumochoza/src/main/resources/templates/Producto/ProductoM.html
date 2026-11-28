@@ -123,17 +123,20 @@
 
                         <!-- Stock -->
                         <div class="mb-2">
-                            <span class="product-stock text-success" th:if="${prod.stockActual > 5}">
+                            <span class="product-stock text-success" th:if="${prod.controlaStock and prod.stockActual > 5}">
                                 <i class="bi bi-check-circle-fill"></i>
                                 <span th:text="${prod.stockActual}">0</span> Stock
                             </span>
-                            <span class="product-stock stock-low text-warning" th:if="${prod.stockActual > 0 and prod.stockActual <= 5}">
+                            <span class="product-stock stock-low text-warning" th:if="${prod.controlaStock and prod.stockActual > 0 and prod.stockActual <= 5}">
                                 <i class="bi bi-exclamation-triangle-fill"></i>
                                 <span th:text="${prod.stockActual}">0</span> STOCK BAJO
                             </span>
-                            <span class="product-stock stock-out text-danger" th:if="${prod.stockActual == 0}">
+                            <span class="product-stock stock-out text-danger" th:if="${prod.controlaStock and prod.stockActual == 0}">
                                 <i class="bi bi-x-circle-fill"></i>
                                 Agotado
+                            </span>
+                            <span class="product-stock text-primary" th:unless="${prod.controlaStock}">
+                                <i class="bi bi-infinity"></i> Servicio
                             </span>
                         </div>
 

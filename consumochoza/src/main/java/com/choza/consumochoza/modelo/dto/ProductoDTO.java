@@ -13,4 +13,6 @@ public class ProductoDTO {
     private String thumbnailUrl;
     private boolean estado;
     private int categoriaId;
+    /** false = servicio sin inventario ni preparacion (p. ej. entrada a la piscina). */
+    private boolean controlaStock = true;
 }
