@@ -43,6 +43,10 @@ public class SecurityConfig {
 				// API de la pantalla de barra
 				.requestMatchers("/api/pos/bar/**").hasAnyRole("BAR", "ADMIN")
 
+				// Cobro desde el mapa de mesas: solo ADMIN y CAJERO
+				.requestMatchers("/api/pos/cuentas/*/resumen", "/api/pos/cuentas/*/cobrar")
+				.hasAnyRole("ADMIN", "CAJERO")
+
 				// API del POS (clientes, cuentas, pedidos activos y soporte general)
 				.requestMatchers("/api/pos/**").hasAnyRole("CAMARERO", "ADMIN", "CAJERO")
 

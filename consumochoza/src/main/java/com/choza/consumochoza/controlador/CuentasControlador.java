@@ -119,7 +119,7 @@ public class CuentasControlador {
                 redirectAttributes.addFlashAttribute("mensajeError", "Solo se pueden cobrar cuentas abiertas.");
             } else {
                 List<PagoDTO> pagos = pagoService.listarPorCuenta(idcuenta);
-                double totalPagado = pagos.stream().mapToDouble(PagoDTO::getMonto).sum();
+                double totalPagado = pagos.stream().filter(p -> !p.isAnulado()).mapToDouble(PagoDTO::getMonto).sum();
                 double saldoPendiente = cuenta.getTotal() - totalPagado;
 
                 if (saldoPendiente <= 0) {
@@ -199,7 +199,7 @@ public class CuentasControlador {
             model.addAttribute("mensajeError", ex.getMessage());
         }
 
-        double totalPagado = pagos.stream().mapToDouble(PagoDTO::getMonto).sum();
+        double totalPagado = pagos.stream().filter(p -> !p.isAnulado()).mapToDouble(PagoDTO::getMonto).sum();
         double saldoPendiente = cuenta.getTotal() - totalPagado;
         if (saldoPendiente < 0) {
             saldoPendiente = 0.0;

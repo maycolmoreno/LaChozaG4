@@ -17,4 +17,7 @@ public class PagoDTO {
     private int idcaja;
     private double totalPagadoCuenta;
     private double saldoPendienteCuenta;
+    /** true = pago anulado: se conserva como registro pero no cuenta para el saldo. */
+    private boolean anulado;
+    private String motivoAnulacion;
 }

@@ -20,12 +20,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.choza.consumochoza.modelo.dto.ClienteDTO;
 import com.choza.consumochoza.modelo.dto.CuentaDTO;
+import com.choza.consumochoza.modelo.dto.PagoDTO;
 import com.choza.consumochoza.modelo.dto.PedidoDTO;
 import com.choza.consumochoza.modelo.dto.ProductoDTO;
 import com.choza.consumochoza.modelo.dto.ReporteVentasDiaDTO;
 import com.choza.consumochoza.service.ICategoriaService;
 import com.choza.consumochoza.service.IClienteService;
 import com.choza.consumochoza.service.ICuentaService;
+import com.choza.consumochoza.service.IPagoService;
 import com.choza.consumochoza.service.IPedidoService;
 import com.choza.consumochoza.service.IProductoService;
 import com.choza.consumochoza.service.IReporteService;
@@ -47,6 +49,7 @@ public class PosApiControlador {
     private final IProductoService productoService;
     private final IReporteService reporteService;
     private final ICategoriaService categoriaService;
+    private final IPagoService pagoService;
 
     /**
      * Busca clientes por nombre o cédula para el autocompletado del POS.
@@ -119,6 +122,116 @@ public class PosApiControlador {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
+    }
+
+    /**
+     * Resumen de cobro de una cuenta (total, pagado, saldo) para el cobro desde el mapa de mesas.
+     * Los pagos anulados no cuentan.
+     */
+    @GetMapping("/cuentas/{id}/resumen")
+    public ResponseEntity<Map<String, Object>> resumenCuenta(@PathVariable int id) {
+        try {
+            CuentaDTO cuenta = cuentaService.obtenerPorId(id);
+            double pagado = pagoService.listarPorCuenta(id).stream()
+                    .filter(p -> !p.isAnulado())
+                    .mapToDouble(PagoDTO::getMonto).sum();
+            double saldo = Math.max(0.0, redondear(cuenta.getTotal() - pagado));
+
+            long pedidosEnProceso = 0;
+            if (cuenta.getMesa() != null) {
+                int idMesa = cuenta.getMesa().getIdmesa();
+                pedidosEnProceso = pedidoService.listarTodos().stream()
+                        .filter(p -> p.getMesa() != null && p.getMesa().getIdmesa() == idMesa)
+                        .filter(p -> java.util.List.of("PENDIENTE", "EN_COCINA", "EN_BAR", "LISTO_PARA_ENTREGA")
+                                .contains(p.getEstado()))
+                        .count();
+            }
+
+            Map<String, Object> resp = new HashMap<>();
+            resp.put("idcuenta", cuenta.getIdcuenta());
+            resp.put("estado", cuenta.getEstado());
+            resp.put("total", redondear(cuenta.getTotal()));
+            resp.put("pagado", redondear(pagado));
+            resp.put("saldo", saldo);
+            resp.put("mesa", cuenta.getMesa() != null ? cuenta.getMesa().getNumero() : null);
+            resp.put("cliente", cuenta.getCliente() != null ? cuenta.getCliente().getNombre() : null);
+            resp.put("pedidosEnProceso", pedidosEnProceso);
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", mensajeDe(e)));
+        }
+    }
+
+    /**
+     * Cobra el saldo pendiente de la cuenta en efectivo. Si se informa lo recibido, calcula el cambio.
+     * Las transferencias requieren comprobante y se registran en la pantalla de pagos de la cuenta.
+     */
+    @PostMapping("/cuentas/{id}/cobrar")
+    public ResponseEntity<Map<String, Object>> cobrarCuenta(@PathVariable int id,
+                                                           @RequestBody Map<String, Object> body) {
+        try {
+            String metodo = String.valueOf(body.getOrDefault("metodo", "EFECTIVO")).trim().toUpperCase();
+            if (!"EFECTIVO".equals(metodo)) {
+                return ResponseEntity.badRequest().body(Map.of("error",
+                        "Las transferencias necesitan comprobante: usa la pantalla de pagos de la cuenta."));
+            }
+
+            CuentaDTO cuenta = cuentaService.obtenerPorId(id);
+            if (!"ABIERTA".equalsIgnoreCase(cuenta.getEstado())) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Solo se pueden cobrar cuentas abiertas."));
+            }
+            double pagado = pagoService.listarPorCuenta(id).stream()
+                    .filter(p -> !p.isAnulado())
+                    .mapToDouble(PagoDTO::getMonto).sum();
+            double saldo = redondear(cuenta.getTotal() - pagado);
+            if (saldo <= 0) {
+                return ResponseEntity.badRequest().body(Map.of("error", "La cuenta ya no tiene saldo pendiente."));
+            }
+
+            String referencia = "COBRO-MAPA";
+            double cambio = 0.0;
+            Object recibidoRaw = body.get("montoRecibido");
+            if (recibidoRaw != null && !String.valueOf(recibidoRaw).isBlank()) {
+                double recibido = Double.parseDouble(String.valueOf(recibidoRaw));
+                if (recibido < saldo) {
+                    return ResponseEntity.badRequest().body(Map.of("error",
+                            "El valor recibido no puede ser menor al saldo a cobrar."));
+                }
+                cambio = redondear(recibido - saldo);
+                referencia = String.format(java.util.Locale.US, "RECIBIDO: %.2f | CAMBIO: %.2f", recibido, cambio);
+            }
+
+            var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            String usuario = auth != null ? auth.getName() : "sistema";
+            pagoService.registrarPago(id, saldo, "EFECTIVO", referencia, usuario);
+
+            Map<String, Object> resp = new HashMap<>();
+            resp.put("cobrado", saldo);
+            resp.put("cambio", cambio);
+            resp.put("mensaje", "Cuenta cobrada.");
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", mensajeDe(e)));
+        }
+    }
+
+    private static double redondear(double valor) {
+        return Math.round(valor * 100.0) / 100.0;
+    }
+
+    /** Extrae el mensaje de negocio de la respuesta de la API ({"mensaje": "..."}) si existe. */
+    private static String mensajeDe(Exception e) {
+        if (e instanceof org.springframework.web.reactive.function.client.WebClientResponseException webEx) {
+            String cuerpo = webEx.getResponseBodyAsString();
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"mensaje\"\\s*:\\s*\"([^\"]*)\"").matcher(cuerpo);
+            if (m.find()) {
+                return m.group(1);
+            }
+            if (cuerpo != null && !cuerpo.isBlank()) {
+                return cuerpo;
+            }
+        }
+        return e.getMessage() != null ? e.getMessage() : "No se pudo completar la operacion.";
     }
 
     /**
