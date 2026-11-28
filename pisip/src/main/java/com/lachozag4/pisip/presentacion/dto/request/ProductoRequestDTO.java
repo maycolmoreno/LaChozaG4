@@ -18,7 +18,7 @@ public class ProductoRequestDTO {
 	@DecimalMin(value = "0.01", message = "El precio debe ser mayor a 0")
 	@DecimalMax(value = "99.99", message = "El precio es demasiado alto")
 	private double precio;
-	@Min(value = 1, message = "Mínimo debe ser al menos 1 producto")
+	@Min(value = 0, message = "El stock no puede ser negativo")
 	@Max(value = 50, message = "Máximo debe ser 50 productos")
 	private int stockActual;
 	@Size(max = 500, message = "La descripción no debe superar 500 caracteres")

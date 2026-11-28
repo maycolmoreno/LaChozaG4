@@ -40,7 +40,7 @@ public class ProductoRepositorioImpl implements IProductoRepositorio {
 
 	@Override
 	public List<Producto> listarActivos() {
-		return jpaRepositorio.findByEstadoAndStockActualGreaterThan(true, 0).stream().map(mapper::toDomain).toList();
+		return jpaRepositorio.findVendibles().stream().map(mapper::toDomain).toList();
 	}
 
 	@Override
