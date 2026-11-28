@@ -1,6 +1,10 @@
 package com.lachozag4.pisip.aplicacion.casosuso.impl;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.any;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -16,6 +20,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.lachozag4.pisip.aplicacion.excepciones.BusinessException;
+import com.lachozag4.pisip.dominio.servicios.IGestionStockServicio;
+import com.lachozag4.pisip.dominio.repositorios.IPagoRepositorio;
+import com.lachozag4.pisip.aplicacion.servicios.PedidoHistorialService;
 import com.lachozag4.pisip.dominio.entidades.Cliente;
 import com.lachozag4.pisip.dominio.entidades.Cuenta;
 import com.lachozag4.pisip.dominio.entidades.Mesa;
@@ -32,6 +39,9 @@ class CuentaUseCaseImplTest {
     @Mock private IPedidoRepositorio pedidoRepositorio;
     @Mock private IClienteRepositorio clienteRepositorio;
     @Mock private IMesaRepositorio mesaRepositorio;
+    @Mock private PedidoHistorialService historialService;
+    @Mock private IPagoRepositorio pagoRepositorio;
+    @Mock private IGestionStockServicio stockServicio;
 
     @InjectMocks private CuentaUseCaseImpl useCase;
 
@@ -69,5 +79,55 @@ class CuentaUseCaseImplTest {
 
         verify(pedidoRepositorio, never()).actualizar(org.mockito.ArgumentMatchers.any(Pedido.class));
         verify(repositorio, never()).actualizar(org.mockito.ArgumentMatchers.any(Cuenta.class));
+    }
+
+    private Cuenta cuentaAbierta() {
+        Mesa mesa = new Mesa(3, 7, 4, false, 1);
+        Cliente cliente = new Cliente(2, "Cliente", "123", "", "", "", true);
+        return new Cuenta(5, LocalDateTime.now(), null, Cuenta.ESTADO_ABIERTA, 10.0, mesa, cliente);
+    }
+
+    @Test
+    void noSePuedeMarcarPagadaManualmenteSinPasarPorPago() {
+        when(repositorio.buscarPorId(5)).thenReturn(Optional.of(cuentaAbierta()));
+
+        assertThatThrownBy(() -> useCase.cambiarEstado(5, Cuenta.ESTADO_PAGADA))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("registrar el pago completo");
+
+        verify(repositorio, never()).actualizar(any(Cuenta.class));
+        verify(pedidoRepositorio, never()).actualizar(any(Pedido.class));
+        verify(mesaRepositorio, never()).buscarPorId(anyInt());
+    }
+
+    @Test
+    void noSePuedeAnularCuentaConPagosRegistrados() {
+        when(repositorio.buscarPorId(5)).thenReturn(Optional.of(cuentaAbierta()));
+        when(pagoRepositorio.totalPagadoCuenta(5)).thenReturn(4.0);
+
+        assertThatThrownBy(() -> useCase.cambiarEstado(5, Cuenta.ESTADO_ANULADA))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("pagos registrados");
+
+        verify(repositorio, never()).actualizar(any(Cuenta.class));
+        verify(stockServicio, never()).restaurar(any());
+    }
+
+    @Test
+    void anularCancelaLosPedidosActivosYDevuelveSuStock() {
+        Cuenta cuenta = cuentaAbierta();
+        Pedido enCocina = new Pedido(9, LocalDateTime.now(), LocalDateTime.now(), null, null,
+                Pedido.ESTADO_EN_COCINA, null, null, cuenta.getFkMesa(), cuenta.getFkCliente(), cuenta, List.of());
+
+        when(repositorio.buscarPorId(5)).thenReturn(Optional.of(cuenta));
+        when(pedidoRepositorio.listarPorCuenta(5)).thenReturn(List.of(enCocina));
+        when(pedidoRepositorio.actualizar(any(Pedido.class))).thenAnswer(i -> i.getArgument(0));
+        when(repositorio.actualizar(any(Cuenta.class))).thenAnswer(i -> i.getArgument(0));
+
+        var anulada = useCase.cambiarEstado(5, Cuenta.ESTADO_ANULADA);
+
+        assertThat(anulada.getEstado()).isEqualTo(Cuenta.ESTADO_ANULADA);
+        verify(stockServicio).restaurar(enCocina.getDetalles());
+        verify(pedidoRepositorio).actualizar(argThat(p -> Pedido.ESTADO_CANCELADO.equals(p.getEstado())));
     }
 }

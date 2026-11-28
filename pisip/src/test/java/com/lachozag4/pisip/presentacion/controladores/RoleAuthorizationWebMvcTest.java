@@ -201,6 +201,8 @@ class RoleAuthorizationWebMvcTest {
         when(pedidoRequestMapper.toDomain(any(PedidoRequestDTO.class))).thenReturn(pedido);
         when(pedidoUseCase.crear(pedido)).thenReturn(pedido);
         when(pedidoDtoMapper.toResponseDTO(pedido)).thenReturn(response);
+        when(usuarioUseCase.buscarPorUsername("cajero"))
+                .thenReturn(java.util.Optional.of(usuarioDe("cajero", "CAJERO")));
         when(cajaUseCase.obtenerCajaAbierta()).thenReturn(cajaAbierta());
 
         mvc.perform(post("/api/pedidos")
@@ -288,6 +290,8 @@ class RoleAuthorizationWebMvcTest {
         when(pedidoRequestMapper.toDomain(any(PedidoRequestDTO.class))).thenReturn(pedido);
         when(pedidoUseCase.crear(pedido)).thenReturn(pedido);
         when(pedidoDtoMapper.toResponseDTO(pedido)).thenReturn(response);
+        when(usuarioUseCase.buscarPorUsername("camarero"))
+                .thenReturn(java.util.Optional.of(usuarioDe("camarero", "CAMARERO")));
 
         mvc.perform(post("/api/pedidos")
                         .with(user("camarero").roles("CAMARERO"))
@@ -626,6 +630,48 @@ class RoleAuthorizationWebMvcTest {
     private CajaTurno cajaAbierta() {
         return new CajaTurno(3, LocalDateTime.now(), null, 20.0, null, null, null,
                 CajaTurno.ESTADO_ABIERTA, "cajero", null, null);
+    }
+
+    private static Usuario usuarioDe(String username, String rol) {
+        return new Usuario(9, username, "x", "Nombre " + username, rol, true, false);
+    }
+
+    @Test
+    void camareroNoPuedeRegistrarPedidosANombreDeOtroUsuario() throws Exception {
+        Pedido pedido = pedidoDominio(Pedido.ESTADO_PENDIENTE); // el cuerpo trae idUsuario = 1
+        Usuario camarero = usuarioDe("camarero", "CAMARERO");
+        PedidoResponseDTO response = pedidoResponse(17, Pedido.ESTADO_PENDIENTE);
+
+        when(pedidoRequestMapper.toDomain(any(PedidoRequestDTO.class))).thenReturn(pedido);
+        when(usuarioUseCase.buscarPorUsername("camarero")).thenReturn(java.util.Optional.of(camarero));
+        when(pedidoUseCase.crear(pedido)).thenReturn(pedido);
+        when(pedidoDtoMapper.toResponseDTO(pedido)).thenReturn(response);
+
+        mvc.perform(post("/api/pedidos")
+                        .with(user("camarero").roles("CAMARERO"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(PEDIDO_VALIDO))
+                .andExpect(status().isCreated());
+
+        org.junit.jupiter.api.Assertions.assertSame(camarero, pedido.getFkUsuario());
+    }
+
+    @Test
+    void adminPuedeRegistrarPedidosANombreDeOtroUsuario() throws Exception {
+        Pedido pedido = pedidoDominio(Pedido.ESTADO_PENDIENTE);
+        PedidoResponseDTO response = pedidoResponse(18, Pedido.ESTADO_PENDIENTE);
+
+        when(pedidoRequestMapper.toDomain(any(PedidoRequestDTO.class))).thenReturn(pedido);
+        when(pedidoUseCase.crear(pedido)).thenReturn(pedido);
+        when(pedidoDtoMapper.toResponseDTO(pedido)).thenReturn(response);
+
+        mvc.perform(post("/api/pedidos")
+                        .with(user("admin").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(PEDIDO_VALIDO))
+                .andExpect(status().isCreated());
+
+        verify(usuarioUseCase, never()).buscarPorUsername(any());
     }
 
     @TestConfiguration

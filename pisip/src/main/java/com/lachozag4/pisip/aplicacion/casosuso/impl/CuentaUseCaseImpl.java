@@ -14,6 +14,8 @@ import com.lachozag4.pisip.dominio.entidades.Pedido;
 import com.lachozag4.pisip.dominio.repositorios.IClienteRepositorio;
 import com.lachozag4.pisip.dominio.repositorios.ICuentaRepositorio;
 import com.lachozag4.pisip.dominio.repositorios.IMesaRepositorio;
+import com.lachozag4.pisip.dominio.repositorios.IPagoRepositorio;
+import com.lachozag4.pisip.dominio.servicios.IGestionStockServicio;
 import com.lachozag4.pisip.dominio.repositorios.IPedidoRepositorio;
 
 import lombok.RequiredArgsConstructor;
@@ -21,11 +23,15 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class CuentaUseCaseImpl implements ICuentaUseCase {
 
+	private static final double EPSILON = 0.0001;
+
 	private final ICuentaRepositorio repositorio;
 	private final IPedidoRepositorio pedidoRepositorio;
 	private final IClienteRepositorio clienteRepositorio;
 	private final IMesaRepositorio mesaRepositorio;
 	private final PedidoHistorialService historialService;
+	private final IPagoRepositorio pagoRepositorio;
+	private final IGestionStockServicio stockServicio;
 
 	@Override
 	@Transactional
@@ -74,24 +80,30 @@ public class CuentaUseCaseImpl implements ICuentaUseCase {
 	@Transactional
 	public Cuenta cambiarEstado(int idcuenta, String nuevoEstado) {
 		Cuenta existente = obtenerPorId(idcuenta);
-
 		if (existente.estaCerrada()) {
 			throw new BusinessException("La cuenta ya está cerrada con estado " + existente.getEstado());
 		}
-
-		if (!Cuenta.ESTADO_PAGADA.equals(nuevoEstado) && !Cuenta.ESTADO_ANULADA.equals(nuevoEstado)) {
+		// PAGADA solo se alcanza registrando el pago completo (PagoUseCase), para que el
+		// cuadre de caja siempre refleje el dinero cobrado.
+		if (Cuenta.ESTADO_PAGADA.equals(nuevoEstado)) {
+			throw new BusinessException(
+					"Una cuenta pasa a PAGADA solo al registrar el pago completo; no se puede marcar como pagada manualmente.");
+		}
+		if (!Cuenta.ESTADO_ANULADA.equals(nuevoEstado)) {
 			throw new BusinessException("Estado de cuenta no válido: " + nuevoEstado);
 		}
-
-		// Al pagar, marcar como COMPLETADO todos los pedidos activos de la cuenta
-		if (Cuenta.ESTADO_PAGADA.equals(nuevoEstado)) {
-			pedidoRepositorio.listarPorCuenta(idcuenta).stream()
-					.filter(p -> !p.esEstadoFinal())
-					.forEach(p -> {
-						var actualizado = pedidoRepositorio.actualizar(p.conEstadoForzado(Pedido.ESTADO_COMPLETADO));
-						historialService.registrarCambioEstado(p, actualizado);
-					});
+		// Sin reverso de pagos, anular una cuenta con dinero cobrado descuadraria la caja.
+		if (pagoRepositorio.totalPagadoCuenta(idcuenta) > EPSILON) {
+			throw new BusinessException("No se puede anular una cuenta con pagos registrados.");
 		}
+		// Al anular, los pedidos activos se cancelan y se devuelve su stock.
+		pedidoRepositorio.listarPorCuenta(idcuenta).stream()
+				.filter(p -> !p.esEstadoFinal())
+				.forEach(p -> {
+					stockServicio.restaurar(p.getDetalles());
+					var cancelado = pedidoRepositorio.actualizar(p.conEstadoForzado(Pedido.ESTADO_CANCELADO));
+					historialService.registrarCambioEstado(p, cancelado);
+				});
 
 		LocalDateTime ahora = LocalDateTime.now();
 		Cuenta actualizada = existente.conEstado(nuevoEstado, ahora);

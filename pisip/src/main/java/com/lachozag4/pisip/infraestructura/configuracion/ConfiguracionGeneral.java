@@ -117,8 +117,10 @@ return new ClienteUseCaseImpl(repositorio);
 @Bean
 ICuentaUseCase cuentaUseCase(ICuentaRepositorio repositorio, IPedidoRepositorio pedidoRepositorio,
 IClienteRepositorio clienteRepositorio, IMesaRepositorio mesaRepositorio,
-PedidoHistorialService historialService) {
-return new CuentaUseCaseImpl(repositorio, pedidoRepositorio, clienteRepositorio, mesaRepositorio, historialService);
+PedidoHistorialService historialService, IPagoRepositorio pagoRepositorio,
+com.lachozag4.pisip.dominio.servicios.IGestionStockServicio stockServicio) {
+return new CuentaUseCaseImpl(repositorio, pedidoRepositorio, clienteRepositorio, mesaRepositorio, historialService,
+pagoRepositorio, stockServicio);
 }
 
 @Bean

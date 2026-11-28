@@ -71,7 +71,7 @@ public class CuentaControlador {
 	}
 
 	@PatchMapping(value = "/{id:\\d+}/estado", consumes = "application/json")
-	@PreAuthorize(Roles.ADMIN_CAJERO)
+	@PreAuthorize(Roles.SOLO_ADMIN)
 	public ResponseEntity<CuentaResponseDTO> cambiarEstado(@PathVariable("id") int idcuenta,
 			@Valid @RequestBody CambiarEstadoRequestDTO request) {
 		var actualizada = cuentaUseCase.cambiarEstado(idcuenta, request.getEstado());

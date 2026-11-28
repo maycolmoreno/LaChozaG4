@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.lachozag4.pisip.aplicacion.casosuso.entradas.ICajaUseCase;
 import com.lachozag4.pisip.aplicacion.casosuso.entradas.IPedidoUseCase;
+import com.lachozag4.pisip.aplicacion.casosuso.entradas.IUsuarioUseCase;
 import com.lachozag4.pisip.aplicacion.excepciones.BusinessException;
 import com.lachozag4.pisip.aplicacion.excepciones.NotFoundException;
 import com.lachozag4.pisip.aplicacion.servicios.NotificacionService;
@@ -51,6 +52,7 @@ public class PedidoControlador {
     private final PedidoRequestMapper pedidoRequestMapper; // RequestDTO -> Dominio
     private final NotificacionService notificaciones;
     private final PedidoHistorialService historialService;
+    private final IUsuarioUseCase usuarioUseCase;
 
     // =======================
     //         QUERIES
@@ -134,6 +136,7 @@ public class PedidoControlador {
                                                    Authentication authentication) {
         validarCajaAbiertaSiCajero(authentication);
 		var dominio = pedidoRequestMapper.toDomain(request);
+        asignarUsuarioDelToken(dominio, authentication);
         var creado  = pedidoUseCase.crear(dominio);
         var body    = responseMapper.toResponseDTO(creado);
         return ResponseEntity
@@ -149,6 +152,7 @@ public class PedidoControlador {
             Authentication authentication) {
         validarCajaAbiertaSiCajero(authentication);
         var dominio = pedidoRequestMapper.toDomain(request);
+        asignarUsuarioDelToken(dominio, authentication);
         var creado = pedidoUseCase.crearConCuenta(dominio, estadoDestino);
         var body = responseMapper.toResponseDTO(creado);
         return ResponseEntity
@@ -163,6 +167,7 @@ public class PedidoControlador {
                                                         Authentication authentication) {
         validarCajaAbiertaSiCajero(authentication);
 		var dominio      = pedidoRequestMapper.toDomain(request);
+        conservarUsuarioOriginal(dominio, idpedido, authentication);
         var actualizado  = pedidoUseCase.actualizar(idpedido, dominio);
         return ResponseEntity.ok(responseMapper.toResponseDTO(actualizado));
     }
@@ -252,6 +257,27 @@ public class PedidoControlador {
     public ResponseEntity<Void> eliminar(@PathVariable("id") int idpedido) {
         pedidoUseCase.eliminar(idpedido);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * El usuario del pedido sale del token, no del cuerpo de la peticion: un camarero o cajero
+     * no puede registrar pedidos a nombre de otra persona. El ADMIN puede indicar otro usuario.
+     */
+    private void asignarUsuarioDelToken(Pedido dominio, Authentication authentication) {
+        if (tieneRol(authentication, Roles.ADMIN)) {
+            return;
+        }
+        var usuario = usuarioUseCase.buscarPorUsername(authentication.getName())
+                .orElseThrow(() -> new NotFoundException("Usuario no encontrado: " + authentication.getName()));
+        dominio.setFkUsuario(usuario);
+    }
+
+    /** Al editar un pedido, quien no es ADMIN conserva al responsable original. */
+    private void conservarUsuarioOriginal(Pedido dominio, int idpedido, Authentication authentication) {
+        if (tieneRol(authentication, Roles.ADMIN)) {
+            return;
+        }
+        dominio.setFkUsuario(pedidoUseCase.obtenerPorId(idpedido).getFkUsuario());
     }
 
     private void validarCajaAbiertaSiCajeroSiEnviaACocina(String estadoSolicitado, Authentication authentication) {

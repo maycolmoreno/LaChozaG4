@@ -80,14 +80,20 @@ public sealed class PagoWorkflowService
 
     public async Task<PagoCierreMesaResult> CerrarMesaCobradaAsync(CuentaResponse cuenta, PedidoResponse pedido)
     {
-        var cuentaCerrada = await CerrarCuentaAsync(cuenta);
-        var mesaLiberada = await LiberarMesaAsync(pedido);
+        // El servidor marca la cuenta como PAGADA y libera la mesa al registrar el pago completo.
+        // PAGADA solo se alcanza por pago, asi que el cliente ya no la fuerza (PATCH /estado es solo ADMIN).
+        cuenta.Estado = "PAGADA";
+
+        var mesaLiberada = pedido.Mesa;
+        if (mesaLiberada is not null)
+            mesaLiberada.Estado = true;
+
         await InvalidarResumenCuentaAsync(cuenta.Idcuenta);
 
         if (pedido.Mesa is not null)
             await _cache.RemoveAsync(BuildCuentaMesaKey(pedido.Mesa.Idmesa));
 
-        return new PagoCierreMesaResult(cuentaCerrada, mesaLiberada);
+        return new PagoCierreMesaResult(cuenta, mesaLiberada);
     }
 
     public Task<PagoResponse> RegistrarPagoAsync(
