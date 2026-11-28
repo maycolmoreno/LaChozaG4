@@ -41,6 +41,7 @@ public partial class PedidoDetalleViewModel : ObservableObject
     [ObservableProperty] private double impuestos;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PuedeMarcarListo))]
+    [NotifyPropertyChangedFor(nameof(PuedeCancelarPedido))]
     private PedidoResponse? pedidoCompleto;
 
     [ObservableProperty] private string mensajeCambio = string.Empty;
@@ -97,7 +98,7 @@ public partial class PedidoDetalleViewModel : ObservableObject
     }
 
     [RelayCommand]
-    public async Task CambiarEstadoRapidoAsync(string nuevoEstado)
+    public async Task CambiarEstadoRapidoAsync(string nuevoEstado, string? motivo = null)
     {
         if (string.IsNullOrWhiteSpace(nuevoEstado) || nuevoEstado == Estado)
             return;
@@ -118,7 +119,7 @@ public partial class PedidoDetalleViewModel : ObservableObject
         MensajeCambio = string.Empty;
         try
         {
-            var actualizado = await _pedidoWorkflow.CambiarEstadoPedidoAsync(PedidoId, nuevoEstado);
+            var actualizado = await _pedidoWorkflow.CambiarEstadoPedidoAsync(PedidoId, nuevoEstado, motivo);
             PedidoCompleto = actualizado;
             AplicarPresentacion(_presentation.BuildDetail(actualizado));
             MensajeCambio = $"Estado actualizado: {EstadoBadgeTexto}";
@@ -136,7 +137,17 @@ public partial class PedidoDetalleViewModel : ObservableObject
     [RelayCommand]
     public async Task CancelarPedidoAsync()
     {
-        await CambiarEstadoRapidoAsync("CANCELADO");
+        var motivo = await Shell.Current.DisplayPromptAsync(
+            "Cancelar pedido", "¿Por qué se cancela el pedido?", "Cancelar pedido", "Volver",
+            "Motivo", maxLength: 200);
+        if (motivo is null)
+            return; // eligio Volver
+        if (string.IsNullOrWhiteSpace(motivo))
+        {
+            MensajeCambio = "Indica el motivo para cancelar el pedido.";
+            return;
+        }
+        await CambiarEstadoRapidoAsync("CANCELADO", motivo.Trim());
     }
 
     [RelayCommand]
@@ -166,7 +177,13 @@ public partial class PedidoDetalleViewModel : ObservableObject
                _session.Rol?.Equals("COCINA", StringComparison.OrdinalIgnoreCase) == true ||
                _session.Rol?.Equals("BAR", StringComparison.OrdinalIgnoreCase) == true);
     public bool PuedeEntregarCliente => Estado is "LISTO" or "LISTO_PARA_ENTREGA";
-    public bool PuedeCancelarPedido => Estado is not ("COMPLETADO" or "ENTREGADO" or "CANCELADO");
+    // ADMIN cancela cualquier pedido activo; el camarero, solo los suyos y mientras estan PENDIENTES.
+    public bool PuedeCancelarPedido =>
+        Estado is not ("COMPLETADO" or "ENTREGADO" or "CANCELADO") &&
+        (string.Equals(_session.Rol, "ADMIN", StringComparison.OrdinalIgnoreCase) ||
+         (string.Equals(_session.Rol, "CAMARERO", StringComparison.OrdinalIgnoreCase) &&
+          Estado == "PENDIENTE" &&
+          string.Equals(PedidoCompleto?.Usuario?.Username, _session.Username, StringComparison.OrdinalIgnoreCase)));
 
     private void AplicarPresentacion(PedidoDetailPresentationModel model)
     {

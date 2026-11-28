@@ -31,9 +31,19 @@ public class PedidoApiService
         return (await response.Content.ReadFromJsonAsync<PedidoResponse>())!;
     }
 
-    public async Task<PedidoResponse> CambiarEstadoPedidoAsync(int id, string nuevoEstado)
+    public async Task<PedidoResponse> CambiarEstadoPedidoAsync(int id, string nuevoEstado, string? motivo = null)
     {
         var estado = (nuevoEstado ?? string.Empty).Trim().ToUpperInvariant();
+
+        // Cancelar exige el motivo (queda en el historial); el servidor valida quien puede hacerlo.
+        if (estado == "CANCELADO")
+        {
+            var cancelacion = await _http.PatchAsJsonAsync($"/api/pedidos/{id}/cancelar", new { motivo }, _camelCase);
+            if (!cancelacion.IsSuccessStatusCode)
+                throw new InvalidOperationException(await LeerMensajeErrorAsync(cancelacion));
+            return (await cancelacion.Content.ReadFromJsonAsync<PedidoResponse>())!;
+        }
+
         var rutaSemantica = estado switch
         {
             "EN_COCINA" => $"/api/pedidos/{id}/confirmar",
@@ -58,5 +68,21 @@ public class PedidoApiService
 
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<PedidoResponse>())!;
+    }
+
+    // La API responde { codigo, mensaje, ... } en los errores de negocio.
+    private static async Task<string> LeerMensajeErrorAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            if (doc.RootElement.TryGetProperty("mensaje", out var mensaje) && mensaje.GetString() is { Length: > 0 } texto)
+                return texto;
+        }
+        catch { /* cuerpo no JSON */ }
+
+        return response.StatusCode == System.Net.HttpStatusCode.Forbidden
+            ? "Tu rol no puede cancelar este pedido."
+            : $"No se pudo completar la operacion ({(int)response.StatusCode}).";
     }
 }

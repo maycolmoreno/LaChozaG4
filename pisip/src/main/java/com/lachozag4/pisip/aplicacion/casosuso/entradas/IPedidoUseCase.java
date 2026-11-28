@@ -23,6 +23,12 @@ public interface IPedidoUseCase {
 	Pedido cambiarEstado(int idpedido, String estado);
 
 	/**
+	 * Cancela un pedido registrando el motivo (obligatorio). El ADMIN puede cancelar cualquier pedido activo;
+	 * los demas roles solo sus propios pedidos y mientras sigan PENDIENTES (antes de enviarse a cocina o barra).
+	 */
+	Pedido cancelar(int idpedido, String motivo, String solicitante, boolean esAdmin);
+
+	/**
 	 * Marca como terminada la parte de un pedido en produccion. Con destino COCINA o BAR termina solo esa
 	 * parte (el pedido pasa a LISTO_PARA_ENTREGA cuando todas estan listas); con destino null termina todas.
 	 */

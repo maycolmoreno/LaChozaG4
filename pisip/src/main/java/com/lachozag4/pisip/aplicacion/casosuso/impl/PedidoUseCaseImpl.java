@@ -124,6 +124,30 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 	@Override
 	@Transactional
 	public Pedido cambiarEstado(int id, String nuevoEstado) {
+		return aplicarCambioEstado(id, nuevoEstado, null);
+	}
+
+	@Override
+	@Transactional
+	public Pedido cancelar(int id, String motivo, String solicitante, boolean esAdmin) {
+		if (motivo == null || motivo.isBlank()) {
+			throw new BusinessException("Indica el motivo de la cancelación.");
+		}
+		Pedido existente = obtenerPorId(id);
+		if (!esAdmin) {
+			String responsable = existente.getFkUsuario() != null ? existente.getFkUsuario().getUsername() : null;
+			if (responsable == null || !responsable.equals(solicitante)) {
+				throw new BusinessException("Solo puedes cancelar los pedidos que tomaste tú.");
+			}
+			if (!existente.esPendiente()) {
+				throw new BusinessException(
+						"El pedido ya se envió a cocina o barra; solo el administrador puede cancelarlo.");
+			}
+		}
+		return aplicarCambioEstado(id, Pedido.ESTADO_CANCELADO, motivo.trim());
+	}
+
+	private Pedido aplicarCambioEstado(int id, String nuevoEstado, String motivo) {
 		Pedido existente = obtenerPorId(id);
 		// A produccion se envia segun el contenido: solo barra -> EN_BAR; con items de cocina -> EN_COCINA.
 		// Asi los clientes que piden EN_COCINA siguen funcionando con pedidos de bebidas.
@@ -147,7 +171,11 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 		}
 
 		Pedido guardado = repositorio.guardar(existente.conEstado(nuevoEstado));
-		historialService.registrarCambioEstado(existente, guardado);
+		if (motivo == null) {
+			historialService.registrarCambioEstado(existente, guardado);
+		} else {
+			historialService.registrarCambioEstado(existente, guardado, "Motivo: " + motivo);
+		}
 
 		// ENTREGADO/COMPLETADO no libera la mesa mientras la cuenta siga abierta: queda pendiente de cobro.
 		// La mesa se libera aqui en dos casos, siempre que no queden otros pedidos activos ni cuenta abierta:

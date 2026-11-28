@@ -64,6 +64,15 @@ public class PedidoHistorialService {
                 null);
     }
 
+    public void registrarCambioEstado(Pedido anterior, Pedido actualizado, String observacion) {
+        registrar(
+                actualizado.getIdpedido(),
+                accionPorTransicion(anterior.getEstado(), actualizado.getEstado()),
+                anterior.getEstado(),
+                actualizado.getEstado(),
+                observacion);
+    }
+
     public void registrarEvento(int idpedido, String accion, String estadoAnterior, String estadoNuevo, String observacion) {
         registrar(idpedido, accion, estadoAnterior, estadoNuevo, observacion);
     }

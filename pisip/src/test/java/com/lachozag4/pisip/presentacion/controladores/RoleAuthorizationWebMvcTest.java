@@ -267,10 +267,47 @@ class RoleAuthorizationWebMvcTest {
     }
 
     @Test
-    void camareroNoPuedeCancelarPedidos() throws Exception {
+    void camareroPuedeCancelarSusPedidosIndicandoElMotivo() throws Exception {
+        Pedido pedido = pedidoDominio(Pedido.ESTADO_CANCELADO);
+        when(pedidoUseCase.cancelar(10, "Error al digitar", "camarero", false)).thenReturn(pedido);
+        when(pedidoDtoMapper.toResponseDTO(pedido)).thenReturn(pedidoResponse(10, Pedido.ESTADO_CANCELADO));
+
         mvc.perform(patch("/api/pedidos/10/cancelar")
-                        .with(user("camarero").roles("CAMARERO")))
-                .andExpect(status().isForbidden());
+                        .with(user("camarero").roles("CAMARERO"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"motivo\":\"Error al digitar\"}"))
+                .andExpect(status().isOk());
+
+        // El caso de uso recibe el usuario del token y que NO es admin: ahi se valida que sea suyo y PENDIENTE
+        verify(pedidoUseCase).cancelar(10, "Error al digitar", "camarero", false);
+    }
+
+    @Test
+    void cancelarSinMotivoSeRechazaParaCualquierRol() throws Exception {
+        mvc.perform(patch("/api/pedidos/10/cancelar")
+                        .with(user("camarero").roles("CAMARERO"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"motivo\":\"   \"}"))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(patch("/api/pedidos/10/cancelar")
+                        .with(user("admin").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(pedidoUseCase);
+    }
+
+    @Test
+    void cajeroCocinaYBarNoPuedenCancelarPedidos() throws Exception {
+        for (String rol : new String[] { "CAJERO", "COCINA", "BAR" }) {
+            mvc.perform(patch("/api/pedidos/10/cancelar")
+                            .with(user("alguien").roles(rol))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"motivo\":\"x\"}"))
+                    .andExpect(status().isForbidden());
+        }
 
         verifyNoInteractions(pedidoUseCase);
     }
@@ -412,14 +449,16 @@ class RoleAuthorizationWebMvcTest {
     @Test
     void adminPuedeCancelarPedido() throws Exception {
         Pedido pedido = pedidoDominio(Pedido.ESTADO_CANCELADO);
-        when(pedidoUseCase.cambiarEstado(10, Pedido.ESTADO_CANCELADO)).thenReturn(pedido);
+        when(pedidoUseCase.cancelar(10, "Cliente se fue", "admin", true)).thenReturn(pedido);
         when(pedidoDtoMapper.toResponseDTO(pedido)).thenReturn(pedidoResponse(10, Pedido.ESTADO_CANCELADO));
 
         mvc.perform(patch("/api/pedidos/10/cancelar")
-                        .with(user("admin").roles("ADMIN")))
+                        .with(user("admin").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"motivo\":\"Cliente se fue\"}"))
                 .andExpect(status().isOk());
 
-        verify(pedidoUseCase).cambiarEstado(10, Pedido.ESTADO_CANCELADO);
+        verify(pedidoUseCase).cancelar(10, "Cliente se fue", "admin", true);
     }
 
     @Test

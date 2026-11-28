@@ -75,10 +75,10 @@ public sealed class PosOrderWorkflowService
         return actualizado;
     }
 
-    public async Task<PedidoResponse> CambiarEstadoPedidoAsync(int pedidoId, string estado)
+    public async Task<PedidoResponse> CambiarEstadoPedidoAsync(int pedidoId, string estado, string? motivo = null)
     {
         var pedidoAnterior = await ObtenerPedidoDetalleAsync(pedidoId);
-        var actualizado = await _pedidosApi.CambiarEstadoPedidoAsync(pedidoId, estado);
+        var actualizado = await _pedidosApi.CambiarEstadoPedidoAsync(pedidoId, estado, motivo);
         await InvalidarPedidoCacheAsync(pedidoAnterior);
         await InvalidarCachesTrasCerrarPedidoAsync(actualizado.Mesa, actualizado.Estado);
         await GuardarPedidoEnCacheAsync(actualizado);

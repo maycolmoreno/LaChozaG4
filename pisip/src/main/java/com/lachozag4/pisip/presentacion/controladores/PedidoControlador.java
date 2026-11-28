@@ -31,6 +31,7 @@ import com.lachozag4.pisip.aplicacion.servicios.PedidoHistorialService;
 import com.lachozag4.pisip.dominio.entidades.Pedido;
 import com.lachozag4.pisip.infraestructura.seguridad.Roles;
 import com.lachozag4.pisip.presentacion.dto.request.CambiarEstadoRequestDTO;
+import com.lachozag4.pisip.presentacion.dto.request.CancelarPedidoRequestDTO;
 import com.lachozag4.pisip.presentacion.dto.request.PedidoRequestDTO;
 import com.lachozag4.pisip.presentacion.dto.response.PedidoHistorialResponseDTO;
 import com.lachozag4.pisip.presentacion.dto.response.PedidoPaginadoResponseDTO;
@@ -265,14 +266,18 @@ public class PedidoControlador {
     }
 
     /**
-     * ADMIN cancela el pedido en cualquier estado activo.
+     * Cancela un pedido; el motivo es obligatorio y queda en el historial.
+     * ADMIN: cualquier pedido activo. CAMARERO: solo sus propios pedidos y mientras estan PENDIENTES.
      * Transición: PENDIENTE | EN_COCINA | EN_BAR | LISTO_PARA_ENTREGA → CANCELADO
      */
-    @PatchMapping("/{id:\\d+}/cancelar")
-    @PreAuthorize(Roles.SOLO_ADMIN)
-    public ResponseEntity<PedidoResponseDTO> cancelar(@PathVariable("id") int idpedido) {
-        var actualizado = pedidoUseCase.cambiarEstado(idpedido, Pedido.ESTADO_CANCELADO);
-        notificaciones.notificarCancelado(idpedido, actualizado.getEstado(), "ADMIN");
+    @PatchMapping(value = "/{id:\\d+}/cancelar", consumes = "application/json")
+    @PreAuthorize(Roles.ADMIN_CAMARERO)
+    public ResponseEntity<PedidoResponseDTO> cancelar(@PathVariable("id") int idpedido,
+                                                      @Valid @RequestBody CancelarPedidoRequestDTO request,
+                                                      Authentication authentication) {
+        var actualizado = pedidoUseCase.cancelar(idpedido, request.getMotivo(), authentication.getName(),
+                tieneRol(authentication, Roles.ADMIN));
+        notificaciones.notificarCancelado(idpedido, actualizado.getEstado(), obtenerRolOperativo(authentication));
         return ResponseEntity.ok(responseMapper.toResponseDTO(actualizado));
     }
 
