@@ -199,6 +199,14 @@ return new CajaUseCaseImpl(cajaRepositorio, pagoRepositorio);
 }
 
 @Bean
+com.lachozag4.pisip.aplicacion.casosuso.entradas.IVentaDirectaUseCase ventaDirectaUseCase(
+IPedidoUseCase pedidoUseCase, ICuentaRepositorio cuentaRepositorio, IPedidoRepositorio pedidoRepositorio,
+IPagoUseCase pagoUseCase, ICajaTurnoRepositorio cajaRepositorio) {
+return new com.lachozag4.pisip.aplicacion.casosuso.impl.VentaDirectaUseCaseImpl(pedidoUseCase, cuentaRepositorio,
+pedidoRepositorio, pagoUseCase, cajaRepositorio);
+}
+
+@Bean
 IPagoUseCase pagoUseCase(IPagoRepositorio pagoRepositorio, ICuentaRepositorio cuentaRepositorio,
 ICajaTurnoRepositorio cajaRepositorio, IMesaRepositorio mesaRepositorio,
 com.lachozag4.pisip.aplicacion.servicios.ComprobanteService comprobanteService,

@@ -51,6 +51,7 @@ public class GestionStockServicioImpl implements IGestionStockServicio {
 
         for (PedidoDetalle detalle : detalles) {
             productoRepositorio.buscarPorId(detalle.getProducto().getIdproducto())
+                .filter(Producto::isControlaStock)
                 .ifPresent(producto -> {
                     Producto actualizado = producto.restaurarStock(detalle.getCantidad());
                     productoRepositorio.actualizar(actualizado);

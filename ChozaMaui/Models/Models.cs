@@ -61,9 +61,25 @@ public class ProductoResponse
     public string Descripcion { get; set; } = string.Empty;
     public string? ImagenUrl { get; set; }
     public bool Estado { get; set; }
+    /// <summary>false = servicio sin inventario (ej. ingreso a piscina).</summary>
+    public bool ControlaStock { get; set; } = true;
     public int CategoriaId { get; set; }
     public string EstadoTexto => Estado ? "Activo" : "Inactivo";
     public string EstadoColor => Estado ? "#28b779" : "#e94560";
+}
+
+public class VentaDirectaRequest
+{
+    public int? IdCliente { get; set; }
+    public string Metodo { get; set; } = "EFECTIVO";
+    public string? Referencia { get; set; }
+    public List<VentaDirectaItem> Items { get; set; } = [];
+}
+
+public class VentaDirectaItem
+{
+    public int IdProducto { get; set; }
+    public int Cantidad { get; set; }
 }
 
 public class ProductoRequest

@@ -10,6 +10,7 @@ import com.lachozag4.pisip.aplicacion.excepciones.BusinessException;
 import com.lachozag4.pisip.aplicacion.excepciones.NotFoundException;
 import com.lachozag4.pisip.aplicacion.servicios.PedidoHistorialService;
 import com.lachozag4.pisip.dominio.entidades.Pedido;
+import com.lachozag4.pisip.dominio.entidades.PedidoDetalle;
 import com.lachozag4.pisip.dominio.entidades.Cuenta;
 import com.lachozag4.pisip.dominio.entidades.ResultadoPaginado;
 import com.lachozag4.pisip.dominio.repositorios.IPedidoRepositorio;
@@ -35,7 +36,12 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 		// La mesa puede tener varios pedidos abiertos simultÃ¡neamente.
 		stockServicio.validarProductosActivos(pedido.getDetalles());
 		stockServicio.validarYDescontar(pedido.getDetalles());
-		Pedido creado = repositorio.guardar(pedido.comoPendiente());
+		Pedido inicial = pedido.comoPendiente();
+		if (esSoloServicios(pedido.getDetalles())) {
+			// Servicios (ej. ingreso a piscina): no pasan por cocina, se entregan al momento.
+			inicial = inicial.conEstadoForzado(Pedido.ESTADO_COMPLETADO);
+		}
+		Pedido creado = repositorio.guardar(inicial);
 		historialService.registrarCreacion(creado);
 		// Marcar la mesa como OCUPADA (estado = false) automáticamente
 		if (creado.getFkMesa() != null) {
@@ -54,6 +60,9 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 		Pedido asociado = repositorio.actualizar(creado.conCuenta(cuenta));
 		recalcularTotalCuentaSiAplica(asociado);
 
+		if (asociado.esEstadoFinal()) {
+			return asociado;
+		}
 		String estadoNormalizado = normalizarEstadoDestino(estadoDestino);
 		if (Pedido.ESTADO_PENDIENTE.equals(estadoNormalizado)) {
 			return asociado;
@@ -172,6 +181,11 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 			LocalDateTime fechaDesde, LocalDateTime fechaHasta,
 			int page, int size) {
 		return repositorio.listarPaginado(estado, q, fechaDesde, fechaHasta, page, size);
+	}
+
+	private boolean esSoloServicios(List<PedidoDetalle> detalles) {
+		return detalles != null && !detalles.isEmpty()
+				&& detalles.stream().allMatch(d -> d.getProducto() != null && !d.getProducto().isControlaStock());
 	}
 
 	private void recalcularTotalCuentaSiAplica(Pedido pedido) {

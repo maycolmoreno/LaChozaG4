@@ -13,6 +13,7 @@ public class ProductoResponseDTO {
 	private String imagenUrl;
 	private String thumbnailUrl;
 	private boolean estado;
+	private boolean controlaStock;
 	private int categoriaId;
 
 }

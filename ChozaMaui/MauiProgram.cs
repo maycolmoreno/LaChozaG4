@@ -78,6 +78,7 @@ public static class MauiProgram
             return new CuentaApiService(client);
         });
         builder.Services.AddTransient<CajaApiService>();
+        builder.Services.AddTransient<VentaApiService>();
         builder.Services.AddTransient(sp =>
         {
             var settings = sp.GetRequiredService<SettingsService>();
@@ -153,6 +154,7 @@ public static class MauiProgram
         builder.Services.AddTransient<PagoViewModel>();
         builder.Services.AddTransient<HistorialCuentasViewModel>();
         builder.Services.AddTransient<NotificacionesViewModel>();
+        builder.Services.AddTransient<VentaPiscinaViewModel>();
 
         // ── Páginas ───────────────────────────────────────────────────
         // Páginas del Shell: Transient para evitar reutilizar handlers/contextos
@@ -172,6 +174,7 @@ public static class MauiProgram
         builder.Services.AddTransient<PagoPage>();
         builder.Services.AddTransient<HistorialCuentasPage>();
         builder.Services.AddTransient<NotificacionesPage>();
+        builder.Services.AddTransient<VentaPiscinaPage>();
 
 #if DEBUG
         builder.Logging.AddDebug();

@@ -28,12 +28,17 @@
             <ShellContent ContentTemplate="{DataTemplate views:PedidosPage}" Route="pedidos" />
         </Tab>
 
-        <!-- 3: Notificaciones -->
+        <!-- 3: Venta de piscina -->
+        <Tab Title="Piscina">
+            <ShellContent ContentTemplate="{DataTemplate views:VentaPiscinaPage}" Route="piscina" />
+        </Tab>
+
+        <!-- 4: Notificaciones -->
         <Tab Title="Avisos" Icon="tab_notif.png">
             <ShellContent ContentTemplate="{DataTemplate views:NotificacionesPage}" Route="notificaciones" />
         </Tab>
 
-        <!-- 4: Perfil -->
+        <!-- 5: Perfil -->
         <Tab Title="Perfil" Icon="tab_perfil.png">
             <ShellContent ContentTemplate="{DataTemplate views:PerfilPage}" Route="perfil" />
         </Tab>

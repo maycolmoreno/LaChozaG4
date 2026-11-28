@@ -14,12 +14,20 @@ public class Producto implements Serializable {
     private final String imagenUrl;
 	private final String thumbnailUrl;
     private final boolean estado;
+    private final boolean controlaStock;
 	private Categoria fkCategoria;
 
 	
 	
+	/** Constructor de compatibilidad: el producto controla stock (comportamiento por defecto). */
 	public Producto(int idproducto, String nombre, double precio, int stockActual, String descripcion, String imagenUrl,
 			String thumbnailUrl, boolean estado, Categoria fkCategoria) {
+		this(idproducto, nombre, precio, stockActual, descripcion, imagenUrl, thumbnailUrl, estado, true, fkCategoria);
+	}
+
+	@Default
+	public Producto(int idproducto, String nombre, double precio, int stockActual, String descripcion, String imagenUrl,
+			String thumbnailUrl, boolean estado, boolean controlaStock, Categoria fkCategoria) {
 		this.idproducto = idproducto;
 		this.nombre = nombre;
 		this.precio = precio;
@@ -28,6 +36,7 @@ public class Producto implements Serializable {
 		this.imagenUrl = imagenUrl;
 		this.thumbnailUrl = thumbnailUrl;
 		this.estado = estado;
+		this.controlaStock = controlaStock;
 		this.fkCategoria = fkCategoria;
 	}
 
@@ -59,6 +68,11 @@ public class Producto implements Serializable {
 		return thumbnailUrl;
 	}
 
+	/** false = servicio sin inventario (ej. ingreso a piscina). */
+	public boolean isControlaStock() {
+		return controlaStock;
+	}
+
 	public boolean isEstado() {
 		return estado;
 	}
@@ -82,6 +96,9 @@ public class Producto implements Serializable {
      * Verifica si hay stock suficiente para la cantidad solicitada
      */
     public boolean hayStockDisponible(int cantidadRequerida) {
+        if (!controlaStock) {
+            return true;
+        }
         return stockActual >= cantidadRequerida;
     }
 
@@ -94,7 +111,7 @@ public class Producto implements Serializable {
                 "Stock insuficiente para " + nombre + ". Disponible: " + stockActual + ", Solicitado: " + cantidad);
         }
         return new Producto(idproducto, nombre, precio, stockActual - cantidad, 
-                descripcion, imagenUrl, thumbnailUrl, estado, fkCategoria);
+                descripcion, imagenUrl, thumbnailUrl, estado, controlaStock, fkCategoria);
     }
 
     /**
@@ -102,7 +119,7 @@ public class Producto implements Serializable {
      */
     public Producto restaurarStock(int cantidad) {
         return new Producto(idproducto, nombre, precio, stockActual + cantidad, 
-                descripcion, imagenUrl, thumbnailUrl, estado, fkCategoria);
+                descripcion, imagenUrl, thumbnailUrl, estado, controlaStock, fkCategoria);
     }
 
     @Override

@@ -30,6 +30,7 @@ public class ProductoRequestMapper {
                 dto.getImagenUrl(),
                 dto.getThumbnailUrl(),
                 dto.isEstado(),
+                dto.isControlaStock(),
                 null // La categoría se resuelve en el caso de uso
         );
     }

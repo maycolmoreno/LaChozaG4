@@ -28,6 +28,8 @@ public class ProductoRequestDTO {
 	@Size(max = 500, message = "La URL de thumbnail no debe superar 500 caracteres")
 	private String thumbnailUrl;
 	private boolean estado;
+	/** false = servicio sin inventario (ej. ingreso a piscina). Por defecto true. */
+	private boolean controlaStock = true;
 
 	@Min(value = 1, message = "La categoría es obligatoria")
 	private int categoriaId;

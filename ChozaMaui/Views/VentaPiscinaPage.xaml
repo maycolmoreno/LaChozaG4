@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ChozaMaui.ViewModels"
+             xmlns:controls="clr-namespace:ChozaMaui.Views.Controls"
+             x:Class="ChozaMaui.Views.VentaPiscinaPage"
+             x:DataType="vm:VentaPiscinaViewModel"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="#F8FAFC">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- ═════════════ HEADER -->
+        <Grid Grid.Row="0" BackgroundColor="{StaticResource Orange}" Padding="14,44,14,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Image Grid.Column="0" Source="lachozalogo.png"
+                   HeightRequest="38" WidthRequest="38" Aspect="AspectFit"
+                   VerticalOptions="Center" Margin="0,0,10,0" />
+
+            <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
+                <Label Text="Ingreso a piscina"
+                       FontSize="17" FontAttributes="Bold" TextColor="White" />
+                <Label Text="{Binding NombreUsuario}"
+                       FontSize="12" TextColor="#FFE3D0" />
+            </VerticalStackLayout>
+
+            <controls:ConnectivityActionsView Grid.Column="2"
+                                              RefreshCommand="{Binding CargarCommand}"
+                                              HorizontalOptions="End"
+                                              VerticalOptions="Center" />
+        </Grid>
+
+        <!-- ═════════════ CONTENIDO -->
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,16,16,12" Spacing="14">
+
+                <!-- Aviso: caja cerrada -->
+                <Border IsVisible="{Binding MostrarAvisoCaja}"
+                        BackgroundColor="#FEF2F2" Stroke="#FCA5A5" StrokeThickness="1"
+                        StrokeShape="RoundRectangle 12" Padding="14">
+                    <Label Text="No hay una caja abierta. Abre caja en la pestaña Cuentas antes de cobrar."
+                           FontSize="13" TextColor="#B91C1C" />
+                </Border>
+
+                <!-- Tarifas -->
+                <VerticalStackLayout Spacing="10"
+                                     BindableLayout.ItemsSource="{Binding Tarifas}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TarifaItemViewModel">
+                            <Border BackgroundColor="White" Stroke="#E2E8F0" StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 14" Padding="14">
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
+
+                                    <Label Grid.Row="0" Grid.Column="0" Text="{Binding Nombre}"
+                                           FontSize="16" FontAttributes="Bold" TextColor="#0F172A"
+                                           VerticalOptions="End" />
+                                    <Label Grid.Row="1" Grid.Column="0" Text="{Binding PrecioTexto}"
+                                           FontSize="13" TextColor="#64748B" VerticalOptions="Start" />
+
+                                    <HorizontalStackLayout Grid.Row="0" Grid.Column="1" Grid.RowSpan="2"
+                                                           Spacing="12" VerticalOptions="Center">
+                                        <Button Text="−" Command="{Binding RestarCommand}"
+                                                WidthRequest="44" HeightRequest="44" CornerRadius="22" Padding="0"
+                                                FontSize="22" FontAttributes="Bold"
+                                                BackgroundColor="#F1F5F9" TextColor="#0F172A" />
+                                        <Label Text="{Binding Cantidad}"
+                                               WidthRequest="32" HorizontalTextAlignment="Center"
+                                               VerticalOptions="Center"
+                                               FontSize="20" FontAttributes="Bold" TextColor="#0F172A" />
+                                        <Button Text="+" Command="{Binding SumarCommand}"
+                                                WidthRequest="44" HeightRequest="44" CornerRadius="22" Padding="0"
+                                                FontSize="22" FontAttributes="Bold"
+                                                BackgroundColor="{StaticResource Orange}" TextColor="White" />
+                                    </HorizontalStackLayout>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <!-- Método de pago -->
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Método de pago" FontSize="13" FontAttributes="Bold" TextColor="#64748B" />
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                        <Button Grid.Column="0" Text="Efectivo"
+                                Command="{Binding SeleccionarMetodoCommand}" CommandParameter="EFECTIVO"
+                                CornerRadius="10" FontSize="13"
+                                TextColor="{Binding MetodoPago, Converter={StaticResource StringEqualsColorConverter}, ConverterParameter='EFECTIVO|#FFFFFF|#0F172A'}"
+                                BackgroundColor="{Binding MetodoPago, Converter={StaticResource StringEqualsColorConverter}, ConverterParameter='EFECTIVO|#F97316|#E2E8F0'}" />
+                        <Button Grid.Column="1" Text="Tarjeta"
+                                Command="{Binding SeleccionarMetodoCommand}" CommandParameter="TARJETA"
+                                CornerRadius="10" FontSize="13"
+                                TextColor="{Binding MetodoPago, Converter={StaticResource StringEqualsColorConverter}, ConverterParameter='TARJETA|#FFFFFF|#0F172A'}"
+                                BackgroundColor="{Binding MetodoPago, Converter={StaticResource StringEqualsColorConverter}, ConverterParameter='TARJETA|#F97316|#E2E8F0'}" />
+                        <Button Grid.Column="2" Text="Transfer."
+                                Command="{Binding SeleccionarMetodoCommand}" CommandParameter="TRANSFERENCIA"
+                                CornerRadius="10" FontSize="13"
+                                TextColor="{Binding MetodoPago, Converter={StaticResource StringEqualsColorConverter}, ConverterParameter='TRANSFERENCIA|#FFFFFF|#0F172A'}"
+                                BackgroundColor="{Binding MetodoPago, Converter={StaticResource StringEqualsColorConverter}, ConverterParameter='TRANSFERENCIA|#F97316|#E2E8F0'}" />
+                    </Grid>
+
+                    <!-- Efectivo: monto recibido y cambio -->
+                    <VerticalStackLayout IsVisible="{Binding EsEfectivo}" Spacing="6" Margin="0,4,0,0">
+                        <Entry Placeholder="Monto recibido (opcional)" Keyboard="Numeric"
+                               Text="{Binding MontoRecibido}" BackgroundColor="White" />
+                        <Label Text="{Binding CambioTexto}" IsVisible="{Binding HayCambio}"
+                               FontSize="16" FontAttributes="Bold" TextColor="#16A34A" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
+                <!-- Mensaje -->
+                <Label Text="{Binding Mensaje}" FontSize="13"
+                       IsVisible="{Binding Mensaje, Converter={StaticResource StringToBoolConverter}}"
+                       TextColor="{Binding MensajeEsError, Converter={StaticResource BoolToColorConverter}, ConverterParameter='#DC2626|#16A34A'}" />
+
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"
+                                   Color="{StaticResource Orange}" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- ═════════════ BARRA DE COBRO -->
+        <Border Grid.Row="2" BackgroundColor="White" Stroke="#E2E8F0" StrokeThickness="1"
+                StrokeShape="RoundRectangle 18,18,0,0" Padding="16,12,16,14">
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+
+                <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="0">
+                    <Label Text="{Binding ResumenTexto}" FontSize="12" TextColor="#64748B" />
+                    <Label Text="{Binding TotalTexto}" FontSize="28" FontAttributes="Bold" TextColor="#0F172A" />
+                </VerticalStackLayout>
+
+                <Button Grid.Row="0" Grid.Column="1" Text="Limpiar"
+                        Command="{Binding LimpiarCommand}"
+                        BackgroundColor="Transparent" TextColor="#64748B" VerticalOptions="Center" />
+
+                <Button Grid.Row="1" Grid.ColumnSpan="2"
+                        Text="Cobrar y emitir ticket"
+                        Command="{Binding CobrarCommand}"
+                        IsEnabled="{Binding PuedeCobrar}"
+                        HeightRequest="52" CornerRadius="14"
+                        FontSize="16" FontAttributes="Bold"
+                        BackgroundColor="{StaticResource Orange}" TextColor="White" />
+            </Grid>
+        </Border>
+    </Grid>
+</ContentPage>

@@ -162,6 +162,7 @@ public class SeguridadConfig {
                 // ═══════════════════════════════════════════════════════════════
                 // CAJA — solo ADMIN/CAJERO
                 // ═══════════════════════════════════════════════════════════════
+                .requestMatchers("/api/ventas/**").hasAnyRole("ADMIN", "CAJERO")
                 .requestMatchers("/api/caja/**").hasAnyRole("ADMIN", "CAJERO")
 
                 // ═══════════════════════════════════════════════════════════════
