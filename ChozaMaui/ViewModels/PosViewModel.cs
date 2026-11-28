@@ -107,10 +107,7 @@ public partial class PosViewModel : ObservableObject
     public bool PuedeEnviarACocina =>
         _session.Rol?.Equals("ADMIN", StringComparison.OrdinalIgnoreCase) == true ||
         _session.Rol?.Equals("CAMARERO", StringComparison.OrdinalIgnoreCase) == true;
-    public bool PuedeMarcarListo =>
-        (PedidoEnCurso?.Estado is "EN_COCINA" or "EN_BAR") &&
-        (_session.Rol?.Equals("ADMIN", StringComparison.OrdinalIgnoreCase) == true ||
-         _session.Rol?.Equals("COCINA", StringComparison.OrdinalIgnoreCase) == true);
+    public bool PuedeMarcarListo => PedidoEnCurso?.PendienteParaRol(_session.Rol) == true;
     public bool PuedeEntregarPedido => PedidoEnCurso?.PuedeEntregarse == true;
     public bool MostrarPedidoListo => PuedeEntregarPedido;
     public string PedidoEnCursoTotalTexto => PedidoEnCurso is null ? "$0.00" : $"${PedidoEnCurso.Total:0.00}";

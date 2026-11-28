@@ -25,6 +25,8 @@ public class PedidoHistorialService {
     public static final String ACCION_ENVIAR_COCINA = "Enviado a cocina";
     public static final String ACCION_INICIAR_PREPARACION = "Preparacion iniciada";
     public static final String ACCION_MARCAR_LISTO = "Marcado como listo";
+    public static final String ACCION_COCINA_LISTA = "Cocina termino su parte";
+    public static final String ACCION_BAR_LISTA = "Barra termino su parte";
     public static final String ACCION_ENTREGAR_CLIENTE = "Entregado al cliente";
     public static final String ACCION_COBRAR_CUENTA = "Cuenta cobrada";
     public static final String ACCION_CERRAR_MESA = "Mesa cerrada";

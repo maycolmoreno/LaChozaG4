@@ -1,6 +1,7 @@
 package com.lachozag4.pisip.presentacion.controladores;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
@@ -9,6 +10,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -319,14 +321,92 @@ class RoleAuthorizationWebMvcTest {
     @Test
     void cocinaPuedeMarcarPedidoListo() throws Exception {
         Pedido pedido = pedidoDominio(Pedido.ESTADO_LISTO_PARA_ENTREGA);
-        when(pedidoUseCase.cambiarEstado(10, Pedido.ESTADO_LISTO_PARA_ENTREGA)).thenReturn(pedido);
+        when(pedidoUseCase.marcarListo(10, Pedido.DESTINO_COCINA)).thenReturn(pedido);
         when(pedidoDtoMapper.toResponseDTO(pedido)).thenReturn(pedidoResponse(10, Pedido.ESTADO_LISTO_PARA_ENTREGA));
 
         mvc.perform(patch("/api/pedidos/10/listo")
                         .with(user("cocina").roles("COCINA")))
                 .andExpect(status().isOk());
 
-        verify(pedidoUseCase).cambiarEstado(10, Pedido.ESTADO_LISTO_PARA_ENTREGA);
+        // Cocina termina solo su parte
+        verify(pedidoUseCase).marcarListo(10, Pedido.DESTINO_COCINA);
+    }
+
+    @Test
+    void barPuedeMarcarSuParteListaYNoLaDeCocina() throws Exception {
+        Pedido pedido = pedidoDominio(Pedido.ESTADO_EN_COCINA); // sigue en produccion: falta cocina
+        when(pedidoUseCase.marcarListo(10, Pedido.DESTINO_BAR)).thenReturn(pedido);
+        when(pedidoDtoMapper.toResponseDTO(pedido)).thenReturn(pedidoResponse(10, Pedido.ESTADO_EN_COCINA));
+
+        mvc.perform(patch("/api/pedidos/10/listo")
+                        .with(user("bar").roles("BAR")))
+                .andExpect(status().isOk());
+
+        verify(pedidoUseCase).marcarListo(10, Pedido.DESTINO_BAR);
+    }
+
+    @Test
+    void adminMarcaListoTodasLasPartesPendientes() throws Exception {
+        Pedido pedido = pedidoDominio(Pedido.ESTADO_LISTO_PARA_ENTREGA);
+        when(pedidoUseCase.marcarListo(10, null)).thenReturn(pedido);
+        when(pedidoDtoMapper.toResponseDTO(pedido)).thenReturn(pedidoResponse(10, Pedido.ESTADO_LISTO_PARA_ENTREGA));
+
+        mvc.perform(patch("/api/pedidos/10/listo")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+
+        verify(pedidoUseCase).marcarListo(10, null);
+    }
+
+    @Test
+    void barNoPuedeCrearNiEntregarPedidos() throws Exception {
+        mvc.perform(post("/api/pedidos")
+                        .with(user("bar").roles("BAR"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(PEDIDO_VALIDO))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(patch("/api/pedidos/10/entregado")
+                        .with(user("bar").roles("BAR")))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(pedidoUseCase);
+    }
+
+    @Test
+    void camareroNoPuedeMarcarListoLaProduccion() throws Exception {
+        mvc.perform(patch("/api/pedidos/10/listo")
+                        .with(user("camarero").roles("CAMARERO")))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(pedidoUseCase);
+    }
+
+    @Test
+    void elEndpointGenericoDeEstadoListoSeResuelveSegunElRolDeProduccion() throws Exception {
+        Pedido pedido = pedidoDominio(Pedido.ESTADO_LISTO_PARA_ENTREGA);
+        when(pedidoUseCase.marcarListo(10, Pedido.DESTINO_BAR)).thenReturn(pedido);
+        when(pedidoDtoMapper.toResponseDTO(pedido)).thenReturn(pedidoResponse(10, Pedido.ESTADO_LISTO_PARA_ENTREGA));
+
+        mvc.perform(patch("/api/pedidos/10/estado")
+                        .with(user("bar").roles("BAR"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"estado\":\"LISTO_PARA_ENTREGA\"}"))
+                .andExpect(status().isOk());
+
+        verify(pedidoUseCase).marcarListo(10, Pedido.DESTINO_BAR);
+        verify(pedidoUseCase, never()).cambiarEstado(anyInt(), any());
+    }
+
+    @Test
+    void cualquierRolOperativoPuedeConsultarLaProduccionPendienteDeUnDestino() throws Exception {
+        when(pedidoUseCase.listarPendientesDe("BAR")).thenReturn(List.of());
+
+        mvc.perform(get("/api/pedidos/produccion/bar")
+                        .with(user("bar").roles("BAR")))
+                .andExpect(status().isOk());
+
+        verify(pedidoUseCase).listarPendientesDe("BAR");
     }
 
     @Test

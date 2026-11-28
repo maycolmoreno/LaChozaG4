@@ -22,6 +22,15 @@ public interface IPedidoUseCase {
 
 	Pedido cambiarEstado(int idpedido, String estado);
 
+	/**
+	 * Marca como terminada la parte de un pedido en produccion. Con destino COCINA o BAR termina solo esa
+	 * parte (el pedido pasa a LISTO_PARA_ENTREGA cuando todas estan listas); con destino null termina todas.
+	 */
+	Pedido marcarListo(int idpedido, String destino);
+
+	/** Pedidos en produccion con trabajo pendiente para el destino indicado (COCINA o BAR). */
+	List<Pedido> listarPendientesDe(String destino);
+
 	void eliminar(int idpedido);
 
 	/**

@@ -34,11 +34,25 @@ public class Pedido implements Serializable {
 	private Cliente fkCliente;
 	private Cuenta fkCuenta;
 	private final List<PedidoDetalle> detalles;
+	/** Cuando cocina termino su parte (null = pendiente o no aplica). */
+	private final LocalDateTime fechaCocinaLista;
+	/** Cuando la barra termino su parte (null = pendiente o no aplica). */
+	private final LocalDateTime fechaBarLista;
 
+	/** Constructor de compatibilidad: sin avance de cocina ni de barra. */
 	public Pedido(int idpedido, LocalDateTime fecha, LocalDateTime fechaEnCocina,
 			LocalDateTime fechaListoParaEntrega, LocalDateTime fechaEntregado, String estado,
 			String observaciones, Usuario fkUsuario, Mesa fkMesa, Cliente fkCliente, Cuenta fkCuenta,
 			List<PedidoDetalle> detalles) {
+		this(idpedido, fecha, fechaEnCocina, fechaListoParaEntrega, fechaEntregado, estado, observaciones, fkUsuario,
+				fkMesa, fkCliente, fkCuenta, detalles, null, null);
+	}
+
+	@Default
+	public Pedido(int idpedido, LocalDateTime fecha, LocalDateTime fechaEnCocina,
+			LocalDateTime fechaListoParaEntrega, LocalDateTime fechaEntregado, String estado,
+			String observaciones, Usuario fkUsuario, Mesa fkMesa, Cliente fkCliente, Cuenta fkCuenta,
+			List<PedidoDetalle> detalles, LocalDateTime fechaCocinaLista, LocalDateTime fechaBarLista) {
 		this.idpedido = idpedido;
 		this.fecha = fecha;
 		this.fechaEnCocina = fechaEnCocina;
@@ -51,6 +65,8 @@ public class Pedido implements Serializable {
 		this.fkCliente = fkCliente;
 		this.fkCuenta = fkCuenta;
 		this.detalles = detalles;
+		this.fechaCocinaLista = fechaCocinaLista;
+		this.fechaBarLista = fechaBarLista;
 	}
 
 	public int getIdpedido() {
@@ -164,7 +180,7 @@ public class Pedido implements Serializable {
 		}
 
 		return new Pedido(idpedido, fecha, nuevaFechaEnCocina, nuevaFechaListoParaEntrega, nuevaFechaEntregado,
-				nuevoEstado, observaciones, fkUsuario, fkMesa, fkCliente, fkCuenta, detalles);
+				nuevoEstado, observaciones, fkUsuario, fkMesa, fkCliente, fkCuenta, detalles, fechaCocinaLista, fechaBarLista);
 	}
 
 	/**
@@ -172,7 +188,7 @@ public class Pedido implements Serializable {
 	 */
 	public Pedido comoPendiente() {
 		return new Pedido(idpedido, fecha, fechaEnCocina, fechaListoParaEntrega, fechaEntregado, ESTADO_PENDIENTE,
-				observaciones, fkUsuario, fkMesa, fkCliente, fkCuenta, detalles);
+				observaciones, fkUsuario, fkMesa, fkCliente, fkCuenta, detalles, fechaCocinaLista, fechaBarLista);
 	}
 
 	/**
@@ -182,7 +198,7 @@ public class Pedido implements Serializable {
 	public Pedido conDatosActualizados(int id, LocalDateTime fecha, String observaciones, Usuario usuario, Mesa mesa,
 			Cliente cliente, List<PedidoDetalle> detalles) {
 		return new Pedido(id, fecha, fechaEnCocina, fechaListoParaEntrega, fechaEntregado, this.estado,
-				observaciones, usuario, mesa, cliente, fkCuenta, detalles);
+				observaciones, usuario, mesa, cliente, fkCuenta, detalles, fechaCocinaLista, fechaBarLista);
 	}
 
 	/**
@@ -206,7 +222,7 @@ public class Pedido implements Serializable {
 		}
 
 		return new Pedido(idpedido, fecha, nuevaFechaEnCocina, nuevaFechaListoParaEntrega, nuevaFechaEntregado,
-				estadoForzado, observaciones, fkUsuario, fkMesa, fkCliente, fkCuenta, detalles);
+				estadoForzado, observaciones, fkUsuario, fkMesa, fkCliente, fkCuenta, detalles, fechaCocinaLista, fechaBarLista);
 	}
 
 	/**
@@ -214,7 +230,123 @@ public class Pedido implements Serializable {
 	 */
 	public Pedido conCuenta(Cuenta cuenta) {
 		return new Pedido(idpedido, fecha, fechaEnCocina, fechaListoParaEntrega, fechaEntregado, estado,
-				observaciones, fkUsuario, fkMesa, fkCliente, cuenta, detalles);
+				observaciones, fkUsuario, fkMesa, fkCliente, cuenta, detalles, fechaCocinaLista, fechaBarLista);
+	}
+
+	public LocalDateTime getFechaCocinaLista() {
+		return fechaCocinaLista;
+	}
+
+	public LocalDateTime getFechaBarLista() {
+		return fechaBarLista;
+	}
+
+	// ── Produccion por destino: cocina y barra ──
+
+	public static final String DESTINO_COCINA = "COCINA";
+	public static final String DESTINO_BAR = "BAR";
+
+	/** Item que se prepara en cocina: no es de la categoria BAR ni un servicio sin preparacion. */
+	private static boolean esItemDeCocina(PedidoDetalle d) {
+		return d != null && d.getProducto() != null && d.getProducto().isControlaStock()
+				&& !d.getProducto().esDeBar();
+	}
+
+	private static boolean esItemDeBar(PedidoDetalle d) {
+		return d != null && d.getProducto() != null && d.getProducto().esDeBar();
+	}
+
+	public boolean tieneItemsDeCocina() {
+		return detalles != null && detalles.stream().anyMatch(Pedido::esItemDeCocina);
+	}
+
+	public boolean tieneItemsDeBar() {
+		return detalles != null && detalles.stream().anyMatch(Pedido::esItemDeBar);
+	}
+
+	/**
+	 * Estado al enviar a produccion: EN_BAR si solo hay items de barra; EN_COCINA en cualquier otro caso
+	 * (con items de cocina, mixto, o sin items identificables).
+	 */
+	public String estadoDeProduccion() {
+		return tieneItemsDeBar() && !tieneItemsDeCocina() ? ESTADO_EN_BAR : ESTADO_EN_COCINA;
+	}
+
+	/** COCINA, BAR, MIXTO o SIN_PRODUCCION (solo servicios). Informativo para los clientes. */
+	public String destinoProduccion() {
+		boolean cocina = tieneItemsDeCocina();
+		boolean bar = tieneItemsDeBar();
+		if (cocina && bar) {
+			return "MIXTO";
+		}
+		if (bar) {
+			return DESTINO_BAR;
+		}
+		return cocina ? DESTINO_COCINA : "SIN_PRODUCCION";
+	}
+
+	/** La parte de cocina esta terminada o no hay nada que preparar en cocina. */
+	public boolean cocinaLista() {
+		return !tieneItemsDeCocina() || fechaCocinaLista != null;
+	}
+
+	/** La parte de barra esta terminada o no hay nada que preparar en barra. */
+	public boolean barLista() {
+		return !tieneItemsDeBar() || fechaBarLista != null;
+	}
+
+	/** El pedido esta en produccion y cocina aun tiene trabajo pendiente. */
+	public boolean pendienteEnCocina() {
+		return (estaEnCocina() || estaEnBar()) && tieneItemsDeCocina() && !cocinaLista();
+	}
+
+	/** El pedido esta en produccion y la barra aun tiene trabajo pendiente. */
+	public boolean pendienteEnBar() {
+		return (estaEnCocina() || estaEnBar()) && tieneItemsDeBar() && !barLista();
+	}
+
+	private Pedido conPartes(LocalDateTime nuevaCocinaLista, LocalDateTime nuevaBarLista) {
+		return new Pedido(idpedido, fecha, fechaEnCocina, fechaListoParaEntrega, fechaEntregado, estado, observaciones,
+				fkUsuario, fkMesa, fkCliente, fkCuenta, detalles, nuevaCocinaLista, nuevaBarLista);
+	}
+
+	/**
+	 * Marca como terminada la parte del destino indicado (COCINA o BAR). Cuando todas las partes
+	 * del pedido estan listas, pasa a LISTO_PARA_ENTREGA; si falta alguna, sigue en produccion.
+	 */
+	public Pedido conParteLista(String destino) {
+		if (!estaEnCocina() && !estaEnBar()) {
+			throw new IllegalStateException("Solo un pedido en produccion puede marcarse como listo. Estado: " + estado);
+		}
+		LocalDateTime ahora = LocalDateTime.now();
+		Pedido actualizado;
+		if (DESTINO_COCINA.equals(destino)) {
+			if (!tieneItemsDeCocina()) {
+				throw new IllegalStateException("El pedido no tiene items para preparar en cocina");
+			}
+			actualizado = conPartes(fechaCocinaLista != null ? fechaCocinaLista : ahora, fechaBarLista);
+		} else if (DESTINO_BAR.equals(destino)) {
+			if (!tieneItemsDeBar()) {
+				throw new IllegalStateException("El pedido no tiene items para preparar en la barra");
+			}
+			actualizado = conPartes(fechaCocinaLista, fechaBarLista != null ? fechaBarLista : ahora);
+		} else {
+			throw new IllegalArgumentException("Destino no valido: " + destino);
+		}
+		return actualizado.cocinaLista() && actualizado.barLista()
+				? actualizado.conEstado(ESTADO_LISTO_PARA_ENTREGA)
+				: actualizado;
+	}
+
+	/** Marca todas las partes pendientes como terminadas (uso del ADMIN) y deja el pedido listo. */
+	public Pedido conTodoLista() {
+		if (!estaEnCocina() && !estaEnBar()) {
+			throw new IllegalStateException("Solo un pedido en produccion puede marcarse como listo. Estado: " + estado);
+		}
+		LocalDateTime ahora = LocalDateTime.now();
+		return conPartes(tieneItemsDeCocina() && fechaCocinaLista == null ? ahora : fechaCocinaLista,
+				tieneItemsDeBar() && fechaBarLista == null ? ahora : fechaBarLista)
+				.conEstado(ESTADO_LISTO_PARA_ENTREGA);
 	}
 
 	public String getObservaciones() {

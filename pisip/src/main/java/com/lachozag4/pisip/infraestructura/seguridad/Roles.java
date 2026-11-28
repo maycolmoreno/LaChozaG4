@@ -21,6 +21,7 @@ public final class Roles {
     public static final String CAMARERO = "CAMARERO";
     public static final String COCINA   = "COCINA";
     public static final String CAJERO   = "CAJERO";
+    public static final String BAR      = "BAR";
 
     // ─── Expresiones SpEL reutilizables para @PreAuthorize ────────────────────
 
@@ -40,6 +41,10 @@ public final class Roles {
     public static final String ADMIN_COCINA =
             "hasAnyRole('ADMIN','COCINA')";
 
+    /** ADMIN + COCINA + BAR (operaciones de produccion: cocina y barra) */
+    public static final String ADMIN_COCINA_BAR =
+            "hasAnyRole('ADMIN','COCINA','BAR')";
+
     /** ADMIN + CAJERO (cobros, pagos, caja) */
     public static final String ADMIN_CAJERO =
             "hasAnyRole('ADMIN','CAJERO')";
@@ -54,5 +59,5 @@ public final class Roles {
 
     /** Todos los roles operativos */
     public static final String TODOS =
-            "hasAnyRole('ADMIN','CAMARERO','COCINA','CAJERO')";
+            "hasAnyRole('ADMIN','CAMARERO','COCINA','CAJERO','BAR')";
 }

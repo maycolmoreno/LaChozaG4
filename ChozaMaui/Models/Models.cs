@@ -199,6 +199,26 @@ public class PedidoResponse
     public ClienteResponse? Cliente { get; set; }
     public List<PedidoDetalleResponse>? Detalle { get; set; }
 
+    /// <summary>Area que prepara el pedido: COCINA, BAR, MIXTO o SIN_PRODUCCION (vacio = servidor anterior).</summary>
+    public string Destino { get; set; } = string.Empty;
+    public bool CocinaLista { get; set; }
+    public bool BarLista { get; set; }
+
+    /// <summary>true si el pedido esta en produccion y al rol indicado aun le queda trabajo por terminar.</summary>
+    public bool PendienteParaRol(string? rol)
+    {
+        if (Estado is not ("EN_COCINA" or "EN_BAR" or "EN_PROCESO")) return false;
+        var tieneCocina = Destino is "COCINA" or "MIXTO" or "";
+        var tieneBar = Destino is "BAR" or "MIXTO";
+        return (rol ?? string.Empty).ToUpperInvariant() switch
+        {
+            "ADMIN" => true,
+            "COCINA" => tieneCocina && !CocinaLista,
+            "BAR" => tieneBar && !BarLista,
+            _ => false
+        };
+    }
+
     public string EstadoBadgeColor => Estado switch
     {
         "PENDIENTE"           => "#0ea5e9",

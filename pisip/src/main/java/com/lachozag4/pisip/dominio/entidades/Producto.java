@@ -79,6 +79,11 @@ public class Producto implements Serializable {
 
 	
 
+    /** true si el producto es de la categoria BAR (se prepara en la barra). */
+    public boolean esDeBar() {
+        return fkCategoria != null && fkCategoria.esBar();
+    }
+
     public boolean estaActivo() {
         return estado;
     }

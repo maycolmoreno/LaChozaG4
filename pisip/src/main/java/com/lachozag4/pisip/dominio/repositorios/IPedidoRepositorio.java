@@ -18,6 +18,9 @@ public interface IPedidoRepositorio {
 
 	List<Pedido> listarPendientes();
 
+	/** Pedidos en produccion (EN_COCINA o EN_BAR). */
+	List<Pedido> listarEnProduccion();
+
 	List<Pedido> listarCompletados();
 
 	Pedido actualizar(Pedido pedido);

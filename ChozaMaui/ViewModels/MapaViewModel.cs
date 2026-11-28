@@ -18,6 +18,7 @@ public partial class MapaViewModel : ObservableObject
     private const int PollingIntervalSeconds = 30;
     private const string TopicCamarero = "/topic/camarero";
     private const string TopicCocina = "/topic/cocina";
+    private const string TopicBar = "/topic/bar";
 
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private string mensaje = string.Empty;
@@ -73,7 +74,8 @@ public partial class MapaViewModel : ObservableObject
     public string SheetPedidoTotalTexto => PedidoSheet is null ? string.Empty : $"${PedidoSheet.Total:0.00}";
     public bool SheetPuedeEnviarACocina =>
         PedidoSheet?.Estado == "PENDIENTE" &&
-        !string.Equals(_session.Rol, "COCINA", StringComparison.OrdinalIgnoreCase);
+        !string.Equals(_session.Rol, "COCINA", StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(_session.Rol, "BAR", StringComparison.OrdinalIgnoreCase);
 
     public MapaViewModel(PedidoApiService pedidosApi, MesaStateService mesas, MapaPresentationService presentation, NotificationService notifications, SessionService session, LiveRefreshCoordinator refreshCoordinator)
     {
@@ -254,6 +256,8 @@ public partial class MapaViewModel : ObservableObject
             yield return TopicCamarero;
         if (rol is "COCINA" or "ADMIN")
             yield return TopicCocina;
+        if (rol is "BAR" or "ADMIN")
+            yield return TopicBar;
     }
 
 }

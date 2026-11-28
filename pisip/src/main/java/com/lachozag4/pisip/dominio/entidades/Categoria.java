@@ -6,6 +6,9 @@ public class Categoria implements Serializable {
 
 	private static final long serialVersionUID = 1L;
 
+	/** Nombre de la categoria cuyos productos se preparan en la barra y no en cocina. */
+	public static final String NOMBRE_BAR = "BAR";
+
 	private final int idcategoria;
 	private final String nombre;
 	private final String descripcion;
@@ -21,6 +24,11 @@ public class Categoria implements Serializable {
 
 	public int getIdcategoria() {
 		return idcategoria;
+	}
+
+	/** Convencion: los productos de la categoria BAR se preparan en la barra. */
+	public boolean esBar() {
+		return nombre != null && NOMBRE_BAR.equalsIgnoreCase(nombre.trim());
 	}
 
 	public String getNombre() {

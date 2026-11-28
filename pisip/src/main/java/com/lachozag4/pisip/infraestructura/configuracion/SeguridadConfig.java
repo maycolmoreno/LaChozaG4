@@ -136,7 +136,7 @@ public class SeguridadConfig {
                 //   PATCH  → se delega a @PreAuthorize por semántica de estado
                 // ═══════════════════════════════════════════════════════════════
                 .requestMatchers(HttpMethod.GET, "/api/pedidos/**")
-                    .hasAnyRole("ADMIN", "CAMARERO", "COCINA", "CAJERO")
+                    .hasAnyRole("ADMIN", "CAMARERO", "COCINA", "CAJERO", "BAR")
                 .requestMatchers(HttpMethod.POST,   "/api/pedidos/**")
                     .hasAnyRole("ADMIN", "CAMARERO", "CAJERO")
                 .requestMatchers(HttpMethod.PUT,    "/api/pedidos/**")
@@ -144,7 +144,7 @@ public class SeguridadConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/pedidos/**")
                     .hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PATCH,  "/api/pedidos/**")
-                    .hasAnyRole("ADMIN", "CAMARERO", "COCINA", "CAJERO")
+                    .hasAnyRole("ADMIN", "CAMARERO", "COCINA", "CAJERO", "BAR")
 
                 // ═══════════════════════════════════════════════════════════════
                 // CUENTAS (nota: /api/cuentas/** cubre también los pagos anidados)

@@ -23,6 +23,13 @@ public class PedidoResponseDTO {
     private LocalDateTime fechaEnCocina;
     private LocalDateTime fechaListoParaEntrega;
     private LocalDateTime fechaEntregado;
+    /** Cuando cocina / barra terminaron su parte (null = pendiente o no aplica). */
+    private LocalDateTime fechaCocinaLista;
+    private LocalDateTime fechaBarLista;
+    /** COCINA, BAR, MIXTO o SIN_PRODUCCION. */
+    private String destino;
+    private boolean cocinaLista;
+    private boolean barLista;
     private String estado;
     private String observaciones;
     

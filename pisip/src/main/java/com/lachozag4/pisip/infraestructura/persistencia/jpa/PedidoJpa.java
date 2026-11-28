@@ -49,6 +49,12 @@ public class PedidoJpa implements Serializable {
 	@Column(name = "fecha_entregado")
 	private LocalDateTime fechaEntregado;
 
+	@Column(name = "fecha_cocina_lista")
+	private LocalDateTime fechaCocinaLista;
+
+	@Column(name = "fecha_bar_lista")
+	private LocalDateTime fechaBarLista;
+
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 30)
 	private EstadoPedido estado;

@@ -17,6 +17,7 @@ public class NotificacionService {
 
     private static final String TOPIC_COCINA   = "/topic/cocina";
     private static final String TOPIC_CAMARERO = "/topic/camarero";
+    private static final String TOPIC_BAR      = "/topic/bar";
 
     private final SimpMessagingTemplate messaging;
 
@@ -64,6 +65,15 @@ public class NotificacionService {
     public void notificarCancelado(int pedidoId, String estadoNuevo, String emisor) {
         var dto = NotificacionPedidoDTO.de(pedidoId, "CANCELADO", estadoNuevo, emisor);
         messaging.convertAndSend(TOPIC_COCINA,   dto);
+        messaging.convertAndSend(TOPIC_BAR,      dto);
         messaging.convertAndSend(TOPIC_CAMARERO, dto);
+    }
+
+    /**
+     * Notifica a la barra que hay un pedido con bebidas para preparar.
+     */
+    public void notificarBar(int pedidoId, String estadoNuevo, String emisor) {
+        var dto = NotificacionPedidoDTO.de(pedidoId, "CONFIRMAR", estadoNuevo, emisor);
+        messaging.convertAndSend(TOPIC_BAR, dto);
     }
 }

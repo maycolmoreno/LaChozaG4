@@ -30,6 +30,11 @@ public interface IPedidoDtoMapper {
     @Mapping(target = "fechaEnCocina", source = "fechaEnCocina")
     @Mapping(target = "fechaListoParaEntrega", source = "fechaListoParaEntrega")
     @Mapping(target = "fechaEntregado", source = "fechaEntregado")
+    @Mapping(target = "fechaCocinaLista", source = "fechaCocinaLista")
+    @Mapping(target = "fechaBarLista", source = "fechaBarLista")
+    @Mapping(target = "destino", expression = "java(pedido.destinoProduccion())")
+    @Mapping(target = "cocinaLista", expression = "java(pedido.cocinaLista())")
+    @Mapping(target = "barLista", expression = "java(pedido.barLista())")
     @Mapping(target = "estado",       source = "estado")
     @Mapping(target = "observaciones",source = "observaciones")
     @Mapping(target = "fkUsuario",      source = "fkUsuario") // se resuelve con IUsuarioDtoMapper

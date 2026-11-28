@@ -19,6 +19,7 @@ public partial class PedidosViewModel : ObservableObject
     private const int PollingIntervalSeconds = 30;
     private const string TopicCamarero = "/topic/camarero";
     private const string TopicCocina = "/topic/cocina";
+    private const string TopicBar = "/topic/bar";
 
     public ObservableCollection<PedidoResponse> Pedidos { get; } = [];
 
@@ -56,7 +57,7 @@ public partial class PedidosViewModel : ObservableObject
         ErrorMessage = string.Empty;
         try
         {
-            _todos = await _pedidosApi.GetPedidosAsync();
+            _todos = FiltrarPorAreaDelRol(await _pedidosApi.GetPedidosAsync());
             AplicarFiltro();
             await _notifications.VerificarPedidosListosAsync(_todos);
         }
@@ -69,6 +70,17 @@ public partial class PedidosViewModel : ObservableObject
             IsBusy = false;
             _refreshLock.Release();
         }
+    }
+
+    // Cocina no ve los pedidos solo de bebidas y la barra no ve los solo de comida.
+    private List<PedidoResponse> FiltrarPorAreaDelRol(List<PedidoResponse> pedidos)
+    {
+        return (_session.Rol ?? string.Empty).ToUpperInvariant() switch
+        {
+            "COCINA" => pedidos.Where(p => p.Destino is not "BAR").ToList(),
+            "BAR" => pedidos.Where(p => p.Destino is "BAR" or "MIXTO").ToList(),
+            _ => pedidos
+        };
     }
 
     // ── Filtros chip ──────────────────────────────────────────────────
@@ -197,6 +209,8 @@ public partial class PedidosViewModel : ObservableObject
             yield return TopicCamarero;
         if (rol is "COCINA" or "ADMIN")
             yield return TopicCocina;
+        if (rol is "BAR" or "ADMIN")
+            yield return TopicBar;
     }
 }
 

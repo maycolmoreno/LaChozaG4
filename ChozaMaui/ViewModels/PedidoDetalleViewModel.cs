@@ -39,7 +39,9 @@ public partial class PedidoDetalleViewModel : ObservableObject
     [ObservableProperty] private double total;
     [ObservableProperty] private double subtotal;
     [ObservableProperty] private double impuestos;
-    [ObservableProperty] private PedidoResponse? pedidoCompleto;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PuedeMarcarListo))]
+    private PedidoResponse? pedidoCompleto;
 
     [ObservableProperty] private string mensajeCambio = string.Empty;
 
@@ -153,11 +155,16 @@ public partial class PedidoDetalleViewModel : ObservableObject
 
     public bool PuedeEnviarCocina =>
         Estado == "PENDIENTE" &&
-        !string.Equals(_session.Rol, "COCINA", StringComparison.OrdinalIgnoreCase);
+        !string.Equals(_session.Rol, "COCINA", StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(_session.Rol, "BAR", StringComparison.OrdinalIgnoreCase);
+    // Cocina y barra terminan cada una su parte; el pedido queda listo cuando ambas terminan.
     public bool PuedeMarcarListo =>
-        (Estado is "EN_COCINA" or "EN_BAR" or "EN_PROCESO") &&
-        (_session.Rol?.Equals("ADMIN", StringComparison.OrdinalIgnoreCase) == true ||
-         _session.Rol?.Equals("COCINA", StringComparison.OrdinalIgnoreCase) == true);
+        PedidoCompleto is not null
+            ? PedidoCompleto.PendienteParaRol(_session.Rol)
+            : (Estado is "EN_COCINA" or "EN_BAR" or "EN_PROCESO") &&
+              (_session.Rol?.Equals("ADMIN", StringComparison.OrdinalIgnoreCase) == true ||
+               _session.Rol?.Equals("COCINA", StringComparison.OrdinalIgnoreCase) == true ||
+               _session.Rol?.Equals("BAR", StringComparison.OrdinalIgnoreCase) == true);
     public bool PuedeEntregarCliente => Estado is "LISTO" or "LISTO_PARA_ENTREGA";
     public bool PuedeCancelarPedido => Estado is not ("COMPLETADO" or "ENTREGADO" or "CANCELADO");
 

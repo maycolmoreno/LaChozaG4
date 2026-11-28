@@ -183,6 +183,10 @@ public class PedidoControlador {
                                                            Authentication authentication) {
         validarPermisoCambioEstadoCompat(request.getEstado(), authentication);
         validarCajaAbiertaSiCajeroSiEnviaACocina(request.getEstado(), authentication);
+        var solicitado = request.getEstado() == null ? "" : request.getEstado().trim().toUpperCase();
+        if ("LISTO".equals(solicitado) || Pedido.ESTADO_LISTO_PARA_ENTREGA.equals(solicitado)) {
+            return listo(idpedido, authentication);
+        }
         var actualizado = pedidoUseCase.cambiarEstado(idpedido, request.getEstado());
         return ResponseEntity.ok(responseMapper.toResponseDTO(actualizado));
     }
@@ -200,7 +204,7 @@ public class PedidoControlador {
         validarCajaAbiertaSiCajero(authentication);
         var actualizado = pedidoUseCase.cambiarEstado(idpedido, Pedido.ESTADO_EN_COCINA);
         var origen = obtenerRolOperativo(authentication);
-        notificaciones.notificarCocina(idpedido, actualizado.getEstado(), origen);
+        notificarProduccion(actualizado, origen);
         return ResponseEntity.ok(responseMapper.toResponseDTO(actualizado));
     }
 
@@ -209,7 +213,7 @@ public class PedidoControlador {
      * Transición: PENDIENTE → EN_COCINA (asignación directa desde cocina)
      */
     @PatchMapping("/{id:\\d+}/preparando")
-    @PreAuthorize(Roles.ADMIN_COCINA)
+    @PreAuthorize(Roles.ADMIN_COCINA_BAR)
     public ResponseEntity<PedidoResponseDTO> preparando(@PathVariable("id") int idpedido) {
         var actualizado = pedidoUseCase.cambiarEstado(idpedido, Pedido.ESTADO_EN_COCINA);
         notificaciones.notificarCocinaPrepara(idpedido, actualizado.getEstado(), "COCINA");
@@ -221,11 +225,31 @@ public class PedidoControlador {
      * Transición: EN_COCINA | EN_BAR → LISTO_PARA_ENTREGA
      */
     @PatchMapping("/{id:\\d+}/listo")
-    @PreAuthorize(Roles.ADMIN_COCINA)
-    public ResponseEntity<PedidoResponseDTO> listo(@PathVariable("id") int idpedido) {
-        var actualizado = pedidoUseCase.cambiarEstado(idpedido, Pedido.ESTADO_LISTO_PARA_ENTREGA);
-        notificaciones.notificarCamareroListo(idpedido, actualizado.getEstado(), "COCINA");
+    @PreAuthorize(Roles.ADMIN_COCINA_BAR)
+    public ResponseEntity<PedidoResponseDTO> listo(@PathVariable("id") int idpedido,
+                                                   Authentication authentication) {
+        // COCINA termina la parte de cocina, BAR la de la barra; ADMIN termina todo lo pendiente.
+        // El pedido pasa a LISTO_PARA_ENTREGA cuando todas sus partes estan listas.
+        var actualizado = pedidoUseCase.marcarListo(idpedido, destinoDelRol(authentication));
+        if (actualizado.esListoParaEntrega()) {
+            notificaciones.notificarCamareroListo(idpedido, actualizado.getEstado(),
+                    obtenerRolOperativo(authentication));
+        }
         return ResponseEntity.ok(responseMapper.toResponseDTO(actualizado));
+    }
+
+    /**
+     * Pedidos en produccion con trabajo pendiente para un destino (COCINA o BAR).
+     * Las lineas del pedido se devuelven completas; cada pantalla muestra las suyas
+     * (categoria BAR = barra) y la respuesta indica cocinaLista / barLista.
+     */
+    @GetMapping("/produccion/{destino}")
+    @PreAuthorize(Roles.TODOS)
+    public ResponseEntity<List<PedidoResponseDTO>> pendientesDe(@PathVariable("destino") String destino) {
+        var lista = pedidoUseCase.listarPendientesDe(destino.trim().toUpperCase()).stream()
+                .map(responseMapper::toResponseDTO)
+                .toList();
+        return ResponseEntity.ok(lista);
     }
 
     /**
@@ -309,14 +333,16 @@ public class PedidoControlador {
         boolean esCamarero = tieneRol(authentication, Roles.CAMARERO);
         boolean esCajero = tieneRol(authentication, Roles.CAJERO);
         boolean esCocina = tieneRol(authentication, Roles.COCINA);
+        boolean esBar = tieneRol(authentication, Roles.BAR);
         boolean permitido;
         switch (estado) {
             case Pedido.ESTADO_EN_COCINA:
+            case Pedido.ESTADO_EN_BAR:
             permitido = esAdmin || esCamarero || esCajero;
                 break;
             case "LISTO":
             case Pedido.ESTADO_LISTO_PARA_ENTREGA:
-                permitido = esAdmin || esCocina;
+                permitido = esAdmin || esCocina || esBar;
                 break;
             case Pedido.ESTADO_COMPLETADO:
             case "ENTREGADO":
@@ -332,6 +358,27 @@ public class PedidoControlador {
 
         if (!permitido) {
             throw new AccessDeniedException("Tu rol no puede cambiar el pedido a " + estado + ".");
+        }
+    }
+
+    /** Destino que termina cada rol: BAR -> barra, ADMIN -> todo lo pendiente (null), resto -> cocina. */
+    private String destinoDelRol(Authentication authentication) {
+        if (tieneRol(authentication, Roles.ADMIN)) {
+            return null;
+        }
+        if (tieneRol(authentication, Roles.BAR)) {
+            return Pedido.DESTINO_BAR;
+        }
+        return Pedido.DESTINO_COCINA;
+    }
+
+    /** Avisa a cocina y/o barra segun el contenido del pedido. */
+    private void notificarProduccion(Pedido pedido, String origen) {
+        if (pedido.tieneItemsDeCocina() || !pedido.tieneItemsDeBar()) {
+            notificaciones.notificarCocina(pedido.getIdpedido(), pedido.getEstado(), origen);
+        }
+        if (pedido.tieneItemsDeBar()) {
+            notificaciones.notificarBar(pedido.getIdpedido(), pedido.getEstado(), origen);
         }
     }
 
@@ -355,6 +402,9 @@ public class PedidoControlador {
         }
         if (tieneRol(authentication, Roles.COCINA)) {
             return Roles.COCINA;
+        }
+        if (tieneRol(authentication, Roles.BAR)) {
+            return Roles.BAR;
         }
         return "SISTEMA";
     }

@@ -48,6 +48,14 @@ public class PedidoRepositorioImpl implements IPedidoRepositorio {
 	}
 
 	@Override
+	public List<Pedido> listarEnProduccion() {
+		return java.util.stream.Stream
+				.concat(jpaRepository.findByEstado(EstadoPedido.EN_COCINA).stream(),
+						jpaRepository.findByEstado(EstadoPedido.EN_BAR).stream())
+				.map(mapper::toDomain).toList();
+	}
+
+	@Override
 	public List<Pedido> listarCompletados() {
 		return jpaRepository.findByEstado(EstadoPedido.COMPLETADO).stream().map(mapper::toDomain).toList();
 	}

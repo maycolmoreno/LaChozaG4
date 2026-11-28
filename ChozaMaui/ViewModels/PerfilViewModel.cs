@@ -109,7 +109,7 @@ public partial class PerfilViewModel : ObservableObject
         var ruta = (_session.Rol ?? string.Empty).ToUpperInvariant() switch
         {
             "CAJERO" => "//cuentas",
-            "COCINA" => "//pedidos",
+            "COCINA" or "BAR" => "//pedidos",
             _ => "//mapa"
         };
 

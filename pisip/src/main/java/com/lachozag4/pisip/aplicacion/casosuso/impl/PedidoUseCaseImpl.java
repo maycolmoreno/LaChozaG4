@@ -125,6 +125,11 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 	@Transactional
 	public Pedido cambiarEstado(int id, String nuevoEstado) {
 		Pedido existente = obtenerPorId(id);
+		// A produccion se envia segun el contenido: solo barra -> EN_BAR; con items de cocina -> EN_COCINA.
+		// Asi los clientes que piden EN_COCINA siguen funcionando con pedidos de bebidas.
+		if (Pedido.ESTADO_EN_COCINA.equals(nuevoEstado) || Pedido.ESTADO_EN_BAR.equals(nuevoEstado)) {
+			nuevoEstado = existente.estadoDeProduccion();
+		}
 
 		validarCuentaPermiteCambioEstado(existente, nuevoEstado);
 
@@ -133,7 +138,7 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 					+ existente.getEstado() + " â†’ " + nuevoEstado);
 		}
 
-		if (Pedido.ESTADO_EN_COCINA.equals(nuevoEstado)) {
+		if (Pedido.ESTADO_EN_COCINA.equals(nuevoEstado) || Pedido.ESTADO_EN_BAR.equals(nuevoEstado)) {
 			stockServicio.validarProductosActivos(existente.getDetalles());
 		}
 
@@ -165,6 +170,42 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 		}
 
 		return guardado;
+	}
+
+	@Override
+	@Transactional
+	public Pedido marcarListo(int id, String destino) {
+		Pedido existente = obtenerPorId(id);
+		validarCuentaPermiteCambioEstado(existente, Pedido.ESTADO_LISTO_PARA_ENTREGA);
+		Pedido actualizado;
+		try {
+			actualizado = destino == null ? existente.conTodoLista() : existente.conParteLista(destino);
+		} catch (IllegalStateException | IllegalArgumentException ex) {
+			throw new BusinessException(ex.getMessage());
+		}
+		Pedido guardado = repositorio.guardar(actualizado);
+		if (guardado.getEstado().equals(existente.getEstado())) {
+			// Termino una parte, pero falta la otra: el pedido sigue en produccion.
+			boolean cocina = Pedido.DESTINO_COCINA.equals(destino);
+			historialService.registrarEvento(id,
+					cocina ? PedidoHistorialService.ACCION_COCINA_LISTA : PedidoHistorialService.ACCION_BAR_LISTA,
+					existente.getEstado(), guardado.getEstado(),
+					cocina ? "Falta la parte de la barra" : "Falta la parte de cocina");
+		} else {
+			historialService.registrarCambioEstado(existente, guardado);
+		}
+		return guardado;
+	}
+
+	@Override
+	public List<Pedido> listarPendientesDe(String destino) {
+		if (Pedido.DESTINO_COCINA.equals(destino)) {
+			return repositorio.listarEnProduccion().stream().filter(Pedido::pendienteEnCocina).toList();
+		}
+		if (Pedido.DESTINO_BAR.equals(destino)) {
+			return repositorio.listarEnProduccion().stream().filter(Pedido::pendienteEnBar).toList();
+		}
+		throw new BusinessException("Destino no valido: " + destino + ". Use COCINA o BAR.");
 	}
 
 	@Override
