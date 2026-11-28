@@ -78,6 +78,13 @@ public class CuentaControlador {
 		return ResponseEntity.ok(responseMapper.toResponseDTO(actualizada));
 	}
 
+	/** Cierra una cuenta sin saldo (vacia o solo de $0). Cajero o admin. */
+	@PostMapping("/{id:\\d+}/cerrar-sin-cobro")
+	@PreAuthorize(Roles.ADMIN_CAJERO)
+	public ResponseEntity<CuentaResponseDTO> cerrarSinCobro(@PathVariable("id") int idcuenta) {
+		return ResponseEntity.ok(responseMapper.toResponseDTO(cuentaUseCase.cerrarSinCobro(idcuenta)));
+	}
+
 	@PostMapping("/{idCuenta:\\d+}/pedidos/{idPedido:\\d+}")
 	@PreAuthorize(Roles.ADMIN_CAMARERO_CAJERO)
 	public ResponseEntity<CuentaResponseDTO> agregarPedido(@PathVariable("idCuenta") int idcuenta,

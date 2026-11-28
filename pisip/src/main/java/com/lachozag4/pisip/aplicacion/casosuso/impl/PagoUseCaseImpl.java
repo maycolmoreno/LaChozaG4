@@ -61,6 +61,9 @@ public class PagoUseCaseImpl implements IPagoUseCase {
 		if (!cuenta.estaAbierta()) {
 			throw new BusinessException("Solo se pueden registrar pagos en cuentas abiertas");
 		}
+		if (cuenta.getTotal() <= EPSILON) {
+			throw new BusinessException("La cuenta no tiene consumo que cobrar. Cierrala sin cobro.");
+		}
 
 		CajaTurno cajaAbierta = cajaRepositorio.buscarCajaAbierta()
 				.orElseThrow(() -> new BusinessException("No hay una caja abierta. Abra caja antes de registrar pagos."));

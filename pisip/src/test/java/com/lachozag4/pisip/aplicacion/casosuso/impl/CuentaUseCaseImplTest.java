@@ -130,4 +130,95 @@ class CuentaUseCaseImplTest {
         verify(stockServicio).restaurar(enCocina.getDetalles());
         verify(pedidoRepositorio).actualizar(argThat(p -> Pedido.ESTADO_CANCELADO.equals(p.getEstado())));
     }
+
+    // ───────── cerrarSinCobro: cuentas con total 0 ─────────
+
+    private Pedido pedido(String estado, double precio, int cantidad, Cuenta cuenta) {
+        var producto = new com.lachozag4.pisip.dominio.entidades.Producto(1, "Item", precio, 10, "", null, null, true, null);
+        var detalle = new com.lachozag4.pisip.dominio.entidades.PedidoDetalle(0, producto, null, cantidad, precio);
+        return new Pedido(9, LocalDateTime.now(), null, null, null, estado, null, null, cuenta.getFkMesa(),
+                cuenta.getFkCliente(), cuenta, List.of(detalle));
+    }
+
+    private Cuenta cuentaSinTotal() {
+        return cuentaAbierta().conTotal(0.0);
+    }
+
+    @Test
+    void cerrarSinCobroAnulaUnaCuentaVaciaYLiberaLaMesa() {
+        Cuenta cuenta = cuentaSinTotal();
+        when(repositorio.buscarPorId(5)).thenReturn(Optional.of(cuenta));
+        when(repositorio.actualizar(any(Cuenta.class))).thenAnswer(i -> i.getArgument(0));
+        when(mesaRepositorio.buscarPorId(3)).thenReturn(Optional.of(cuenta.getFkMesa()));
+
+        var cerrada = useCase.cerrarSinCobro(5);
+
+        assertThat(cerrada.getEstado()).isEqualTo(Cuenta.ESTADO_ANULADA);
+        assertThat(cerrada.getTotal()).isZero();
+        verify(mesaRepositorio).actualizar(argThat(Mesa::getEstado)); // mesa libre
+    }
+
+    @Test
+    void cerrarSinCobroDejaPagadaUnaCuentaConPedidosEntregadosDeCero() {
+        Cuenta cuenta = cuentaSinTotal();
+        when(repositorio.buscarPorId(5)).thenReturn(Optional.of(cuenta));
+        when(pedidoRepositorio.listarPorCuenta(5))
+                .thenReturn(List.of(pedido(Pedido.ESTADO_COMPLETADO, 0.0, 2, cuenta)));
+        when(repositorio.actualizar(any(Cuenta.class))).thenAnswer(i -> i.getArgument(0));
+
+        var cerrada = useCase.cerrarSinCobro(5);
+
+        assertThat(cerrada.getEstado()).isEqualTo(Cuenta.ESTADO_PAGADA);
+        verify(mesaRepositorio).buscarPorId(3);
+    }
+
+    @Test
+    void cerrarSinCobroRechazaSiElConsumoRealTieneSaldoAunqueElTotalGuardadoSeaCero() {
+        Cuenta cuenta = cuentaSinTotal(); // total guardado desfasado
+        when(repositorio.buscarPorId(5)).thenReturn(Optional.of(cuenta));
+        when(pedidoRepositorio.listarPorCuenta(5))
+                .thenReturn(List.of(pedido(Pedido.ESTADO_COMPLETADO, 5.0, 2, cuenta)));
+
+        assertThatThrownBy(() -> useCase.cerrarSinCobro(5))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("saldo de $10.00");
+
+        verify(repositorio, never()).actualizar(any(Cuenta.class));
+    }
+
+    @Test
+    void cerrarSinCobroRechazaSiHayPedidosSinCompletar() {
+        Cuenta cuenta = cuentaSinTotal();
+        when(repositorio.buscarPorId(5)).thenReturn(Optional.of(cuenta));
+        when(pedidoRepositorio.listarPorCuenta(5))
+                .thenReturn(List.of(pedido(Pedido.ESTADO_EN_COCINA, 0.0, 1, cuenta)));
+
+        assertThatThrownBy(() -> useCase.cerrarSinCobro(5))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("sin completar");
+
+        verify(repositorio, never()).actualizar(any(Cuenta.class));
+    }
+
+    @Test
+    void cerrarSinCobroRechazaSiLaCuentaTienePagos() {
+        when(repositorio.buscarPorId(5)).thenReturn(Optional.of(cuentaSinTotal()));
+        when(pagoRepositorio.totalPagadoCuenta(5)).thenReturn(3.0);
+
+        assertThatThrownBy(() -> useCase.cerrarSinCobro(5))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("pagos registrados");
+
+        verify(repositorio, never()).actualizar(any(Cuenta.class));
+    }
+
+    @Test
+    void cerrarSinCobroRechazaUnaCuentaYaCerrada() {
+        Cuenta anulada = cuentaSinTotal().conEstado(Cuenta.ESTADO_ANULADA, LocalDateTime.now());
+        when(repositorio.buscarPorId(5)).thenReturn(Optional.of(anulada));
+
+        assertThatThrownBy(() -> useCase.cerrarSinCobro(5))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("ya está cerrada");
+    }
 }

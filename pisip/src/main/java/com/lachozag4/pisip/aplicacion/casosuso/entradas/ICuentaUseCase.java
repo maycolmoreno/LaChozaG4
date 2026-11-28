@@ -21,6 +21,11 @@ public interface ICuentaUseCase {
 	void eliminar(int idcuenta);
 
 	/**
+	 * Cierra una cuenta abierta que no tiene nada que cobrar (total 0), liberando la mesa.
+	 */
+	Cuenta cerrarSinCobro(int idcuenta);
+
+	/**
 	 * Agrega un pedido existente a una cuenta y recalcula el total.
 	 */
 	Cuenta agregarPedido(int idcuenta, int idpedido);

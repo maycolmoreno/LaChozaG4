@@ -62,4 +62,15 @@ class PagoUseCaseImplTest {
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("excede");
     }
+
+    @Test
+    void registrarPagoEnCuentaSinConsumoIndicaCerrarlaSinCobroEnVezDeDecirQueYaEstaPagada() {
+        var cuenta = new Cuenta(10, LocalDateTime.now(), null, Cuenta.ESTADO_ABIERTA, 0.0, null, null);
+        when(cuentaRepositorio.buscarPorIdParaActualizar(10)).thenReturn(Optional.of(cuenta));
+
+        assertThatThrownBy(() -> useCase.registrarPago(10, 5.0, "EFECTIVO", null, "cajero"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("sin cobro")
+                .hasMessageNotContaining("completamente pagada");
+    }
 }

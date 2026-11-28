@@ -109,6 +109,47 @@ public class CuentaUseCaseImpl implements ICuentaUseCase {
 					historialService.registrarCambioEstado(p, cancelado);
 				});
 
+		return cerrarYLiberarMesa(existente, nuevoEstado);
+	}
+
+	/**
+	 * Cierra una cuenta abierta sin nada que cobrar (total 0): una cuenta vacia o con solo pedidos
+	 * de $0. Es la salida para cuentas que no se pueden pagar (registrarPago exige saldo pendiente)
+	 * y que de otro modo quedarian abiertas.
+	 */
+	@Override
+	@Transactional
+	public Cuenta cerrarSinCobro(int idcuenta) {
+		Cuenta existente = obtenerPorId(idcuenta);
+		if (existente.estaCerrada()) {
+			throw new BusinessException("La cuenta ya está cerrada con estado " + existente.getEstado());
+		}
+		if (pagoRepositorio.totalPagadoCuenta(idcuenta) > EPSILON) {
+			throw new BusinessException("La cuenta tiene pagos registrados; no se puede cerrar sin cobro.");
+		}
+		List<Pedido> pedidos = pedidoRepositorio.listarPorCuenta(idcuenta);
+		// Se recalcula desde los pedidos: no se confia en el total guardado, que podria estar desfasado.
+		double consumo = pedidos.stream()
+				.filter(p -> !p.esCancelado())
+				.flatMap(p -> p.getDetalles().stream())
+				.mapToDouble(d -> d.getCantidad() * d.getPrecioUnitario())
+				.sum();
+		if (consumo > EPSILON) {
+			throw new BusinessException(
+					String.format(java.util.Locale.US, "La cuenta tiene un saldo de $%.2f; debe cobrarse.", consumo));
+		}
+		if (pedidos.stream().anyMatch(Pedido::esActivo)) {
+			throw new BusinessException(
+					"Hay pedidos sin completar. Completalos o cancelalos antes de cerrar la cuenta.");
+		}
+		// Vacia o con pedidos cancelados -> ANULADA; con pedidos entregados de $0 (cortesias) -> PAGADA.
+		boolean huboConsumo = pedidos.stream().anyMatch(p -> !p.esCancelado());
+		return cerrarYLiberarMesa(existente.conTotal(0.0),
+				huboConsumo ? Cuenta.ESTADO_PAGADA : Cuenta.ESTADO_ANULADA);
+	}
+
+	private Cuenta cerrarYLiberarMesa(Cuenta existente, String nuevoEstado) {
+		int idcuenta = existente.getIdcuenta();
 		LocalDateTime ahora = LocalDateTime.now();
 		Cuenta actualizada = existente.conEstado(nuevoEstado, ahora);
 		Cuenta resultado = repositorio.actualizar(actualizada);
