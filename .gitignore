@@ -49,3 +49,7 @@ build/
 *.suo
 *.tmp
 *.Backup.tmp
+
+# Secretos locales (nunca versionar)
+ChozaMaui/appsettings.json
+**/appsettings.Local.json
