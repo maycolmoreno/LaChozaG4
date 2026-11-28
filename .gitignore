@@ -40,3 +40,12 @@ build/
 **/.classpath
 **/.project
 **/.factorypath
+
+# .NET / MAUI / Visual Studio
+**/bin/
+**/obj/
+**/.vs/
+*.user
+*.suo
+*.tmp
+*.Backup.tmp
