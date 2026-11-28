@@ -61,7 +61,7 @@ public class SecurityConfig {
 
 				// Creación y cambios operativos de pedidos desde mesas: ADMIN/CAMARERO/CAJERO
 				.requestMatchers("/pedidos/nuevo", "/pedidos/guardar", "/pedidos/editar/**",
-						"/pedidos/finalizar/**", "/pedidos/entregar/**",
+						"/pedidos/finalizar/**", "/pedidos/entregar/**", "/pedidos/entregar-todo",
 						"/pedidos/enviar-cocina/**", "/pedidos/enviar-bar/**", "/pedidos/finalizar-bar/**")
 				.hasAnyRole("CAMARERO", "ADMIN", "CAJERO")
 

@@ -38,6 +38,11 @@
                         <small>La cocina ha completado estas ordenes. Llevalas a la mesa.</small>
                     </div>
                 </div>
+                <form th:action="@{/pedidos/entregar-todo}" method="post" class="m-0">
+                    <button type="submit" class="btn btn-light btn-sm fw-bold">
+                        <i class="bi bi-truck"></i> Entregar todo
+                    </button>
+                </form>
             </div>
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
@@ -251,6 +256,12 @@
                         <i class="bi bi-bell-fill"></i>
                         <span>Por Entregar</span>
                     </div>
+                    <form th:if="${!#lists.isEmpty(pedidosPorEstado['LISTO_PARA_ENTREGA'])}"
+                          th:action="@{/pedidos/entregar-todo}" method="post" class="m-0 ms-auto me-2">
+                        <button type="submit" class="btn btn-sm btn-light py-0 px-2" title="Entregar todos los pedidos listos">
+                            <i class="bi bi-truck"></i> Todo
+                        </button>
+                    </form>
                     <span class="kb-count" th:text="${#lists.size(pedidosPorEstado['LISTO_PARA_ENTREGA'])}">0</span>
                 </div>
                 <div class="kb-column-body">
@@ -286,9 +297,14 @@
                                 <i class="bi bi-eye"></i>
                             </a>
                             <form th:action="@{'/pedidos/entregar/' + ${ped.idpedido}}" method="post" style="display:inline">
-                                <button type="submit" class="kb-btn kb-btn-entregar" title="Entregar"
-                                        onclick="return confirm('Marcar pedido como entregado?')">
+                                <button type="submit" class="kb-btn kb-btn-entregar" title="Entregar este pedido">
                                     <i class="bi bi-truck"></i>
+                                </button>
+                            </form>
+                            <form th:if="${ped.mesa != null}" th:action="@{/pedidos/entregar-todo}" method="post" style="display:inline">
+                                <input type="hidden" name="idMesa" th:value="${ped.mesa.idmesa}" />
+                                <button type="submit" class="kb-btn kb-btn-entregar" title="Entregar todos los pedidos listos de esta mesa">
+                                    <i class="bi bi-boxes"></i>
                                 </button>
                             </form>
                             <a th:href="@{/pedidos/eliminar/{id}(id=${ped.idpedido})}" class="kb-btn kb-btn-cancelar" title="Cancelar"
@@ -531,7 +547,7 @@
                                     </button>
                                 </form>
                                 <form th:if="${ped.estado == 'LISTO_PARA_ENTREGA'}" th:action="@{'/pedidos/entregar/' + ${ped.idpedido}}" method="post" style="display:inline">
-                                    <button type="submit" class="btn btn-info btn-sm" onclick="return confirm('Marcar pedido como entregado?')">
+                                    <button type="submit" class="btn btn-info btn-sm">
                                         <i class="bi bi-truck"></i>
                                     </button>
                                 </form>

@@ -666,6 +666,51 @@ public class PedidosControlador {
         return "redirect:/pedidos";
     }
 
+    /**
+     * Entrega en un solo toque todos los pedidos listos (de una mesa si se indica idMesa, o de todas).
+     * Un fallo en un pedido no impide entregar los demas: se informa al final.
+     */
+    @PostMapping("/entregar-todo")
+    public String entregarTodo(
+            @org.springframework.web.bind.annotation.RequestParam(name = "idMesa", required = false) Integer idMesa,
+            RedirectAttributes redirectAttributes) {
+        int entregados = 0;
+        List<String> fallos = new ArrayList<>();
+        try {
+            List<PedidoDTO> listos = pedidoService.listarTodos().stream()
+                    .filter(p -> "LISTO_PARA_ENTREGA".equals(p.getEstado()))
+                    .filter(p -> idMesa == null
+                            || (p.getMesa() != null && p.getMesa().getIdmesa() == idMesa))
+                    .toList();
+            for (PedidoDTO pedido : listos) {
+                try {
+                    pedidoService.cambiarEstado(pedido.getIdpedido(), "COMPLETADO");
+                    entregados++;
+                } catch (Exception e) {
+                    String detalle = (e instanceof WebClientResponseException webEx)
+                            ? webEx.getResponseBodyAsString() : e.getMessage();
+                    fallos.add("#" + pedido.getIdpedido() + ": " + detalle);
+                    log.error("Error al entregar pedido {}: {}", pedido.getIdpedido(), detalle);
+                }
+            }
+        } catch (Exception e) {
+            log.error("Error al entregar pedidos: {}", e.getMessage(), e);
+            fallos.add(e.getMessage());
+        }
+
+        if (entregados > 0) {
+            redirectAttributes.addFlashAttribute("mensajeExito",
+                    entregados == 1 ? "1 pedido entregado." : entregados + " pedidos entregados.");
+        } else if (fallos.isEmpty()) {
+            redirectAttributes.addFlashAttribute("mensajeError", "No hay pedidos listos para entregar.");
+        }
+        if (!fallos.isEmpty()) {
+            redirectAttributes.addFlashAttribute("mensajeError",
+                    "No se pudieron entregar: " + String.join(" | ", fallos));
+        }
+        return "redirect:/pedidos";
+    }
+
     @PostMapping("/enviar-cocina/{id}")
     public String enviarACocina(@PathVariable int id, RedirectAttributes redirectAttributes) {
         try {
