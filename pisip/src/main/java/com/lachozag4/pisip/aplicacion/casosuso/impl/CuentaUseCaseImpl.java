@@ -36,6 +36,10 @@ public class CuentaUseCaseImpl implements ICuentaUseCase {
 	@Override
 	@Transactional
 	public Cuenta crear(Cuenta cuenta) {
+		if (cuenta.getFkMesa() != null && !cuenta.getFkMesa().isActiva()) {
+			throw new BusinessException(
+					"La mesa " + cuenta.getFkMesa().getNumero() + " está dada de baja y no admite cuentas.");
+		}
 		if (cuenta.getFkMesa() != null) {
 			repositorio.buscarAbiertaPorMesa(cuenta.getFkMesa().getIdmesa()).ifPresent(abierta -> {
 				throw new BusinessException("Ya existe una cuenta abierta para esta mesa.");

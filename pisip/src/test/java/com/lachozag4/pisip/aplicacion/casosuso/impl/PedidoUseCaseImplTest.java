@@ -88,4 +88,18 @@ class PedidoUseCaseImplTest {
         verify(mesaRepositorio, never()).buscarPorId(anyInt());
         verify(mesaRepositorio, never()).guardar(any());
     }
+
+    @Test
+    void crearRechazaPedidosEnUnaMesaDadaDeBaja() {
+        var mesaDeBaja = new Mesa(1, 5, 4, true, null, false);
+        var pedido = new Pedido(0, LocalDateTime.now(), null, null, null, null, null, null, mesaDeBaja, null, null,
+                List.of());
+
+        assertThatThrownBy(() -> useCase.crear(pedido))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("dada de baja");
+
+        verify(stockServicio, never()).validarYDescontar(any());
+        verify(repositorio, never()).guardar(any(Pedido.class));
+    }
 }

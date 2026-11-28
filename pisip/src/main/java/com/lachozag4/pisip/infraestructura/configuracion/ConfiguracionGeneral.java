@@ -129,8 +129,9 @@ return new MesaRepositorioImpl(jpaRepository, mapper);
 }
 
 @Bean
-IMesaUseCase mesaUseCase(IMesaRepositorio repositorio) {
-return new MesaUseCaseImpl(repositorio);
+IMesaUseCase mesaUseCase(IMesaRepositorio repositorio, ICuentaRepositorio cuentaRepositorio,
+IPedidoRepositorio pedidoRepositorio) {
+return new MesaUseCaseImpl(repositorio, cuentaRepositorio, pedidoRepositorio);
 }
 
 @Bean

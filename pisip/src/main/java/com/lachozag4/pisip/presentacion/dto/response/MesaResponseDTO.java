@@ -9,6 +9,8 @@ public class MesaResponseDTO {
 	private int numero;
 	private int capacidad;
 	private boolean estado;
+	/** false = mesa dada de baja (eliminada). No confundir con estado (libre/ocupada). */
+	private boolean activa;
 	private Integer idcomedor;
 	private String nombreComedor;
 

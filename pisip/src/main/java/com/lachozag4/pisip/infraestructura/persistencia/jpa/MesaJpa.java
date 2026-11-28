@@ -37,6 +37,9 @@ public class MesaJpa implements Serializable {
 	@Column(nullable = false)
 	private boolean estado;
 
+	@Column(nullable = false)
+	private boolean activa = true;
+
 	@ManyToOne(fetch = FetchType.EAGER)
 	@JoinColumn(name = "idcomedor")
 	private ComedorJpa fkComedor;

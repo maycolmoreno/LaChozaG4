@@ -35,12 +35,13 @@ public class MesaRepositorioImpl implements IMesaRepositorio {
 
 	@Override
 	public List<Mesa> listarDisponibles() {
-		return jpaRepository.findByEstadoTrue().stream().map(mapper::toDomain).toList();
+		return jpaRepository.findByActivaTrueAndEstadoTrue().stream().map(mapper::toDomain).toList();
 	}
 
 	@Override
 	public List<Mesa> listarTodas() {
-		return jpaRepository.findAll().stream().map(mapper::toDomain).toList();
+		// Solo mesas activas: las dadas de baja no se listan
+		return jpaRepository.findByActivaTrue().stream().map(mapper::toDomain).toList();
 	}
 
 	@Override
@@ -60,8 +61,8 @@ public class MesaRepositorioImpl implements IMesaRepositorio {
 
 	@Override
 	public List<Mesa> listarMesasOcupadas() {
-		// Mesas con estado = false (ocupadas según el campo de estado)
-		return jpaRepository.findByEstadoFalse().stream().map(mapper::toDomain).toList();
+		// Mesas activas con estado = false (ocupadas)
+		return jpaRepository.findByActivaTrueAndEstadoFalse().stream().map(mapper::toDomain).toList();
 	}
 
 	@Override

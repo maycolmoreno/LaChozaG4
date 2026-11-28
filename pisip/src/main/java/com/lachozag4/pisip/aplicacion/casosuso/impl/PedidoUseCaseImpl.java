@@ -34,6 +34,10 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 	public Pedido crear(Pedido pedido) {
 		// Ya no restringimos por pedidos activos en la misma mesa.
 		// La mesa puede tener varios pedidos abiertos simultÃ¡neamente.
+		if (pedido.getFkMesa() != null && !pedido.getFkMesa().isActiva()) {
+			throw new BusinessException(
+					"La mesa " + pedido.getFkMesa().getNumero() + " está dada de baja y no admite pedidos.");
+		}
 		stockServicio.validarProductosActivos(pedido.getDetalles());
 		stockServicio.validarYDescontar(pedido.getDetalles());
 		Pedido inicial = pedido.comoPendiente();

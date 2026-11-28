@@ -11,6 +11,7 @@ import com.lachozag4.pisip.presentacion.dto.response.MesaResponseDTO;
 public interface IMesaDtoMapper {
 
 	@Mapping(target = "idmesa", ignore = true)
+	@Mapping(target = "activa", constant = "true")
 	Mesa toDomain(MesaRequestDTO dto);
 
 	@Mapping(target = "idmesa", source = "idmesa")
