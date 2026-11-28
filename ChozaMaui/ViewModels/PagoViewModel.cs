@@ -322,7 +322,9 @@ public partial class PagoViewModel : ObservableObject
                 var cierre = await _workflow.CerrarMesaCobradaAsync(cobro.Cuenta, pedidoActual);
                 pedidoActual.Mesa = cierre.MesaLiberada;
                 NotificarPedidoActualizado();
-                Mensaje = "¡Pago completado! Cuenta cerrada.";
+                Mensaje = (cierre.MesaLiberada?.Estado ?? true)
+                    ? "¡Pago completado! Cuenta cerrada."
+                    : "¡Pago completado! La mesa se libera al entregar los pedidos pendientes.";
             }
             else
             {
@@ -342,6 +344,11 @@ public partial class PagoViewModel : ObservableObject
     /// <summary>
     /// Flujo completo: registrar pago + subir comprobante (si es TRANSFERENCIA) + cerrar mesa.
     /// </summary>
+    private static string TextoMesaCobrada(PagoCierreMesaResult cierre)
+        => (cierre.MesaLiberada?.Estado ?? true)
+            ? "¡Mesa cobrada y liberada!"
+            : "¡Cuenta cobrada! La mesa se libera al entregar los pedidos pendientes.";
+
     [RelayCommand]
     public async Task CobrarYCerrarMesaAsync()
     {
@@ -418,8 +425,8 @@ public partial class PagoViewModel : ObservableObject
             Mensaje = EsMetodoTransferencia
                 ? "¡Mesa cobrada! Comprobante guardado en Dropbox."
                 : HayCambio
-                    ? $"¡Mesa cobrada y liberada! Cambio a entregar: ${Cambio:F2}"
-                    : "¡Mesa cobrada y liberada exitosamente!";
+                    ? $"{TextoMesaCobrada(cierre)} Cambio a entregar: ${Cambio:F2}"
+                    : TextoMesaCobrada(cierre);
         }
         catch (Exception ex)
         {

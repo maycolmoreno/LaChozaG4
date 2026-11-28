@@ -93,8 +93,13 @@ public class PagoUseCaseImpl implements IPagoUseCase {
 						pedido.getEstado(),
 						"Cuenta #" + idcuenta + " cobrada completamente");
 			});
+			// Politica: se puede cobrar en cualquier momento (antes, durante o despues de consumir).
+			// Cobrar por adelantado NO libera la mesa mientras haya pedidos sin entregar: el cliente
+			// sigue en la mesa. La mesa se libera al completarse el ultimo pedido (PedidoUseCaseImpl).
 			Mesa mesa = cuenta.getFkMesa();
-			if (mesa != null) {
+			boolean hayPedidosPendientes = mesa != null
+					&& pedidoRepositorio.existePedidoActivoPorMesa(mesa.getIdmesa(), 0);
+			if (mesa != null && !hayPedidosPendientes) {
 				mesaRepositorio.actualizar(mesa.conEstado(true));
 				pedidoRepositorio.listarPorCuenta(idcuenta).forEach(pedido -> {
 					historialService.registrarEvento(

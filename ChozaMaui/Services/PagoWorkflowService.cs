@@ -84,9 +84,15 @@ public sealed class PagoWorkflowService
         // PAGADA solo se alcanza por pago, asi que el cliente ya no la fuerza (PATCH /estado es solo ADMIN).
         cuenta.Estado = "PAGADA";
 
+        // El servidor decide si la mesa queda libre: si el cobro fue por adelantado y quedan pedidos
+        // sin entregar, sigue ocupada hasta entregar el ultimo. Se lee el estado real, no se asume.
         var mesaLiberada = pedido.Mesa;
-        if (mesaLiberada is not null)
-            mesaLiberada.Estado = true;
+        if (pedido.Mesa is not null)
+        {
+            await _mesas.InvalidarAsync();
+            var mesas = await _mesas.ObtenerMesasAsync();
+            mesaLiberada = mesas.FirstOrDefault(m => m.Idmesa == pedido.Mesa.Idmesa) ?? pedido.Mesa;
+        }
 
         await InvalidarResumenCuentaAsync(cuenta.Idcuenta);
 

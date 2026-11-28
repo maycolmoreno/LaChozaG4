@@ -144,10 +144,16 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 		Pedido guardado = repositorio.guardar(existente.conEstado(nuevoEstado));
 		historialService.registrarCambioEstado(existente, guardado);
 
-		// ENTREGADO/COMPLETADO no libera la mesa: queda pendiente de cobro.
-		// Solo una cancelacion sin cuenta abierta puede liberar la mesa aqui.
-		// El cierre/cobro real de una cuenta libera la mesa en CuentaUseCaseImpl.
-		if (Pedido.ESTADO_CANCELADO.equals(nuevoEstado) && guardado.getFkMesa() != null) {
+		// ENTREGADO/COMPLETADO no libera la mesa mientras la cuenta siga abierta: queda pendiente de cobro.
+		// La mesa se libera aqui en dos casos, siempre que no queden otros pedidos activos ni cuenta abierta:
+		//  - una cancelacion;
+		//  - la entrega del ultimo pedido de una cuenta que ya se pago por adelantado.
+		// El cierre/cobro de una cuenta con todo entregado libera la mesa en PagoUseCaseImpl/CuentaUseCaseImpl.
+		boolean entregadoConCuentaPagada = Pedido.ESTADO_COMPLETADO.equals(nuevoEstado)
+				&& guardado.getFkCuenta() != null
+				&& Cuenta.ESTADO_PAGADA.equals(guardado.getFkCuenta().getEstado());
+		if ((Pedido.ESTADO_CANCELADO.equals(nuevoEstado) || entregadoConCuentaPagada)
+				&& guardado.getFkMesa() != null) {
 			int idMesa = guardado.getFkMesa().getIdmesa();
 			boolean tieneOtrosPedidosActivos = repositorio.existePedidoActivoPorMesa(idMesa, guardado.getIdpedido());
 			boolean tieneCuentaAbierta = cuentaRepositorio.buscarAbiertaPorMesa(idMesa).isPresent();

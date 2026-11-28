@@ -89,6 +89,49 @@ class PedidoUseCaseImplTest {
         verify(mesaRepositorio, never()).guardar(any());
     }
 
+    private Pedido pedidoListoDeCuenta(String estadoCuenta, Mesa mesa) {
+        var cuenta = new com.lachozag4.pisip.dominio.entidades.Cuenta(5, LocalDateTime.now(), null, estadoCuenta,
+                10.0, mesa, null);
+        return new Pedido(10, LocalDateTime.now(), LocalDateTime.now(), LocalDateTime.now(), null,
+                Pedido.ESTADO_LISTO_PARA_ENTREGA, null, null, mesa, null, cuenta, List.of());
+    }
+
+    @Test
+    void entregarElUltimoPedidoDeUnaCuentaPagadaPorAdelantadoLiberaLaMesa() {
+        var mesa = new Mesa(1, 5, 4, false, null);
+        when(repositorio.buscarPorId(10)).thenReturn(Optional.of(pedidoListoDeCuenta("PAGADA", mesa)));
+        when(repositorio.guardar(any(Pedido.class))).thenAnswer(i -> i.getArgument(0));
+        when(repositorio.existePedidoActivoPorMesa(1, 10)).thenReturn(false);
+        when(mesaRepositorio.buscarPorId(1)).thenReturn(Optional.of(mesa));
+
+        useCase.cambiarEstado(10, Pedido.ESTADO_COMPLETADO);
+
+        verify(mesaRepositorio).guardar(org.mockito.ArgumentMatchers.argThat(Mesa::getEstado));
+    }
+
+    @Test
+    void entregarUnPedidoDeCuentaPagadaNoLiberaLaMesaSiQuedanOtrosPedidosActivos() {
+        var mesa = new Mesa(1, 5, 4, false, null);
+        when(repositorio.buscarPorId(10)).thenReturn(Optional.of(pedidoListoDeCuenta("PAGADA", mesa)));
+        when(repositorio.guardar(any(Pedido.class))).thenAnswer(i -> i.getArgument(0));
+        when(repositorio.existePedidoActivoPorMesa(1, 10)).thenReturn(true);
+
+        useCase.cambiarEstado(10, Pedido.ESTADO_COMPLETADO);
+
+        verify(mesaRepositorio, never()).guardar(any());
+    }
+
+    @Test
+    void entregarUnPedidoDeCuentaAbiertaSigueSinLiberarLaMesa() {
+        var mesa = new Mesa(1, 5, 4, false, null);
+        when(repositorio.buscarPorId(10)).thenReturn(Optional.of(pedidoListoDeCuenta("ABIERTA", mesa)));
+        when(repositorio.guardar(any(Pedido.class))).thenAnswer(i -> i.getArgument(0));
+
+        useCase.cambiarEstado(10, Pedido.ESTADO_COMPLETADO);
+
+        verify(mesaRepositorio, never()).guardar(any());
+    }
+
     @Test
     void crearRechazaPedidosEnUnaMesaDadaDeBaja() {
         var mesaDeBaja = new Mesa(1, 5, 4, true, null, false);
