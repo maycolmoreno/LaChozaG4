@@ -331,10 +331,16 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 	/**
 	 * Evita modificar pedidos ligados a una cuenta ya pagada/anulada.
 	 */
+	/** Una cuenta pagada se desbloquea anulando el pago (que la reabre). */
+	private String sugerenciaPago(Cuenta cuenta) {
+		return cuenta != null && Cuenta.ESTADO_PAGADA.equals(cuenta.getEstado())
+				? ". Anula el pago desde Caja para poder modificarlo." : "";
+	}
+
 	private void validarCuentaNoCerrada(Pedido pedido) {
 		if (pedido.getFkCuenta() != null && pedido.getFkCuenta().estaCerrada()) {
 			throw new BusinessException("No se puede modificar este pedido porque su cuenta ya estÃ¡ "
-					+ pedido.getFkCuenta().getEstado());
+					+ pedido.getFkCuenta().getEstado() + sugerenciaPago(pedido.getFkCuenta()));
 		}
 	}
 	private void validarCuentaPermiteCambioEstado(Pedido pedido, String nuevoEstado) {
@@ -346,7 +352,8 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 			throw new BusinessException("No se puede modificar este pedido porque su cuenta ya esta " + estadoCuenta);
 		}
 		if (Cuenta.ESTADO_PAGADA.equals(estadoCuenta) && Pedido.ESTADO_CANCELADO.equals(nuevoEstado)) {
-			throw new BusinessException("No se puede cancelar el pedido porque su cuenta ya esta " + estadoCuenta);
+			throw new BusinessException("No se puede cancelar el pedido porque su cuenta ya esta " + estadoCuenta
+					+ sugerenciaPago(pedido.getFkCuenta()));
 		}
 	}
 

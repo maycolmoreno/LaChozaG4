@@ -544,6 +544,13 @@ public class PagoResponse
     public int Idcuenta { get; set; }
     public double TotalPagadoCuenta { get; set; }
     public double SaldoPendienteCuenta { get; set; }
+
+    /// <summary>true = pago anulado: se conserva como registro pero ya no cuenta.</summary>
+    public bool Anulado { get; set; }
+    public string? MotivoAnulacion { get; set; }
+    public bool PuedeAnular => !Anulado;
+    public string EstadoTexto => Anulado ? "Anulado" : "Pagado";
+    public string EstadoColor => Anulado ? "#dc2626" : "#16a34a";
 }
 
 public class SaldoCuentaResponse

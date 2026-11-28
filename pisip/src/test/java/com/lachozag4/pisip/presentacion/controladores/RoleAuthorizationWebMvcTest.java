@@ -514,6 +514,55 @@ class RoleAuthorizationWebMvcTest {
     }
 
     @Test
+    void cajeroYAdminPuedenAnularPagosIndicandoElMotivo() throws Exception {
+        Pago anulado = new Pago(30, LocalDateTime.now(), 10.0, Pago.METODO_EFECTIVO, null, "cajero", 7, 3)
+                .anular("cajero", "Error de monto", LocalDateTime.now());
+        when(pagoUseCase.anularPago(7, 30, "Error de monto", "cajero")).thenReturn(anulado);
+        when(pagoUseCase.anularPago(7, 30, "Error de monto", "admin")).thenReturn(anulado);
+        when(pagoUseCase.totalPagadoCuenta(7)).thenReturn(0.0);
+        when(pagoUseCase.saldoPendienteCuenta(7)).thenReturn(10.0);
+
+        mvc.perform(post("/api/cuentas/7/pagos/30/anular")
+                        .with(user("cajero").roles("CAJERO"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"motivo\":\"Error de monto\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/cuentas/7/pagos/30/anular")
+                        .with(user("admin").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"motivo\":\"Error de monto\"}"))
+                .andExpect(status().isOk());
+
+        // El usuario que anula sale del token
+        verify(pagoUseCase).anularPago(7, 30, "Error de monto", "cajero");
+        verify(pagoUseCase).anularPago(7, 30, "Error de monto", "admin");
+    }
+
+    @Test
+    void camareroCocinaYBarNoPuedenAnularPagos() throws Exception {
+        for (String rol : new String[] { "CAMARERO", "COCINA", "BAR" }) {
+            mvc.perform(post("/api/cuentas/7/pagos/30/anular")
+                            .with(user("alguien").roles(rol))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"motivo\":\"x\"}"))
+                    .andExpect(status().isForbidden());
+        }
+
+        verifyNoInteractions(pagoUseCase);
+    }
+
+    @Test
+    void anularUnPagoSinMotivoSeRechaza() throws Exception {
+        mvc.perform(post("/api/cuentas/7/pagos/30/anular")
+                        .with(user("cajero").roles("CAJERO"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"motivo\":\"  \"}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(pagoUseCase);
+    }
+
+    @Test
     void cajeroPuedeRegistrarPago() throws Exception {
         Pago pago = new Pago(30, LocalDateTime.now(), 10.0, Pago.METODO_EFECTIVO, null, "cajero", 7, 3);
 

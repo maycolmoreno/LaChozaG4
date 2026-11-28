@@ -25,6 +25,11 @@ public class PagoRepositorioImpl implements IPagoRepositorio {
 	}
 
 	@Override
+	public java.util.Optional<Pago> buscarPorId(int idpago) {
+		return jpaRepositorio.findById(idpago).map(this::toDomain);
+	}
+
+	@Override
 	public List<Pago> listarPorCuenta(int idcuenta) {
 		return jpaRepositorio.findByFkCuenta_Idcuenta(idcuenta).stream().map(this::toDomain).toList();
 	}
@@ -61,6 +66,10 @@ public class PagoRepositorioImpl implements IPagoRepositorio {
 		entity.setMetodo(domain.getMetodo());
 		entity.setReferencia(domain.getReferencia());
 		entity.setUsuario(domain.getUsuario());
+		entity.setAnulado(domain.isAnulado());
+		entity.setFechaAnulacion(domain.getFechaAnulacion());
+		entity.setUsuarioAnulacion(domain.getUsuarioAnulacion());
+		entity.setMotivoAnulacion(domain.getMotivoAnulacion());
 
 		CuentaJpa cuenta = new CuentaJpa();
 		cuenta.setIdcuenta(domain.getIdcuenta());
@@ -75,6 +84,7 @@ public class PagoRepositorioImpl implements IPagoRepositorio {
 	private Pago toDomain(PagoJpa entity) {
 		return new Pago(entity.getIdpago(), entity.getFecha(), entity.getMonto(), entity.getMetodo(),
 				entity.getReferencia(), entity.getUsuario(), entity.getFkCuenta().getIdcuenta(),
-				entity.getFkCajaTurno().getIdcaja());
+				entity.getFkCajaTurno().getIdcaja(), entity.isAnulado(), entity.getFechaAnulacion(),
+				entity.getUsuarioAnulacion(), entity.getMotivoAnulacion());
 	}
 }

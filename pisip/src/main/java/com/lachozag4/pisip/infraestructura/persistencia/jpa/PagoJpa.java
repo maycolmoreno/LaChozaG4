@@ -51,6 +51,18 @@ public class PagoJpa implements Serializable {
 	@JoinColumn(name = "fkCajaTurno", nullable = false)
 	private CajaTurnoJpa fkCajaTurno;
 
+	@Column(nullable = false)
+	private boolean anulado = false;
+
+	@Column(name = "fecha_anulacion")
+	private LocalDateTime fechaAnulacion;
+
+	@Column(name = "usuario_anulacion", length = 100)
+	private String usuarioAnulacion;
+
+	@Column(name = "motivo_anulacion", length = 200)
+	private String motivoAnulacion;
+
 	@Override
 	public boolean equals(Object o) {
 		if (this == o) return true;

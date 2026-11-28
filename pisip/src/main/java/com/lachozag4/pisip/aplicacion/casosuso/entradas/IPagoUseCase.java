@@ -12,6 +12,13 @@ public interface IPagoUseCase {
 	Pago registrarPagoConComprobante(int idcuenta, double monto, String metodo, String referencia, String usuario,
 			MultipartFile archivo);
 
+	/**
+	 * Anula un pago (motivo obligatorio): deja de contar en la cuenta, la caja y los reportes. Solo pagos del turno
+	 * de caja abierto. Si la cuenta estaba PAGADA se reabre y la mesa vuelve a ocuparse, para poder corregir
+	 * el cobro, modificar o cancelar pedidos.
+	 */
+	Pago anularPago(int idcuenta, int idpago, String motivo, String usuario);
+
 	List<Pago> listarPorCuenta(int idcuenta);
 
 	double totalPagadoCuenta(int idcuenta);

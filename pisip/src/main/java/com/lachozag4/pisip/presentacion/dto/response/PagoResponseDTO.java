@@ -15,6 +15,11 @@ public class PagoResponseDTO {
 	private String usuario;
 	private int idcuenta;
 	private int idcaja;
+	/** true = pago anulado: se conserva como registro pero ya no cuenta. */
+	private boolean anulado;
+	private LocalDateTime fechaAnulacion;
+	private String usuarioAnulacion;
+	private String motivoAnulacion;
 	private double totalPagadoCuenta;
 	private double saldoPendienteCuenta;
 }

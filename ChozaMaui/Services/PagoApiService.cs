@@ -24,6 +24,15 @@ public class PagoApiService
         return (await r.Content.ReadFromJsonAsync<PagoResponse>())!;
     }
 
+    /// <summary>Anula un pago del turno abierto (motivo obligatorio). Si la cuenta estaba pagada, se reabre.</summary>
+    public async Task<PagoResponse> AnularPagoAsync(int idCuenta, int idPago, string motivo)
+    {
+        var r = await _http.PostAsJsonAsync($"/api/cuentas/{idCuenta}/pagos/{idPago}/anular", new { motivo }, _camelCase);
+        if (!r.IsSuccessStatusCode)
+            throw new InvalidOperationException(await LeerMensajeErrorAsync(r));
+        return (await r.Content.ReadFromJsonAsync<PagoResponse>())!;
+    }
+
     public async Task<List<PagoResponse>> ListarPagosCuentaAsync(int idCuenta)
     {
         var r = await _http.GetAsync($"/api/cuentas/{idCuenta}/pagos");
@@ -82,5 +91,21 @@ public class PagoApiService
     {
         var r = await _http.DeleteAsync($"/api/cuentas/{idCuenta}/pagos/{idPago}/comprobante");
         r.EnsureSuccessStatusCode();
+    }
+
+    // La API responde { codigo, mensaje, ... } en los errores de negocio.
+    private static async Task<string> LeerMensajeErrorAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            if (doc.RootElement.TryGetProperty("mensaje", out var mensaje) && mensaje.GetString() is { Length: > 0 } texto)
+                return texto;
+        }
+        catch { /* cuerpo no JSON */ }
+
+        return response.StatusCode == System.Net.HttpStatusCode.Forbidden
+            ? "No tienes permiso para anular pagos."
+            : $"No se pudo anular el pago ({(int)response.StatusCode}).";
     }
 }

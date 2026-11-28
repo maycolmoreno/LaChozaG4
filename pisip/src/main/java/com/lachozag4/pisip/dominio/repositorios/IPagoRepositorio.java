@@ -9,6 +9,8 @@ public interface IPagoRepositorio {
 
 	Pago guardar(Pago pago);
 
+	java.util.Optional<Pago> buscarPorId(int idpago);
+
 	List<Pago> listarPorCuenta(int idcuenta);
 
 	List<Pago> listarPorCaja(int idcaja);

@@ -29,7 +29,7 @@ public class ReporteUseCaseImpl implements IReporteUseCase {
 	public ReporteVentasDiaResultado obtenerVentasDia(LocalDate fecha) {
 
 		List<Pedido> pedidosDia = pedidoRepositorio.listarCompletadosPorFecha(fecha);
-		List<Pago> pagosDia = pagoRepositorio.listarPorFecha(fecha);
+		List<Pago> pagosDia = pagoRepositorio.listarPorFecha(fecha).stream().filter(p -> !p.isAnulado()).toList();
 
 		int numeroPedidos = pedidosDia.size();
 

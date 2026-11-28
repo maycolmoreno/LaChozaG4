@@ -65,6 +65,20 @@ public class PagoControlador {
 				.body(response);
 	}
 
+	/**
+	 * POST /api/cuentas/{idCuenta}/pagos/{idPago}/anular
+	 * Anula un pago del turno de caja abierto (motivo obligatorio). Si la cuenta estaba pagada se reabre.
+	 */
+	@PostMapping(value = "/{idPago:\\d+}/anular", consumes = "application/json")
+	@PreAuthorize(Roles.ADMIN_CAJERO)
+	public ResponseEntity<PagoResponseDTO> anular(@PathVariable("idCuenta") int idcuenta,
+			@PathVariable("idPago") int idpago,
+			@Valid @RequestBody com.lachozag4.pisip.presentacion.dto.request.AnularPagoRequestDTO request,
+			org.springframework.security.core.Authentication authentication) {
+		var anulado = pagoUseCase.anularPago(idcuenta, idpago, request.getMotivo(), authentication.getName());
+		return ResponseEntity.ok(toResponse(anulado));
+	}
+
 	@GetMapping
 	@PreAuthorize(Roles.ADMIN_CAJERO)
 	public ResponseEntity<List<PagoResponseDTO>> listarPorCuenta(@PathVariable("idCuenta") int idcuenta) {
@@ -92,6 +106,10 @@ public class PagoControlador {
 		dto.setUsuario(pago.getUsuario());
 		dto.setIdcuenta(pago.getIdcuenta());
 		dto.setIdcaja(pago.getIdcaja());
+		dto.setAnulado(pago.isAnulado());
+		dto.setFechaAnulacion(pago.getFechaAnulacion());
+		dto.setUsuarioAnulacion(pago.getUsuarioAnulacion());
+		dto.setMotivoAnulacion(pago.getMotivoAnulacion());
 		dto.setTotalPagadoCuenta(pagoUseCase.totalPagadoCuenta(pago.getIdcuenta()));
 		dto.setSaldoPendienteCuenta(pagoUseCase.saldoPendienteCuenta(pago.getIdcuenta()));
 		return dto;

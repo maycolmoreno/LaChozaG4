@@ -298,11 +298,16 @@
                                             <Label Text="{Binding Monto, StringFormat='${0:0.00}'}"
                                                    FontSize="13" FontAttributes="Bold" TextColor="White"
                                                    HorizontalOptions="End" />
-                                            <Border BackgroundColor="#16a34a" Padding="4,1"
+                                            <Border BackgroundColor="{Binding EstadoColor}" Padding="4,1"
                                                     StrokeThickness="0" StrokeShape="RoundRectangle 4">
-                                                <Label Text="Pagado" FontSize="9" TextColor="White"
+                                                <Label Text="{Binding EstadoTexto}" FontSize="9" TextColor="White"
                                                        FontAttributes="Bold" />
                                             </Border>
+                                            <Button Text="Anular" FontSize="10" HeightRequest="26" Padding="8,0"
+                                                    CornerRadius="6" BackgroundColor="#3a1f24" TextColor="#fca5a5"
+                                                    IsVisible="{Binding PuedeAnular}"
+                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.AnularPagoCommand}"
+                                                    CommandParameter="{Binding .}" />
                                         </VerticalStackLayout>
                                     </Grid>
                                 </DataTemplate>

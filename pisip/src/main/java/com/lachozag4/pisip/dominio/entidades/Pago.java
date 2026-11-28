@@ -20,9 +20,21 @@ public class Pago implements Serializable {
 	private final String usuario;
 	private final int idcuenta;
 	private final int idcaja;
+	/** Un pago anulado se conserva como registro, pero ya no cuenta en cuenta, caja ni reportes. */
+	private final boolean anulado;
+	private final LocalDateTime fechaAnulacion;
+	private final String usuarioAnulacion;
+	private final String motivoAnulacion;
 
+	/** Pago vigente (no anulado). */
 	public Pago(int idpago, LocalDateTime fecha, double monto, String metodo, String referencia, String usuario,
 			int idcuenta, int idcaja) {
+		this(idpago, fecha, monto, metodo, referencia, usuario, idcuenta, idcaja, false, null, null, null);
+	}
+
+	public Pago(int idpago, LocalDateTime fecha, double monto, String metodo, String referencia, String usuario,
+			int idcuenta, int idcaja, boolean anulado, LocalDateTime fechaAnulacion, String usuarioAnulacion,
+			String motivoAnulacion) {
 		this.idpago = idpago;
 		this.fecha = fecha;
 		this.monto = monto;
@@ -31,6 +43,16 @@ public class Pago implements Serializable {
 		this.usuario = usuario;
 		this.idcuenta = idcuenta;
 		this.idcaja = idcaja;
+		this.anulado = anulado;
+		this.fechaAnulacion = fechaAnulacion;
+		this.usuarioAnulacion = usuarioAnulacion;
+		this.motivoAnulacion = motivoAnulacion;
+	}
+
+	/** Copia de este pago marcada como anulada. */
+	public Pago anular(String usuarioQueAnula, String motivo, LocalDateTime cuando) {
+		return new Pago(idpago, fecha, monto, metodo, referencia, usuario, idcuenta, idcaja, true, cuando,
+				usuarioQueAnula, motivo);
 	}
 
 	public int getIdpago() {
@@ -63,5 +85,21 @@ public class Pago implements Serializable {
 
 	public int getIdcaja() {
 		return idcaja;
+	}
+
+	public boolean isAnulado() {
+		return anulado;
+	}
+
+	public LocalDateTime getFechaAnulacion() {
+		return fechaAnulacion;
+	}
+
+	public String getUsuarioAnulacion() {
+		return usuarioAnulacion;
+	}
+
+	public String getMotivoAnulacion() {
+		return motivoAnulacion;
 	}
 }

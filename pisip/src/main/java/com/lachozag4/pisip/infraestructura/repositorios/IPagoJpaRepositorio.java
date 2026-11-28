@@ -17,9 +17,9 @@ public interface IPagoJpaRepositorio extends JpaRepository<PagoJpa, Integer> {
 
 	List<PagoJpa> findByFechaBetween(LocalDateTime desde, LocalDateTime hasta);
 
-	@Query("SELECT COALESCE(SUM(p.monto), 0) FROM PagoJpa p WHERE p.fkCuenta.idcuenta = :idcuenta")
+	@Query("SELECT COALESCE(SUM(p.monto), 0) FROM PagoJpa p WHERE p.fkCuenta.idcuenta = :idcuenta AND p.anulado = false")
 	Double totalPagadoCuenta(@Param("idcuenta") int idcuenta);
 
-	@Query("SELECT COALESCE(SUM(p.monto), 0) FROM PagoJpa p WHERE p.fkCajaTurno.idcaja = :idcaja")
+	@Query("SELECT COALESCE(SUM(p.monto), 0) FROM PagoJpa p WHERE p.fkCajaTurno.idcaja = :idcaja AND p.anulado = false")
 	Double totalPagadoCaja(@Param("idcaja") int idcaja);
 }

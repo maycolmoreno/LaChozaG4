@@ -222,6 +222,39 @@ public partial class TurnoViewModel : ObservableObject
         MontoRecibido      = 0;
     }
 
+    // ── Anular pago ───────────────────────────────────────────────────
+    // Corrige un error de digitacion o reabre una cuenta ya cobrada. Solo pagos del turno abierto.
+    [RelayCommand]
+    private async Task AnularPagoAsync(PagoResponse? pago)
+    {
+        if (pago is null || pago.Anulado)
+            return;
+
+        var motivo = await Shell.Current.DisplayPromptAsync(
+            "Anular pago", $"Pago de ${pago.Monto:0.00} ({pago.Metodo}). ¿Por qué se anula?",
+            "Anular pago", "Volver", "Motivo (ej. error de monto)", maxLength: 200);
+        if (motivo is null)
+            return; // eligio Volver
+        if (string.IsNullOrWhiteSpace(motivo))
+        { MensajePago = "Indica el motivo para anular el pago."; return; }
+
+        PagoCargando = true;
+        MensajePago = string.Empty;
+        try
+        {
+            var anulado = await _workflow.AnularPagoAsync(pago, motivo.Trim());
+            var idx = HistorialPagos.IndexOf(pago);
+            if (idx >= 0)
+                HistorialPagos[idx] = anulado;
+
+            // Refresca metricas y cuentas pendientes: la cuenta puede haber vuelto a quedar por cobrar.
+            await CargarInternoAsync(force: true);
+            MensajePago = "Pago anulado. Si la cuenta estaba pagada, volvió a quedar abierta.";
+        }
+        catch (Exception ex) { MensajePago = $"Error: {ex.Message}"; }
+        finally { PagoCargando = false; }
+    }
+
     // ── Registrar pago rapido ─────────────────────────────────────────
     [RelayCommand]
     private async Task RegistrarPagoRapidoAsync()

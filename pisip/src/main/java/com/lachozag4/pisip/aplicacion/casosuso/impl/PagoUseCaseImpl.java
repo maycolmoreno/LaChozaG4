@@ -117,6 +117,60 @@ public class PagoUseCaseImpl implements IPagoUseCase {
 
 	@Override
 	@Transactional
+	public Pago anularPago(int idcuenta, int idpago, String motivo, String usuario) {
+		if (motivo == null || motivo.isBlank()) {
+			throw new BusinessException("Indica el motivo de la anulación del pago");
+		}
+		if (usuario == null || usuario.isBlank()) {
+			throw new BusinessException("El usuario que anula el pago es obligatorio");
+		}
+		Pago pago = pagoRepositorio.buscarPorId(idpago)
+				.orElseThrow(() -> new NotFoundException("Pago no encontrado con ID: " + idpago));
+		if (pago.getIdcuenta() != idcuenta) {
+			throw new BusinessException("El pago no pertenece a la cuenta indicada");
+		}
+		if (pago.isAnulado()) {
+			throw new BusinessException("El pago ya está anulado");
+		}
+		// Un turno de caja cerrado es definitivo: solo se corrigen pagos del turno abierto.
+		CajaTurno cajaAbierta = cajaRepositorio.buscarCajaAbierta()
+				.orElseThrow(() -> new BusinessException("No hay una caja abierta. Abra caja antes de anular pagos."));
+		if (pago.getIdcaja() != cajaAbierta.getIdcaja()) {
+			throw new BusinessException("El pago pertenece a un turno de caja ya cerrado; no se puede anular.");
+		}
+
+		Cuenta cuenta = cuentaRepositorio.buscarPorIdParaActualizar(idcuenta)
+				.orElseThrow(() -> new NotFoundException("Cuenta no encontrada con ID: " + idcuenta));
+		boolean reabrir = Cuenta.ESTADO_PAGADA.equals(cuenta.getEstado());
+		Mesa mesa = cuenta.getFkMesa();
+		if (reabrir && mesa != null) {
+			// Una mesa solo puede tener una cuenta abierta: si ya abrieron otra, no se puede reabrir esta.
+			var otra = cuentaRepositorio.buscarAbiertaPorMesa(mesa.getIdmesa());
+			if (otra.isPresent() && otra.get().getIdcuenta() != idcuenta) {
+				throw new BusinessException(
+						"La mesa ya tiene otra cuenta abierta; no se puede reabrir esta cuenta para anular su pago.");
+			}
+		}
+
+		Pago anulado = pagoRepositorio.guardar(pago.anular(usuario.trim(), motivo.trim(), LocalDateTime.now()));
+
+		if (reabrir) {
+			cuentaRepositorio.actualizar(cuenta.comoAbierta());
+			if (mesa != null) {
+				mesaRepositorio.actualizar(mesa.conEstado(false));
+			}
+		}
+
+		String detalle = "Pago #" + idpago + " de $" + String.format(java.util.Locale.US, "%.2f", pago.getMonto())
+				+ " anulado: " + motivo.trim();
+		pedidoRepositorio.listarPorCuenta(idcuenta).forEach(pedido -> historialService.registrarEvento(
+				pedido.getIdpedido(), PedidoHistorialService.ACCION_ANULAR_PAGO, pedido.getEstado(),
+				pedido.getEstado(), detalle));
+		return anulado;
+	}
+
+	@Override
+	@Transactional
 	public Pago registrarPagoConComprobante(int idcuenta, double monto, String metodo, String referencia,
 			String usuario, MultipartFile archivo) {
 		Pago pago = registrarPago(idcuenta, monto, metodo, referencia, usuario);

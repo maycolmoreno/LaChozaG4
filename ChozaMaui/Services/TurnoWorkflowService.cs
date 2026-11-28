@@ -41,6 +41,9 @@ public sealed class TurnoWorkflowService
     public Task<CajaTurnoResponse> CerrarTurnoAsync(decimal monto, string usuario)
         => _cajaApi.CerrarCajaAsync(monto, usuario);
 
+    public Task<PagoResponse> AnularPagoAsync(PagoResponse pago, string motivo)
+        => _pagosApi.AnularPagoAsync(pago.Idcuenta, pago.Idpago, motivo);
+
     public Task<PagoResponse> RegistrarPagoRapidoAsync(CuentaResponse cuenta, string metodo, string usuario)
         => _pagosApi.RegistrarPagoAsync(cuenta.Idcuenta, cuenta.Total, metodo, usuario);
 }
