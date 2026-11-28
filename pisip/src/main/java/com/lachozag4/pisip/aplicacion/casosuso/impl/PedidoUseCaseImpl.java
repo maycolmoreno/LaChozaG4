@@ -193,17 +193,25 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 				&& Cuenta.ESTADO_PAGADA.equals(guardado.getFkCuenta().getEstado());
 		if ((Pedido.ESTADO_CANCELADO.equals(nuevoEstado) || entregadoConCuentaPagada)
 				&& guardado.getFkMesa() != null) {
-			int idMesa = guardado.getFkMesa().getIdmesa();
-			boolean tieneOtrosPedidosActivos = repositorio.existePedidoActivoPorMesa(idMesa, guardado.getIdpedido());
-			boolean tieneCuentaAbierta = cuentaRepositorio.buscarAbiertaPorMesa(idMesa).isPresent();
-			if (!tieneOtrosPedidosActivos && !tieneCuentaAbierta) {
-				mesaRepositorio.buscarPorId(idMesa).ifPresent(mesa ->
-					mesaRepositorio.guardar(mesa.conEstado(true))
-				);
-			}
+			liberarMesaSiNoQuedaNada(guardado);
 		}
 
 		return guardado;
+	}
+
+	/** Libera la mesa si ya no tiene otros pedidos activos ni una cuenta abierta. */
+	private void liberarMesaSiNoQuedaNada(Pedido pedido) {
+		if (pedido.getFkMesa() == null) {
+			return;
+		}
+		int idMesa = pedido.getFkMesa().getIdmesa();
+		boolean tieneOtrosPedidosActivos = repositorio.existePedidoActivoPorMesa(idMesa, pedido.getIdpedido());
+		boolean tieneCuentaAbierta = cuentaRepositorio.buscarAbiertaPorMesa(idMesa).isPresent();
+		if (!tieneOtrosPedidosActivos && !tieneCuentaAbierta) {
+			mesaRepositorio.buscarPorId(idMesa).ifPresent(mesa ->
+				mesaRepositorio.guardar(mesa.conEstado(true))
+			);
+		}
 	}
 
 	@Override
@@ -287,6 +295,8 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 		Pedido cancelado = repositorio.guardar(pedido.conEstado(Pedido.ESTADO_CANCELADO));
 		historialService.registrarCambioEstado(pedido, cancelado);
 		recalcularTotalCuentaSiAplica(cancelado);
+		// Si era el ultimo pedido de la mesa, la cuenta queda anulada y la mesa libre (igual que al cancelar).
+		liberarMesaSiNoQuedaNada(cancelado);
 	}
 
 	// â”€â”€ Validaciones privadas â”€â”€
