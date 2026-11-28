@@ -62,7 +62,8 @@ class PedidoCancelacionUseCaseTest {
         var cancelado = useCase.cancelar(10, "  Error al digitar  ", "ana", false);
 
         assertThat(cancelado.getEstado()).isEqualTo(Pedido.ESTADO_CANCELADO);
-        verify(stockServicio).restaurar(any());
+        // Un pedido PENDIENTE nunca descontó stock: no hay nada que devolver
+        verify(stockServicio, never()).restaurar(any());
         verify(historialService).registrarCambioEstado(any(Pedido.class), any(Pedido.class),
                 eq("Motivo: Error al digitar"));
     }

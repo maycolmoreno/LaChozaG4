@@ -44,6 +44,26 @@ public class GestionStockServicioImpl implements IGestionStockServicio {
     }
 
     @Override
+    public void validarDisponibilidad(List<PedidoDetalle> detalles) {
+        if (detalles == null || detalles.isEmpty()) {
+            return;
+        }
+        // Se suma por producto: dos lineas del mismo producto compiten por el mismo stock.
+        java.util.Map<Integer, Integer> requerido = new java.util.LinkedHashMap<>();
+        for (PedidoDetalle detalle : detalles) {
+            requerido.merge(detalle.getProducto().getIdproducto(), detalle.getCantidad(), Integer::sum);
+        }
+        requerido.forEach((idProducto, cantidad) -> {
+            Producto producto = obtenerProducto(idProducto);
+            if (producto.isControlaStock() && !producto.hayStockDisponible(cantidad)) {
+                throw new BusinessException(
+                    "Stock insuficiente para '" + producto.getNombre() + "'. " +
+                    "Disponible: " + producto.getStockActual() + ", Solicitado: " + cantidad);
+            }
+        });
+    }
+
+    @Override
     public void restaurar(List<PedidoDetalle> detalles) {
         if (detalles == null || detalles.isEmpty()) {
             return;

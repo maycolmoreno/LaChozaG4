@@ -27,7 +27,8 @@ public class PedidoApiService
     public async Task<PedidoResponse> CrearPedidoAsync(PedidoRequest request)
     {
         var response = await _http.PostAsJsonAsync("/api/pedidos", request, _camelCase);
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(await LeerMensajeErrorAsync(response));
         return (await response.Content.ReadFromJsonAsync<PedidoResponse>())!;
     }
 
@@ -66,7 +67,8 @@ public class PedidoApiService
                 _camelCase);
         }
 
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(await LeerMensajeErrorAsync(response));
         return (await response.Content.ReadFromJsonAsync<PedidoResponse>())!;
     }
 

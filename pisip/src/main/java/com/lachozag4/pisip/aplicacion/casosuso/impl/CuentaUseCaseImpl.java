@@ -104,7 +104,9 @@ public class CuentaUseCaseImpl implements ICuentaUseCase {
 		pedidoRepositorio.listarPorCuenta(idcuenta).stream()
 				.filter(p -> !p.esEstadoFinal())
 				.forEach(p -> {
-					stockServicio.restaurar(p.getDetalles());
+					if (!p.esPendiente()) { // un pendiente no habia descontado stock
+						stockServicio.restaurar(p.getDetalles());
+					}
 					var cancelado = pedidoRepositorio.actualizar(p.conEstadoForzado(Pedido.ESTADO_CANCELADO));
 					historialService.registrarCambioEstado(p, cancelado);
 				});

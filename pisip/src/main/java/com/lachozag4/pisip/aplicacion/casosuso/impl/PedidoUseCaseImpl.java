@@ -39,7 +39,9 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 					"La mesa " + pedido.getFkMesa().getNumero() + " está dada de baja y no admite pedidos.");
 		}
 		stockServicio.validarProductosActivos(pedido.getDetalles());
-		stockServicio.validarYDescontar(pedido.getDetalles());
+		// Un pedido PENDIENTE no retiene stock: solo se comprueba que alcance. Se descuenta al enviarlo a
+		// produccion (cambiarEstado), para que un pedido olvidado no deje el inventario bloqueado.
+		stockServicio.validarDisponibilidad(pedido.getDetalles());
 		Pedido inicial = pedido.comoPendiente();
 		if (esSoloServicios(pedido.getDetalles())) {
 			// Servicios (ej. ingreso a piscina): no pasan por cocina, se entregan al momento.
@@ -108,8 +110,8 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 		validarCuentaNoCerrada(existente);
 
 		// Orden seguro bajo @Transactional: si algo falla, se revierte todo
-		stockServicio.restaurar(existente.getDetalles());
-		stockServicio.validarYDescontar(pedido.getDetalles());
+		// Solo se edita un pedido PENDIENTE (sin stock descontado): basta con validar que alcance.
+		stockServicio.validarDisponibilidad(pedido.getDetalles());
 
 		Pedido actualizado = existente.conDatosActualizados(id, pedido.getFecha(), pedido.getObservaciones(),
 				pedido.getFkUsuario(), pedido.getFkMesa(), pedido.getFkCliente(), pedido.getDetalles());
@@ -164,9 +166,13 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 
 		if (Pedido.ESTADO_EN_COCINA.equals(nuevoEstado) || Pedido.ESTADO_EN_BAR.equals(nuevoEstado)) {
 			stockServicio.validarProductosActivos(existente.getDetalles());
+			// Valida y descuenta el stock al pasar de PENDIENTE a produccion. Si ya no alcanza, falla y el
+			// pedido sigue PENDIENTE para que el camarero lo corrija.
+			stockServicio.validarYDescontar(existente.getDetalles());
 		}
 
-		if (Pedido.ESTADO_CANCELADO.equals(nuevoEstado)) {
+		// Solo se devuelve el stock de un pedido que ya lo habia descontado (no PENDIENTE).
+		if (Pedido.ESTADO_CANCELADO.equals(nuevoEstado) && !existente.esPendiente()) {
 			stockServicio.restaurar(existente.getDetalles());
 		}
 
@@ -245,6 +251,8 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 		// Un pedido de una cuenta ya cerrada no se puede corregir: lo resuelve el administrador.
 		validarCuentaNoCerrada(existente);
 
+		// Vuelve a PENDIENTE: deja de retener stock (se descontara de nuevo al reenviarlo).
+		stockServicio.restaurar(existente.getDetalles());
 		Pedido devuelto = repositorio.guardar(existente.devolverAPendiente());
 		historialService.registrarEvento(id, PedidoHistorialService.ACCION_DEVOLVER, existente.getEstado(),
 				devuelto.getEstado(), "Motivo: " + motivo.trim());
@@ -273,7 +281,9 @@ public class PedidoUseCaseImpl implements IPedidoUseCase {
 			// O hacerlo idempotente: return;
 		}
 
-		stockServicio.restaurar(pedido.getDetalles());
+		if (!pedido.esPendiente()) {
+			stockServicio.restaurar(pedido.getDetalles());
+		}
 		Pedido cancelado = repositorio.guardar(pedido.conEstado(Pedido.ESTADO_CANCELADO));
 		historialService.registrarCambioEstado(pedido, cancelado);
 		recalcularTotalCuentaSiAplica(cancelado);

@@ -71,7 +71,7 @@ public class PedidoDetalleUseCaseImpl implements IPedidoDetalleUseCase {
         );
 
         // Descuenta stock y guarda (si prefieres, haz el descuento después del guardar)
-        stockServicio.validarYDescontar(List.of(detalle));
+        // El pedido es PENDIENTE: no retiene stock (se descuenta al enviarlo a produccion).
         PedidoDetalle guardado = detalleRepo.guardar(detalle);
         recalcularTotalCuentaSiAplica(pedido);
         return guardado;
@@ -88,7 +88,7 @@ public class PedidoDetalleUseCaseImpl implements IPedidoDetalleUseCase {
         }
 
         // 1) Restaurar stock previo (producto anterior)
-        stockServicio.restaurar(List.of(actual));
+        // El pedido es PENDIENTE: no hay stock descontado que restaurar.
 
         // 2) Verificar nuevo producto y stock, y descontar
         var nuevoProducto = verificarProductoActivoConStock(idProducto, cantidad);
@@ -99,7 +99,6 @@ public class PedidoDetalleUseCaseImpl implements IPedidoDetalleUseCase {
                 cantidad,
                 nuevoProducto.getPrecio()
         );
-        stockServicio.validarYDescontar(List.of(actualizado));
 
         // 3) Persistir cambios
         PedidoDetalle guardado = detalleRepo.guardar(actualizado);
@@ -113,7 +112,7 @@ public class PedidoDetalleUseCaseImpl implements IPedidoDetalleUseCase {
         verificarPedidoEditable(idPedido);
 
         // 1) Restaurar stock
-        stockServicio.restaurar(List.of(det));
+        // El pedido es PENDIENTE: no hay stock descontado que restaurar.
 
         // 2) Eliminar
         detalleRepo.eliminar(idDetalle);

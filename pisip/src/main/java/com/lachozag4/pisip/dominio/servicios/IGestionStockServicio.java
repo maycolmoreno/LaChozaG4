@@ -22,6 +22,14 @@ public interface IGestionStockServicio {
     void validarYDescontar(List<PedidoDetalle> detalles);
 
     /**
+     * Valida que haya stock suficiente SIN descontarlo (se suman las cantidades por producto). Se usa al crear o
+     * editar un pedido pendiente: el stock se descuenta al enviarlo a produccion.
+     *
+     * @throws com.lachozag4.pisip.aplicacion.excepciones.BusinessException si no hay stock suficiente
+     */
+    void validarDisponibilidad(List<PedidoDetalle> detalles);
+
+    /**
      * Restaura (devuelve) el stock de las cantidades indicadas en cada detalle.
      *
      * @param detalles lista de detalles cuyo stock se debe restaurar
