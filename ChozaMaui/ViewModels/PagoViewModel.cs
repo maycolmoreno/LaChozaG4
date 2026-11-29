@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ChozaMaui.Models;
@@ -44,6 +46,31 @@ public partial class PagoViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(EsMetodoOtro))]
     private string metodoSeleccionado = "EFECTIVO";
     [ObservableProperty] private string referencia = string.Empty;
+
+    // ── Dividir la cuenta y propina ───────────────────────────────
+    /// <summary>MONTO = todo el saldo o una parte igual; ITEMS = cada quien paga las unidades que consumio.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EsModoMonto))]
+    [NotifyPropertyChangedFor(nameof(EsModoItems))]
+    private string modoCobro = "MONTO";
+
+    /// <summary>Partes iguales en que se divide la cuenta (0 = sin dividir).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextoParte))]
+    [NotifyPropertyChangedFor(nameof(EstaDividida))]
+    private int partesTotal;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextoParte))]
+    private int parteActual = 1;
+
+    /// <summary>Porcentaje de propina elegido; null = valor escrito a mano.</summary>
+    [ObservableProperty] private int? pctPropina;
+    [ObservableProperty] private string propinaStr = string.Empty;
+    private bool _ajustandoPropina;
+
+    /// <summary>Unidades por pagar de cada linea de la cuenta (modo ITEMS).</summary>
+    public ObservableCollection<ItemPorPagar> ItemsPorPagar { get; } = [];
 
     // ── Monto recibido y cambio (efectivo) ────────────────────────
     [ObservableProperty]
@@ -116,19 +143,36 @@ public partial class PagoViewModel : ObservableObject
 
     public double Consumo     => Pedido?.Subtotal ?? 0;
     public double TotalPedido => Pedido?.Total ?? 0;
+    /// <summary>Saldo de la cuenta que falta por cobrar.</summary>
     public double TotalCobro  => SaldoPendienteActual > 0 ? SaldoPendienteActual : TotalPedido;
-    public double Cambio            => MontoRecibido > TotalCobro
-                                       ? Math.Round(MontoRecibido - TotalCobro, 2) : 0;
+
+    public bool EsModoMonto => ModoCobro == "MONTO";
+    public bool EsModoItems => ModoCobro == "ITEMS";
+    public bool EstaDividida => PartesTotal > 1;
+    public string TextoParte => PartesTotal > 1
+        ? $"Parte {ParteActual} de {PartesTotal}" + (ParteActual < PartesTotal ? $" · quedan {PartesTotal - ParteActual}" : " · la última")
+        : string.Empty;
+
+    /// <summary>Lo que se cobra ahora: todo el saldo, una parte, o las unidades elegidas.</summary>
+    public double MontoCobrar => EsModoItems
+        ? CobroCalculo.Redondear(ItemsPorPagar.Sum(i => i.Subtotal))
+        : MontoDelTexto();
+    /// <summary>Propina voluntaria: va aparte del saldo de la cuenta.</summary>
+    public double Propina => CobroCalculo.Propina(MontoCobrar, PctPropina, ParsearPropina());
+    public double TotalARecibir => CobroCalculo.TotalARecibir(MontoCobrar, Propina);
+
+    public double Cambio            => CobroCalculo.Cambio(MontoRecibido, TotalARecibir);
     public bool   HayCambio         => Cambio > 0;
-    public double FaltaPorRecibir   => EsMetodoEfectivo && MontoRecibido < TotalCobro
-                                       ? Math.Round(TotalCobro - MontoRecibido, 2) : 0;
+    public double FaltaPorRecibir   => EsMetodoEfectivo ? CobroCalculo.Falta(MontoRecibido, TotalARecibir) : 0;
     public bool   TieneFaltanteEfectivo => FaltaPorRecibir > 0;
     public double Saldo             => UltimoPago?.SaldoPendienteCuenta ?? TotalCobro;
     public bool   PagadoCompleto    => PagoRegistrado && Saldo <= 0;
     public bool   PuedeCobrar       => !IsBusy
                                        && Pedido is not null
                                        && TotalCobro > 0
-                                       && (!EsMetodoEfectivo || MontoRecibido >= TotalCobro)
+                                       && MontoCobrar > 0
+                                       && MontoCobrar <= TotalCobro + 0.005
+                                       && (!EsMetodoEfectivo || MontoRecibido >= TotalARecibir)
                                        && (!EsMetodoTransferencia || TieneComprobante);
     public string SubtituloPantalla
     {
@@ -152,10 +196,12 @@ public partial class PagoViewModel : ObservableObject
                                             : Pedido.CantidadProductos == 1
                                                 ? "1 producto"
                                                 : $"{Pedido.CantidadProductos} productos";
-    public string NotaMinimoEfectivo => $"Debe recibir al menos ${TotalCobro:0.00}";
+    public string NotaMinimoEfectivo => $"Debe recibir al menos ${TotalARecibir:0.00}";
     public string TextoBotonCobro   => EsMetodoTransferencia
                                        ? "COBRAR Y SUBIR COMPROBANTE"
-                                       : "COBRAR Y CERRAR MESA";
+                                       : MontoCobrar + 0.005 < TotalCobro
+                                           ? $"COBRAR ${TotalARecibir:0.00}"
+                                           : "COBRAR Y CERRAR MESA";
 
     partial void OnPedidoChanged(PedidoResponse? value)
     {
@@ -184,6 +230,14 @@ public partial class PagoViewModel : ObservableObject
         UltimoComprobante = null;
         Mensaje = string.Empty;
         MetodoSeleccionado = "EFECTIVO";
+        ModoCobro = "MONTO";
+        PartesTotal = 0;
+        ParteActual = 1;
+        _ajustandoPropina = true;
+        PctPropina = null;
+        PropinaStr = string.Empty;
+        _ajustandoPropina = false;
+        ItemsPorPagar.Clear();
         SaldoPendienteActual = pedidoActual?.Total ?? 0;
     }
 
@@ -200,6 +254,18 @@ public partial class PagoViewModel : ObservableObject
             MontoStr = value.ToString("F2");
             
         }
+    }
+
+    partial void OnMontoStrChanged(string value) => RefrescarEstadoCobro();
+
+    partial void OnPctPropinaChanged(int? value) => RefrescarEstadoCobro();
+
+    partial void OnPropinaStrChanged(string value)
+    {
+        // Escribir un valor a mano reemplaza el porcentaje elegido
+        if (!_ajustandoPropina && !string.IsNullOrWhiteSpace(value))
+            PctPropina = null;
+        RefrescarEstadoCobro();
     }
 
     partial void OnMetodoSeleccionadoChanged(string value)
@@ -341,6 +407,84 @@ public partial class PagoViewModel : ObservableObject
     [RelayCommand]
     public void SeleccionarMetodo(string metodo) => MetodoSeleccionado = metodo;
 
+    // ── Dividir la cuenta ─────────────────────────────────────────
+
+    /// <summary>Cambia entre cobrar por monto (todo o partes iguales) o por productos.</summary>
+    [RelayCommand]
+    public async Task SeleccionarModoAsync(string modo)
+    {
+        var nuevo = modo == "ITEMS" ? "ITEMS" : "MONTO";
+        if (nuevo == ModoCobro) return;
+
+        ModoCobro = nuevo;
+        PartesTotal = 0;
+        ParteActual = 1;
+        Mensaje = string.Empty;
+
+        if (EsModoItems)
+            await CargarItemsPorPagarAsync();
+        else
+            AplicarMontoSugerido();
+        RefrescarEstadoCobro();
+    }
+
+    /// <summary>Divide la cuenta en N partes iguales (1 = cobrar todo).</summary>
+    [RelayCommand]
+    public void Dividir(string partes)
+    {
+        if (!int.TryParse(partes, out var n)) return;
+
+        ModoCobro = "MONTO";
+        PartesTotal = n > 1 ? n : 0;
+        ParteActual = 1;
+        Mensaje = string.Empty;
+        AplicarMontoSugerido();
+    }
+
+    [RelayCommand]
+    public void AumentarItem(ItemPorPagar? item)
+    {
+        if (item is null || !item.PuedeAumentar) return;
+        item.Cantidad++;
+        RefrescarEstadoCobro();
+    }
+
+    [RelayCommand]
+    public void DisminuirItem(ItemPorPagar? item)
+    {
+        if (item is null || !item.PuedeDisminuir) return;
+        item.Cantidad--;
+        RefrescarEstadoCobro();
+    }
+
+    // ── Propina y efectivo ────────────────────────────────────────
+
+    /// <summary>Elige el porcentaje de propina (0 = sin propina).</summary>
+    [RelayCommand]
+    public void SeleccionarPropina(string porcentaje)
+    {
+        if (!int.TryParse(porcentaje, out var pct)) return;
+
+        _ajustandoPropina = true;
+        try
+        {
+            PropinaStr = string.Empty;
+            PctPropina = pct;
+        }
+        finally { _ajustandoPropina = false; }
+        RefrescarEstadoCobro();
+    }
+
+    /// <summary>Atajos de efectivo: "EXACTO" o el valor de un billete.</summary>
+    [RelayCommand]
+    public void SeleccionarBillete(string valor)
+    {
+        if (valor == "EXACTO")
+            MontoRecibido = TotalARecibir;
+        else if (double.TryParse(valor, NumberStyles.Any, CultureInfo.InvariantCulture, out var billete))
+            MontoRecibido = billete;
+    }
+
     /// <summary>
     /// Flujo completo: registrar pago + subir comprobante (si es TRANSFERENCIA) + cerrar mesa.
     /// </summary>
@@ -355,14 +499,26 @@ public partial class PagoViewModel : ObservableObject
         if (Pedido is null) return;
         var pedidoActual = Pedido;
 
+        if (MontoCobrar <= 0)
+        {
+            Mensaje = EsModoItems ? "Elige al menos un producto para cobrar." : "Ingresa el monto a cobrar.";
+            return;
+        }
+        if (MontoCobrar > TotalCobro + 0.005)
+        {
+            Mensaje = $"El monto no puede superar el saldo pendiente (${TotalCobro:F2}).";
+            return;
+        }
+
         var validacion = _validation.ValidarCobro(new PagoCobroValidationInput(
             true,
-            TotalCobro,
+            MontoCobrar,
             EsMetodoEfectivo,
             MontoRecibido,
             FaltaPorRecibir,
             EsMetodoTransferencia,
-            TieneComprobante));
+            TieneComprobante,
+            Propina));
 
         if (!validacion.EsValido)
         {
@@ -387,10 +543,12 @@ public partial class PagoViewModel : ObservableObject
                 var cobro = await _workflow.RegistrarCobroAsync(
                     pedidoActual,
                     Cuenta,
-                    TotalCobro,
+                    MontoCobrar,
                     MetodoSeleccionado,
                     usuario,
-                    Referencia);
+                    Referencia,
+                    Propina,
+                    ItemsParaApi());
 
                 cuentaActual = cobro.Cuenta;
                 Cuenta = cobro.Cuenta;
@@ -416,6 +574,16 @@ public partial class PagoViewModel : ObservableObject
                     Mensaje = "Pago registrado, pero el comprobante no se subió a Dropbox. Reintenta la subida antes de cerrar la mesa.";
                     return;
                 }
+            }
+
+            // Cuenta dividida o pago parcial: queda saldo, asi que no se cierra la mesa. Se prepara la siguiente parte.
+            if (SaldoPendienteActual > 0.005)
+            {
+                var cambioParcial = HayCambio ? $" Cambio a entregar: ${Cambio:F2}" : string.Empty;
+                var restante = SaldoPendienteActual;
+                await PrepararSiguienteCobroAsync();
+                Mensaje = $"Pago registrado. Saldo pendiente: ${restante:F2}.{cambioParcial}";
+                return;
             }
 
             var cierre = await _workflow.CerrarMesaCobradaAsync(cuentaActual, pedidoActual);
@@ -510,8 +678,88 @@ public partial class PagoViewModel : ObservableObject
     [RelayCommand]
     public async Task Volver() => await Shell.Current.GoToAsync("..");
 
+    private double MontoDelTexto()
+    {
+        var r = _validation.ParsearMonto(MontoStr ?? string.Empty);
+        return r.EsValido ? CobroCalculo.Redondear(r.Monto) : 0;
+    }
+
+    private double ParsearPropina()
+    {
+        if (string.IsNullOrWhiteSpace(PropinaStr)) return 0;
+        var ok = double.TryParse(PropinaStr.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out var valor);
+        return ok && valor > 0 ? valor : 0;
+    }
+
+    private List<PagoItemRequest>? ItemsParaApi()
+        => EsModoItems
+            ? ItemsPorPagar.Where(i => i.Cantidad > 0)
+                .Select(i => new PagoItemRequest { Iddetalle = i.Iddetalle, Cantidad = i.Cantidad })
+                .ToList()
+            : null;
+
+    /// <summary>Monto de la parte actual: el saldo repartido entre las partes que faltan.</summary>
+    private void AplicarMontoSugerido()
+    {
+        var restantes = CobroCalculo.PartesRestantes(PartesTotal, ParteActual);
+        MontoStr = CobroCalculo.MontoSugerido(TotalCobro, restantes).ToString("F2", CultureInfo.InvariantCulture);
+        RefrescarEstadoCobro();
+    }
+
+    private async Task CargarItemsPorPagarAsync()
+    {
+        if (Cuenta is null)
+        {
+            Mensaje = "Aun no hay una cuenta con productos para dividir.";
+            return;
+        }
+
+        try
+        {
+            var items = await _workflow.ObtenerItemsPendientesAsync(Cuenta);
+            ItemsPorPagar.Clear();
+            foreach (var item in items)
+                ItemsPorPagar.Add(ItemPorPagar.Desde(item));
+        }
+        catch (Exception ex)
+        {
+            Mensaje = $"No se pudieron cargar los productos: {ex.Message}";
+        }
+        RefrescarEstadoCobro();
+    }
+
+    /// <summary>Tras cobrar una parte con saldo restante: limpia lo de esa persona y deja lista la siguiente.</summary>
+    private async Task PrepararSiguienteCobroAsync()
+    {
+        if (PartesTotal > 0)
+        {
+            ParteActual++;
+            if (ParteActual > PartesTotal)
+            {
+                PartesTotal = 0;
+                ParteActual = 1;
+            }
+        }
+
+        _ajustandoPropina = true;
+        PropinaStr = string.Empty;
+        _ajustandoPropina = false;
+        RutaArchivoComprobante = null;   // el comprobante era del pago anterior
+
+        if (EsModoItems)
+            await CargarItemsPorPagarAsync();
+        else
+            AplicarMontoSugerido();
+
+        MontoRecibido = TotalARecibir;
+    }
+
     private void RefrescarEstadoCobro()
     {
+        OnPropertyChanged(nameof(MontoCobrar));
+        OnPropertyChanged(nameof(Propina));
+        OnPropertyChanged(nameof(TotalARecibir));
+        OnPropertyChanged(nameof(TextoBotonCobro));
         OnPropertyChanged(nameof(TotalCobro));
         OnPropertyChanged(nameof(Saldo));
         OnPropertyChanged(nameof(Cambio));

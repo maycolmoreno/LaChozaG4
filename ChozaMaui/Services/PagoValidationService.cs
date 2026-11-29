@@ -30,7 +30,7 @@ public sealed class PagoValidationService
             if (input.MontoRecibido <= 0)
                 return PagoCobroValidationResult.Invalido("Ingresa el monto recibido en efectivo.");
 
-            if (input.MontoRecibido < input.TotalCobro)
+            if (input.MontoRecibido < input.TotalCobro + input.Propina)
             {
                 return PagoCobroValidationResult.Invalido(
                     $"Faltan ${input.FaltaPorRecibir:F2} para completar el cobro en efectivo.");
@@ -54,7 +54,8 @@ public sealed record PagoCobroValidationInput(
     double MontoRecibido,
     double FaltaPorRecibir,
     bool EsMetodoTransferencia,
-    bool TieneComprobante);
+    bool TieneComprobante,
+    double Propina = 0);
 
 public sealed record PagoCobroValidationResult(bool EsValido, string Mensaje)
 {

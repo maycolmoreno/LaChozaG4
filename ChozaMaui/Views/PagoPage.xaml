@@ -224,6 +224,294 @@
                             </VerticalStackLayout>
                         </Border>
 
+                        <!-- ═══ Cuanto cobrar: todo, partes iguales o por productos ═══ -->
+                        <Border BackgroundColor="White"
+                                Stroke="#E9EEF5"
+                                StrokeShape="RoundRectangle 24"
+                                Padding="16">
+                            <VerticalStackLayout Spacing="12">
+                                <Label Text="Cuánto cobrar"
+                                       FontSize="16"
+                                       FontAttributes="Bold"
+                                       TextColor="#0F172A" />
+
+                                <Grid ColumnDefinitions="*,*"
+                                      ColumnSpacing="10">
+                                <Button Grid.Column="0"
+                                        Text="Por monto"
+                                        Command="{Binding SeleccionarModoCommand}"
+                                        CommandParameter="MONTO"
+                                        BackgroundColor="{Binding EsModoMonto, Converter={StaticResource BoolToColorConverter}, ConverterParameter='#12372D|#FFFFFF'}"
+                                        TextColor="{Binding EsModoMonto, Converter={StaticResource BoolToColorConverter}, ConverterParameter='#FFFFFF|#0F172A'}"
+                                        BorderColor="#E5E7EB"
+                                        BorderWidth="1"
+                                        CornerRadius="14"
+                                        HeightRequest="46"
+                                        FontAttributes="Bold" />
+                                <Button Grid.Column="1"
+                                        Text="Por productos"
+                                        Command="{Binding SeleccionarModoCommand}"
+                                        CommandParameter="ITEMS"
+                                        BackgroundColor="{Binding EsModoItems, Converter={StaticResource BoolToColorConverter}, ConverterParameter='#12372D|#FFFFFF'}"
+                                        TextColor="{Binding EsModoItems, Converter={StaticResource BoolToColorConverter}, ConverterParameter='#FFFFFF|#0F172A'}"
+                                        BorderColor="#E5E7EB"
+                                        BorderWidth="1"
+                                        CornerRadius="14"
+                                        HeightRequest="46"
+                                        FontAttributes="Bold" />
+                                </Grid>
+
+                                <!-- Por monto: todo el saldo o una parte igual -->
+                                <VerticalStackLayout IsVisible="{Binding EsModoMonto}"
+                                                     Spacing="10">
+                                    <Border BackgroundColor="#F8FAFC"
+                                            Stroke="#E5E7EB"
+                                            StrokeShape="RoundRectangle 18"
+                                            Padding="14,10">
+                                        <VerticalStackLayout Spacing="4">
+                                            <Label Text="Monto a cobrar"
+                                                   FontSize="13"
+                                                   TextColor="#667085" />
+                                            <Entry Text="{Binding MontoStr}"
+                                                   Keyboard="Numeric"
+                                                   FontSize="22"
+                                                   FontAttributes="Bold"
+                                                   TextColor="#0F172A"
+                                                   BackgroundColor="Transparent" />
+                                        </VerticalStackLayout>
+                                    </Border>
+
+                                    <Label Text="Dividir entre"
+                                           FontSize="13"
+                                           TextColor="#667085" />
+                                    <Grid ColumnDefinitions="*,*,*,*,*"
+                                          ColumnSpacing="8">
+                                <Button Grid.Column="0"
+                                        Text="Todo"
+                                        Command="{Binding DividirCommand}"
+                                        CommandParameter="1"
+                                        BackgroundColor="#F8FAFC"
+                                        TextColor="#0F172A"
+                                        BorderColor="#E5E7EB"
+                                        BorderWidth="1"
+                                        CornerRadius="12"
+                                        HeightRequest="44"
+                                        Padding="0"
+                                        FontAttributes="Bold" />
+                                <Button Grid.Column="1"
+                                        Text="2"
+                                        Command="{Binding DividirCommand}"
+                                        CommandParameter="2"
+                                        BackgroundColor="#F8FAFC"
+                                        TextColor="#0F172A"
+                                        BorderColor="#E5E7EB"
+                                        BorderWidth="1"
+                                        CornerRadius="12"
+                                        HeightRequest="44"
+                                        Padding="0"
+                                        FontAttributes="Bold" />
+                                <Button Grid.Column="2"
+                                        Text="3"
+                                        Command="{Binding DividirCommand}"
+                                        CommandParameter="3"
+                                        BackgroundColor="#F8FAFC"
+                                        TextColor="#0F172A"
+                                        BorderColor="#E5E7EB"
+                                        BorderWidth="1"
+                                        CornerRadius="12"
+                                        HeightRequest="44"
+                                        Padding="0"
+                                        FontAttributes="Bold" />
+                                <Button Grid.Column="3"
+                                        Text="4"
+                                        Command="{Binding DividirCommand}"
+                                        CommandParameter="4"
+                                        BackgroundColor="#F8FAFC"
+                                        TextColor="#0F172A"
+                                        BorderColor="#E5E7EB"
+                                        BorderWidth="1"
+                                        CornerRadius="12"
+                                        HeightRequest="44"
+                                        Padding="0"
+                                        FontAttributes="Bold" />
+                                <Button Grid.Column="4"
+                                        Text="5"
+                                        Command="{Binding DividirCommand}"
+                                        CommandParameter="5"
+                                        BackgroundColor="#F8FAFC"
+                                        TextColor="#0F172A"
+                                        BorderColor="#E5E7EB"
+                                        BorderWidth="1"
+                                        CornerRadius="12"
+                                        HeightRequest="44"
+                                        Padding="0"
+                                        FontAttributes="Bold" />
+                                    </Grid>
+
+                                    <Label Text="{Binding TextoParte}"
+                                           IsVisible="{Binding EstaDividida}"
+                                           FontSize="14"
+                                           FontAttributes="Bold"
+                                           TextColor="#16A34A" />
+                                </VerticalStackLayout>
+
+                                <!-- Por productos: cada persona elige lo que consumio -->
+                                <VerticalStackLayout IsVisible="{Binding EsModoItems}"
+                                                     Spacing="8">
+                                    <Label Text="Elige lo que paga esta persona"
+                                           FontSize="13"
+                                           TextColor="#667085" />
+
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding ItemsPorPagar}"
+                                                         Spacing="6">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="models:ItemPorPagar">
+                                                <Grid ColumnDefinitions="*,Auto"
+                                                      Padding="0,4">
+                                                    <VerticalStackLayout VerticalOptions="Center">
+                                                        <Label Text="{Binding Producto}"
+                                                               FontSize="15"
+                                                               FontAttributes="Bold"
+                                                               TextColor="#0F172A" />
+                                                        <Label FontSize="12"
+                                                               TextColor="#667085">
+                                                            <Label.FormattedText>
+                                                                <FormattedString>
+                                                                    <Span Text="{Binding PrecioTexto}" />
+                                                                    <Span Text=" · " />
+                                                                    <Span Text="{Binding PendienteTexto}" />
+                                                                </FormattedString>
+                                                            </Label.FormattedText>
+                                                        </Label>
+                                                    </VerticalStackLayout>
+
+                                                    <HorizontalStackLayout Grid.Column="1"
+                                                                           Spacing="10"
+                                                                           VerticalOptions="Center">
+                                                        <Button Text="−"
+                                                                Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.DisminuirItemCommand}"
+                                                                CommandParameter="{Binding .}"
+                                                                IsEnabled="{Binding PuedeDisminuir}"
+                                                                WidthRequest="44"
+                                                                HeightRequest="44"
+                                                                Padding="0"
+                                                                CornerRadius="12"
+                                                                FontSize="22"
+                                                                BackgroundColor="#F8FAFC"
+                                                                TextColor="#0F172A"
+                                                                BorderColor="#E5E7EB"
+                                                                BorderWidth="1" />
+                                                        <Label Text="{Binding Cantidad}"
+                                                               FontSize="20"
+                                                               FontAttributes="Bold"
+                                                               WidthRequest="28"
+                                                               HorizontalTextAlignment="Center"
+                                                               VerticalOptions="Center"
+                                                               TextColor="#0F172A" />
+                                                        <Button Text="+"
+                                                                Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.AumentarItemCommand}"
+                                                                CommandParameter="{Binding .}"
+                                                                IsEnabled="{Binding PuedeAumentar}"
+                                                                WidthRequest="44"
+                                                                HeightRequest="44"
+                                                                Padding="0"
+                                                                CornerRadius="12"
+                                                                FontSize="22"
+                                                                BackgroundColor="#12372D"
+                                                                TextColor="White" />
+                                                    </HorizontalStackLayout>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
+
+                                    <Label Text="{Binding MontoCobrar, StringFormat='Esta persona paga ${0:F2}'}"
+                                           FontSize="15"
+                                           FontAttributes="Bold"
+                                           TextColor="#16A34A" />
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- ═══ Propina: voluntaria, va aparte del saldo ═══ -->
+                        <Border BackgroundColor="White"
+                                Stroke="#E9EEF5"
+                                StrokeShape="RoundRectangle 24"
+                                Padding="16">
+                            <VerticalStackLayout Spacing="12">
+                                <Label Text="Propina (opcional)"
+                                       FontSize="16"
+                                       FontAttributes="Bold"
+                                       TextColor="#0F172A" />
+
+                                <Grid ColumnDefinitions="*,*,*"
+                                      ColumnSpacing="8">
+                                <Button Grid.Column="0"
+                                        Text="Sin"
+                                        Command="{Binding SeleccionarPropinaCommand}"
+                                        CommandParameter="0"
+                                        BackgroundColor="#F8FAFC"
+                                        TextColor="#0F172A"
+                                        BorderColor="#E5E7EB"
+                                        BorderWidth="1"
+                                        CornerRadius="12"
+                                        HeightRequest="44"
+                                        Padding="0"
+                                        FontAttributes="Bold" />
+                                <Button Grid.Column="1"
+                                        Text="5%"
+                                        Command="{Binding SeleccionarPropinaCommand}"
+                                        CommandParameter="5"
+                                        BackgroundColor="#F8FAFC"
+                                        TextColor="#0F172A"
+                                        BorderColor="#E5E7EB"
+                                        BorderWidth="1"
+                                        CornerRadius="12"
+                                        HeightRequest="44"
+                                        Padding="0"
+                                        FontAttributes="Bold" />
+                                <Button Grid.Column="2"
+                                        Text="10%"
+                                        Command="{Binding SeleccionarPropinaCommand}"
+                                        CommandParameter="10"
+                                        BackgroundColor="#F8FAFC"
+                                        TextColor="#0F172A"
+                                        BorderColor="#E5E7EB"
+                                        BorderWidth="1"
+                                        CornerRadius="12"
+                                        HeightRequest="44"
+                                        Padding="0"
+                                        FontAttributes="Bold" />
+                                </Grid>
+
+                                <Border BackgroundColor="#F8FAFC"
+                                        Stroke="#E5E7EB"
+                                        StrokeShape="RoundRectangle 18"
+                                        Padding="14,4">
+                                    <Entry Text="{Binding PropinaStr}"
+                                           Placeholder="Otro valor ($)"
+                                           Keyboard="Numeric"
+                                           FontSize="18"
+                                           TextColor="#0F172A"
+                                           BackgroundColor="Transparent" />
+                                </Border>
+
+                                <BoxView HeightRequest="1"
+                                         Color="#E9EEF5" />
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Text="A recibir"
+                                           FontSize="16"
+                                           FontAttributes="Bold"
+                                           TextColor="#0F172A" />
+                                    <Label Grid.Column="1"
+                                           Text="{Binding TotalARecibir, StringFormat='${0:F2}'}"
+                                           FontSize="20"
+                                           FontAttributes="Bold"
+                                           TextColor="#0F172A" />
+                                </Grid>
+                            </VerticalStackLayout>
+                        </Border>
+
                         <Border BackgroundColor="White"
                             Stroke="#E9EEF5"
                             StrokeShape="RoundRectangle 24"
@@ -383,6 +671,70 @@
                                                TextColor="#16A34A" />
                                     </VerticalStackLayout>
                                 </Border>
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,*,*,*,*"
+                                  ColumnSpacing="6">
+                                <Button Grid.Column="0"
+                                        Text="Exacto"
+                                        Command="{Binding SeleccionarBilleteCommand}"
+                                        CommandParameter="EXACTO"
+                                        BackgroundColor="#F8FAFC"
+                                        TextColor="#0F172A"
+                                        BorderColor="#E5E7EB"
+                                        BorderWidth="1"
+                                        CornerRadius="12"
+                                        HeightRequest="44"
+                                        Padding="0"
+                                        FontAttributes="Bold" FontSize="13" />
+                                <Button Grid.Column="1"
+                                        Text="$5"
+                                        Command="{Binding SeleccionarBilleteCommand}"
+                                        CommandParameter="5"
+                                        BackgroundColor="#F8FAFC"
+                                        TextColor="#0F172A"
+                                        BorderColor="#E5E7EB"
+                                        BorderWidth="1"
+                                        CornerRadius="12"
+                                        HeightRequest="44"
+                                        Padding="0"
+                                        FontAttributes="Bold" FontSize="13" />
+                                <Button Grid.Column="2"
+                                        Text="$10"
+                                        Command="{Binding SeleccionarBilleteCommand}"
+                                        CommandParameter="10"
+                                        BackgroundColor="#F8FAFC"
+                                        TextColor="#0F172A"
+                                        BorderColor="#E5E7EB"
+                                        BorderWidth="1"
+                                        CornerRadius="12"
+                                        HeightRequest="44"
+                                        Padding="0"
+                                        FontAttributes="Bold" FontSize="13" />
+                                <Button Grid.Column="3"
+                                        Text="$20"
+                                        Command="{Binding SeleccionarBilleteCommand}"
+                                        CommandParameter="20"
+                                        BackgroundColor="#F8FAFC"
+                                        TextColor="#0F172A"
+                                        BorderColor="#E5E7EB"
+                                        BorderWidth="1"
+                                        CornerRadius="12"
+                                        HeightRequest="44"
+                                        Padding="0"
+                                        FontAttributes="Bold" FontSize="13" />
+                                <Button Grid.Column="4"
+                                        Text="$50"
+                                        Command="{Binding SeleccionarBilleteCommand}"
+                                        CommandParameter="50"
+                                        BackgroundColor="#F8FAFC"
+                                        TextColor="#0F172A"
+                                        BorderColor="#E5E7EB"
+                                        BorderWidth="1"
+                                        CornerRadius="12"
+                                        HeightRequest="44"
+                                        Padding="0"
+                                        FontAttributes="Bold" FontSize="13" />
                             </Grid>
 
                             <Border BackgroundColor="#FFF7ED"

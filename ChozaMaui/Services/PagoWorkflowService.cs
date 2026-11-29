@@ -65,10 +65,12 @@ public sealed class PagoWorkflowService
         double monto,
         string metodo,
         string usuario,
-        string? referencia)
+        string? referencia,
+        double propina = 0,
+        List<PagoItemRequest>? items = null)
     {
         var (cuenta, saldoPendiente) = await PrepararCuentaParaCobroAsync(pedido, cuentaActual);
-        var pago = await RegistrarPagoAsync(cuenta, monto, metodo, usuario, referencia);
+        var pago = await RegistrarPagoAsync(cuenta, monto, metodo, usuario, referencia, propina, items);
         await InvalidarResumenCuentaAsync(cuenta.Idcuenta);
 
         return new PagoRegistroCobroResult(
@@ -107,15 +109,23 @@ public sealed class PagoWorkflowService
         double monto,
         string metodo,
         string usuario,
-        string? referencia)
+        string? referencia,
+        double propina = 0,
+        List<PagoItemRequest>? items = null)
     {
         return _pagosApi.RegistrarPagoAsync(
             cuenta.Idcuenta,
             monto,
             metodo,
             usuario,
-            string.IsNullOrWhiteSpace(referencia) ? null : referencia);
+            string.IsNullOrWhiteSpace(referencia) ? null : referencia,
+            propina,
+            items);
     }
+
+    /// <summary>Unidades de la cuenta que faltan por pagar (solo las que tienen algo pendiente).</summary>
+    public async Task<List<ItemPendienteResponse>> ObtenerItemsPendientesAsync(CuentaResponse cuenta)
+        => (await _pagosApi.ListarItemsPendientesAsync(cuenta.Idcuenta)).Where(i => i.Pendiente > 0).ToList();
 
     public Task<CuentaResponse> CerrarCuentaAsync(CuentaResponse cuenta)
         => _pedidoCuentaWorkflow.CerrarCuentaAsync(cuenta.Idcuenta);

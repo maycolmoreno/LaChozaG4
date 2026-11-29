@@ -15,13 +15,31 @@ public class PagoApiService
 
     public PagoApiService(HttpClient http) => _http = http;
 
+    /// <summary>
+    /// Registra un pago. La propina es voluntaria y no reduce el saldo; con <paramref name="items"/> se pagan unidades
+    /// concretas (division por productos) y el servidor calcula el monto.
+    /// </summary>
     public async Task<PagoResponse> RegistrarPagoAsync(int idCuenta, double monto, string metodo,
-        string usuario, string? referencia = null)
+        string usuario, string? referencia = null, double propina = 0, List<PagoItemRequest>? items = null)
     {
         var r = await _http.PostAsJsonAsync($"/api/cuentas/{idCuenta}/pagos",
-            new PagoRequest { Monto = monto, Metodo = metodo, Usuario = usuario, Referencia = referencia }, _camelCase);
-        r.EnsureSuccessStatusCode();
+            new PagoRequest
+            {
+                Monto = monto, Metodo = metodo, Usuario = usuario, Referencia = referencia,
+                Propina = propina, Items = items is { Count: > 0 } ? items : null
+            }, _camelCase);
+        if (!r.IsSuccessStatusCode)
+            throw new InvalidOperationException(await LeerMensajeErrorAsync(r));
         return (await r.Content.ReadFromJsonAsync<PagoResponse>())!;
+    }
+
+    /// <summary>Lineas de la cuenta con las unidades que aun faltan por pagar.</summary>
+    public async Task<List<ItemPendienteResponse>> ListarItemsPendientesAsync(int idCuenta)
+    {
+        var r = await _http.GetAsync($"/api/cuentas/{idCuenta}/pagos/items-pendientes");
+        if (!r.IsSuccessStatusCode)
+            throw new InvalidOperationException(await LeerMensajeErrorAsync(r));
+        return (await r.Content.ReadFromJsonAsync<List<ItemPendienteResponse>>(_camelCase)) ?? [];
     }
 
     /// <summary>Anula un pago del turno abierto (motivo obligatorio). Si la cuenta estaba pagada, se reabre.</summary>
@@ -105,7 +123,7 @@ public class PagoApiService
         catch { /* cuerpo no JSON */ }
 
         return response.StatusCode == System.Net.HttpStatusCode.Forbidden
-            ? "No tienes permiso para anular pagos."
-            : $"No se pudo anular el pago ({(int)response.StatusCode}).";
+            ? "No tienes permiso para realizar esta accion."
+            : $"No se pudo completar la operacion ({(int)response.StatusCode}).";
     }
 }

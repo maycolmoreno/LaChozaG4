@@ -535,6 +535,27 @@ public class PagoRequest
     public string Metodo { get; set; } = string.Empty;
     public string? Referencia { get; set; }
     public string Usuario { get; set; } = string.Empty;
+    /// <summary>Propina voluntaria: va aparte del saldo de la cuenta.</summary>
+    public double Propina { get; set; }
+    /// <summary>Si viene, se pagan estas unidades y el servidor calcula el monto (cuenta dividida por productos).</summary>
+    public List<PagoItemRequest>? Items { get; set; }
+}
+
+public class PagoItemRequest
+{
+    public int Iddetalle { get; set; }
+    public int Cantidad { get; set; }
+}
+
+public class ItemPendienteResponse
+{
+    public int Iddetalle { get; set; }
+    public int Idpedido { get; set; }
+    public string Producto { get; set; } = string.Empty;
+    public int Cantidad { get; set; }
+    public int Pagado { get; set; }
+    public int Pendiente { get; set; }
+    public double PrecioUnitario { get; set; }
 }
 
 public class PagoResponse
@@ -542,6 +563,7 @@ public class PagoResponse
     public int Idpago { get; set; }
     public DateTime Fecha { get; set; }
     public double Monto { get; set; }
+    public double Propina { get; set; }
     public string Metodo { get; set; } = string.Empty;
     public string? Referencia { get; set; }
     public string Usuario { get; set; } = string.Empty;
