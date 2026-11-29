@@ -278,6 +278,7 @@ public class CuentasControlador {
             @RequestParam("metodo") String metodo,
             @RequestParam(name = "referencia", required = false) String referencia,
             @RequestParam(name = "montoRecibido", required = false) Double montoRecibido,
+            @RequestParam(name = "propina", required = false, defaultValue = "0") double propina,
             @RequestParam(name = "canalTransferencia", required = false) String canalTransferencia,
             @RequestParam(name = "nroOperacion", required = false) String nroOperacion,
             @RequestParam(name = "archivoComprobante", required = false) MultipartFile archivoComprobante,
@@ -291,11 +292,15 @@ public class CuentasControlador {
             String referenciaFinal = referencia == null ? "" : referencia.trim();
             boolean esTransferencia = "TRANSFERENCIA".equals(metodoNormalizado);
 
+            if (propina < 0) {
+                throw new IllegalArgumentException("La propina no puede ser negativa.");
+            }
             if ("EFECTIVO".equals(metodoNormalizado) && montoRecibido != null) {
-                if (montoRecibido < monto) {
+                // Lo recibido cubre el monto de la cuenta mas la propina (que va aparte del saldo).
+                if (montoRecibido < monto + propina) {
                     throw new IllegalArgumentException("El valor recibido no puede ser menor al monto a cobrar.");
                 }
-                double cambio = montoRecibido - monto;
+                double cambio = montoRecibido - monto - propina;
                 referenciaFinal = String.format("RECIBIDO: %.2f | CAMBIO: %.2f", montoRecibido, cambio);
             }
 
@@ -329,7 +334,7 @@ public class CuentasControlador {
                 referenciaFinal = ref.toString();
             }
 
-            PagoDTO pago = pagoService.registrarPago(idcuenta, monto, metodoNormalizado, referenciaFinal, username);
+            PagoDTO pago = pagoService.registrarPago(idcuenta, monto, propina, metodoNormalizado, referenciaFinal, username);
             if (esTransferencia) {
                 pagoService.subirComprobante(idcuenta, pago.getIdpago(), archivoComprobante, username);
                 redirectAttributes.addFlashAttribute("mensajeExito",

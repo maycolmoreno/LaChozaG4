@@ -69,7 +69,7 @@ class PosApiCobroTest {
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(resp.getBody()).containsEntry("cobrado", 6.0).containsEntry("cambio", 4.0);
-        verify(pagoService).registrarPago(eq(7), eq(6.0), eq("EFECTIVO"), anyString(), anyString());
+        verify(pagoService).registrarPago(eq(7), eq(6.0), eq(0.0), eq("EFECTIVO"), anyString(), anyString());
     }
 
     @Test
@@ -80,8 +80,8 @@ class PosApiCobroTest {
         var resp = controlador.cobrarCuenta(7, Map.of("metodo", "EFECTIVO", "montoRecibido", "5"));
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        verify(pagoService, never()).registrarPago(org.mockito.ArgumentMatchers.anyInt(), anyDouble(), anyString(),
-                anyString(), anyString());
+        verify(pagoService, never()).registrarPago(org.mockito.ArgumentMatchers.anyInt(), anyDouble(), anyDouble(),
+                anyString(), anyString(), anyString());
     }
 
     @Test
@@ -99,5 +99,60 @@ class PosApiCobroTest {
         var resp = controlador.cobrarCuenta(7, Map.of("metodo", "EFECTIVO"));
 
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    // ───────── Division de la cuenta y propina ─────────
+
+    @Test
+    void cobraSoloUnaParteDeLaCuentaYDejaElRestoPendiente() {
+        when(cuentaService.obtenerPorId(7)).thenReturn(cuenta(10.0, "ABIERTA"));
+        when(pagoService.listarPorCuenta(7)).thenReturn(List.of());
+
+        var resp = controlador.cobrarCuenta(7, Map.of("metodo", "EFECTIVO", "monto", 3.34, "parte", "1/3"));
+
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(resp.getBody()).containsEntry("cobrado", 3.34).containsEntry("saldoRestante", 6.66);
+        verify(pagoService).registrarPago(eq(7), eq(3.34), eq(0.0), eq("EFECTIVO"),
+                org.mockito.ArgumentMatchers.contains("PARTE 1/3"), anyString());
+    }
+
+    @Test
+    void laPropinaVaAparteDelSaldoYElCambioLaIncluye() {
+        when(cuentaService.obtenerPorId(7)).thenReturn(cuenta(6.0, "ABIERTA"));
+        when(pagoService.listarPorCuenta(7)).thenReturn(List.of());
+
+        var resp = controlador.cobrarCuenta(7,
+                Map.of("metodo", "EFECTIVO", "propina", 0.6, "montoRecibido", "10"));
+
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        // 6.00 de cuenta + 0.60 de propina = 6.60 a recibir; con 10.00 el cambio es 3.40
+        assertThat(resp.getBody()).containsEntry("cobrado", 6.0).containsEntry("propina", 0.6)
+                .containsEntry("cambio", 3.4).containsEntry("saldoRestante", 0.0);
+        verify(pagoService).registrarPago(eq(7), eq(6.0), eq(0.6), eq("EFECTIVO"),
+                org.mockito.ArgumentMatchers.contains("PROPINA: 0.60"), anyString());
+    }
+
+    @Test
+    void noCobraSiLoRecibidoNoCubreLaCuentaMasLaPropina() {
+        when(cuentaService.obtenerPorId(7)).thenReturn(cuenta(6.0, "ABIERTA"));
+        when(pagoService.listarPorCuenta(7)).thenReturn(List.of());
+
+        var resp = controlador.cobrarCuenta(7,
+                Map.of("metodo", "EFECTIVO", "propina", 1.0, "montoRecibido", "6.50"));
+
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        verify(pagoService, never()).registrarPago(org.mockito.ArgumentMatchers.anyInt(), anyDouble(), anyDouble(),
+                anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void noCobraMasQueElSaldoNiUnaPropinaNegativa() {
+        when(cuentaService.obtenerPorId(7)).thenReturn(cuenta(10.0, "ABIERTA"));
+        when(pagoService.listarPorCuenta(7)).thenReturn(List.of(pago(4.0, false)));
+
+        assertThat(controlador.cobrarCuenta(7, Map.of("metodo", "EFECTIVO", "monto", 7.0)).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST); // saldo real: 6.00
+        assertThat(controlador.cobrarCuenta(7, Map.of("metodo", "EFECTIVO", "propina", -1.0)).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
     }
 }

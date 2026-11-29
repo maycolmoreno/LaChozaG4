@@ -34,8 +34,15 @@ public class PagoServiceImpl implements IPagoService {
 
     @Override
     public PagoDTO registrarPago(int idCuenta, double monto, String metodo, String referencia, String usuario) {
+        return registrarPago(idCuenta, monto, 0.0, metodo, referencia, usuario);
+    }
+
+    @Override
+    public PagoDTO registrarPago(int idCuenta, double monto, double propina, String metodo, String referencia,
+            String usuario) {
         Map<String, Object> body = Map.of(
                 "monto", monto,
+                "propina", propina,
                 "metodo", metodo,
                 "referencia", referencia == null ? "" : referencia,
                 "usuario", usuario

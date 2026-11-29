@@ -204,31 +204,76 @@ public class PosApiControlador {
                 return ResponseEntity.badRequest().body(Map.of("error", "La cuenta ya no tiene saldo pendiente."));
             }
 
+            // Monto a cobrar: todo el saldo por defecto; menos si se divide la cuenta o se abona.
+            double monto = redondear(numero(body.get("monto"), saldo));
+            if (monto <= 0) {
+                return ResponseEntity.badRequest().body(Map.of("error", "El monto a cobrar debe ser mayor a 0."));
+            }
+            if (monto - saldo > 0.005) {
+                return ResponseEntity.badRequest().body(Map.of("error",
+                        "El monto a cobrar no puede exceder el saldo pendiente ($" + String.format(java.util.Locale.US, "%.2f", saldo) + ")."));
+            }
+            // La propina es voluntaria y va aparte: no reduce el saldo de la cuenta.
+            double propina = redondear(numero(body.get("propina"), 0.0));
+            if (propina < 0) {
+                return ResponseEntity.badRequest().body(Map.of("error", "La propina no puede ser negativa."));
+            }
+
             String referencia = "COBRO-MAPA";
             double cambio = 0.0;
             Object recibidoRaw = body.get("montoRecibido");
             if (recibidoRaw != null && !String.valueOf(recibidoRaw).isBlank()) {
                 double recibido = Double.parseDouble(String.valueOf(recibidoRaw));
-                if (recibido < saldo) {
+                double aRecibir = redondear(monto + propina);
+                if (recibido < aRecibir) {
                     return ResponseEntity.badRequest().body(Map.of("error",
-                            "El valor recibido no puede ser menor al saldo a cobrar."));
+                            "El valor recibido no puede ser menor a lo que se cobra ($"
+                                    + String.format(java.util.Locale.US, "%.2f", aRecibir) + ")."));
                 }
-                cambio = redondear(recibido - saldo);
+                cambio = redondear(recibido - aRecibir);
                 referencia = String.format(java.util.Locale.US, "RECIBIDO: %.2f | CAMBIO: %.2f", recibido, cambio);
+            }
+            if (propina > 0) {
+                referencia += String.format(java.util.Locale.US, " | PROPINA: %.2f", propina);
+            }
+            String parte = textoParte(body.get("parte"));
+            if (parte != null) {
+                referencia += " | PARTE " + parte;
+            }
+            if (referencia.length() > 120) {
+                referencia = referencia.substring(0, 120);
             }
 
             var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
             String usuario = auth != null ? auth.getName() : "sistema";
-            pagoService.registrarPago(id, saldo, "EFECTIVO", referencia, usuario);
+            pagoService.registrarPago(id, monto, propina, "EFECTIVO", referencia, usuario);
 
             Map<String, Object> resp = new HashMap<>();
-            resp.put("cobrado", saldo);
+            resp.put("cobrado", monto);
+            resp.put("propina", propina);
             resp.put("cambio", cambio);
-            resp.put("mensaje", "Cuenta cobrada.");
+            resp.put("saldoRestante", Math.max(0.0, redondear(saldo - monto)));
+            resp.put("mensaje", "Pago registrado.");
             return ResponseEntity.ok(resp);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", mensajeDe(e)));
         }
+    }
+
+    private static double numero(Object valor, double porDefecto) {
+        if (valor == null || String.valueOf(valor).isBlank()) {
+            return porDefecto;
+        }
+        return Double.parseDouble(String.valueOf(valor));
+    }
+
+    /** "2/3" (parte 2 de 3) cuando se divide la cuenta; cualquier otra cosa se ignora. */
+    private static String textoParte(Object valor) {
+        if (valor == null) {
+            return null;
+        }
+        String texto = String.valueOf(valor).trim();
+        return texto.matches("\\d{1,2}/\\d{1,2}") ? texto : null;
     }
 
     private static double redondear(double valor) {

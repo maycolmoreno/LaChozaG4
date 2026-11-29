@@ -12,6 +12,9 @@ public interface IPagoService {
 
     PagoDTO registrarPago(int idCuenta, double monto, String metodo, String referencia, String usuario);
 
+    /** Registra un pago con propina (voluntaria: no reduce el saldo de la cuenta). */
+    PagoDTO registrarPago(int idCuenta, double monto, double propina, String metodo, String referencia, String usuario);
+
     List<PagoDTO> listarPorCuenta(int idCuenta);
 
     ComprobanteDTO subirComprobante(int idCuenta, int idPago, MultipartFile archivo, String usuario);

@@ -70,6 +70,13 @@
                 <span class="rpt-kpi-label">Productos Vendidos</span>
             </div>
         </div>
+        <div class="rpt-kpi-card rpt-kpi-propinas" th:if="${reporte.totalPropinas > 0}">
+            <div class="rpt-kpi-icon"><i class="bi bi-heart-fill"></i></div>
+            <div class="rpt-kpi-data">
+                <span class="rpt-kpi-value">$/ <span th:text="${#numbers.formatDecimal(reporte.totalPropinas, 1, 2)}">0.00</span></span>
+                <span class="rpt-kpi-label">Propinas (aparte de las ventas)</span>
+            </div>
+        </div>
     </div>
 
     <!-- ===== GR&Aacute;FICO + TOP PRODUCTOS ===== -->

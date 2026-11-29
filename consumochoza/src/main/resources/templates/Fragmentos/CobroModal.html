@@ -5,17 +5,21 @@
     Ventana de cobro compartida (mapa de mesas y pantalla de Cuentas).
     Uso: <div th:replace="~{Fragmentos/CobroModal :: cobroModal}"></div>
     Funciones globales: abrirCobroDeMesa(idMesa, titulo) y abrirCobroCuenta(idCuenta, titulo).
-    Cobra el saldo pendiente en efectivo (calcula el cambio). Las transferencias van a la pantalla de pagos.
+
+    - Cobra en efectivo (calcula el cambio). Las transferencias van a la pantalla de pagos.
+    - Dividir la cuenta: cada parte es un pago parcial; la cuenta se cierra cuando el saldo llega a 0.
+    - Propina: voluntaria, se registra con el pago y NO reduce el saldo de la cuenta.
 -->
 <th:block th:fragment="cobroModal">
     <style>
         .cobro-fila { display: flex; justify-content: space-between; padding: 4px 0; }
-        .cobro-saldo { font-size: 1.6rem; font-weight: 700; color: #16a34a; }
+        .cobro-saldo { font-size: 1.5rem; font-weight: 700; color: #16a34a; }
+        .cobro-chip.active { background: #16a34a; color: #fff; border-color: #16a34a; }
     </style>
     <input type="hidden" id="cobroCsrf" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
     <div class="modal fade" id="modalCobroMesa" tabindex="-1">
-        <div class="modal-dialog modal-sm">
+        <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header" style="background: #16a34a; color: #fff;">
                     <h5 class="modal-title"><i class="bi bi-cash-coin"></i> Cobrar <span id="cobroMesaNum"></span></h5>
@@ -29,10 +33,42 @@
                         <div class="cobro-fila"><span>Pagado</span><strong id="cobroPagado"></strong></div>
                         <div class="cobro-fila border-top mt-1 pt-2"><span>Saldo</span><span class="cobro-saldo" id="cobroSaldo"></span></div>
                         <div class="alert alert-warning py-1 px-2 small mt-2 mb-2" id="cobroAviso" style="display:none;"></div>
+
+                        <!-- Monto y division de la cuenta -->
+                        <label class="form-label small mt-2 mb-1" for="cobroMonto">Monto a cobrar</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">$</span>
+                            <input type="number" step="0.01" min="0.01" class="form-control" id="cobroMonto" />
+                        </div>
+                        <div class="small mt-1 d-flex align-items-center gap-1 flex-wrap">
+                            <span class="text-muted">Dividir entre:</span>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 cobro-chip" data-n="1">Todo</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 cobro-chip" data-n="2">2</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 cobro-chip" data-n="3">3</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 cobro-chip" data-n="4">4</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 cobro-chip" data-n="5">5</button>
+                        </div>
+                        <div class="small text-success fw-semibold mt-1" id="cobroParteInfo"></div>
+
+                        <!-- Propina -->
+                        <label class="form-label small mt-3 mb-1" for="cobroPropina">Propina (opcional)</label>
+                        <div class="d-flex gap-1 align-items-center">
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-secondary cobro-pct" data-pct="0">Sin</button>
+                                <button type="button" class="btn btn-outline-secondary cobro-pct" data-pct="5">5%</button>
+                                <button type="button" class="btn btn-outline-secondary cobro-pct" data-pct="10">10%</button>
+                            </div>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">$</span>
+                                <input type="number" step="0.01" min="0" class="form-control" id="cobroPropina" placeholder="Otro valor" />
+                            </div>
+                        </div>
+
+                        <div class="cobro-fila border-top mt-3 pt-2"><span>A recibir</span><strong id="cobroARecibir"></strong></div>
                         <label class="form-label small mt-2 mb-1" for="cobroRecibido">Efectivo recibido (opcional)</label>
                         <input type="number" step="0.01" min="0" class="form-control form-control-sm" id="cobroRecibido" placeholder="0.00" />
                         <div class="small mt-1" id="cobroCambio"></div>
-                        <a class="small d-block mt-2" id="cobroOtroMetodo" href="#">Pagar por transferencia / dividir pago</a>
+                        <a class="small d-block mt-2" id="cobroOtroMetodo" href="#">Pagar por transferencia / otro m&eacute;todo</a>
                     </div>
                     <div class="alert alert-danger py-1 px-2 small mt-2 mb-0" id="cobroError" style="display:none;"></div>
                 </div>
@@ -50,8 +86,14 @@
         (function () {
             var cuentaId = null;
             var saldo = 0;
+            var partesTotal = 0;   // 0 = sin dividir
+            var parteNum = 1;      // parte que se esta cobrando
+            var pctPropina = null; // porcentaje elegido (null = valor escrito a mano)
 
             function $c(id) { return document.getElementById(id); }
+            function r2(v) { return Math.round(v * 100) / 100; }
+            function num(id) { var v = parseFloat($c(id).value); return isNaN(v) ? 0 : v; }
+            function dinero(v) { return '$' + v.toFixed(2); }
 
             function mostrarError(texto) {
                 var e = $c('cobroError');
@@ -59,7 +101,54 @@
                 e.style.display = texto ? 'block' : 'none';
             }
 
+            function marcarChips() {
+                document.querySelectorAll('#modalCobroMesa .cobro-chip').forEach(function (b) {
+                    var n = parseInt(b.getAttribute('data-n'));
+                    b.classList.toggle('active', partesTotal === 0 ? n === 1 : n === partesTotal);
+                });
+                document.querySelectorAll('#modalCobroMesa .cobro-pct').forEach(function (b) {
+                    b.classList.toggle('active', pctPropina !== null && parseInt(b.getAttribute('data-pct')) === pctPropina);
+                });
+            }
+
+            /** Recalcula la propina (si se eligio un %), el total a recibir, el cambio y el boton. */
+            function actualizarTotales() {
+                var monto = num('cobroMonto');
+                if (pctPropina !== null) {
+                    $c('cobroPropina').value = pctPropina === 0 ? '' : r2(monto * pctPropina / 100).toFixed(2);
+                }
+                var propina = num('cobroPropina');
+                var aRecibir = r2(monto + propina);
+                $c('cobroARecibir').textContent = dinero(aRecibir);
+
+                var recibido = $c('cobroRecibido').value;
+                var out = $c('cobroCambio');
+                if (recibido === '') { out.textContent = ''; }
+                else {
+                    var v = parseFloat(recibido);
+                    out.textContent = v >= aRecibir ? 'Cambio: ' + dinero(r2(v - aRecibir)) : 'Falta: ' + dinero(r2(aRecibir - v));
+                }
+
+                var valido = monto > 0 && monto <= saldo + 0.005 && propina >= 0;
+                var btn = $c('btnConfirmarCobro');
+                btn.disabled = !valido;
+                btn.innerHTML = '<i class="bi bi-check-lg"></i> Cobrar ' + dinero(aRecibir);
+                $c('cobroParteInfo').textContent = partesTotal > 0
+                    ? 'Parte ' + parteNum + ' de ' + partesTotal + (parteNum < partesTotal ? ' · quedan ' + (partesTotal - parteNum) : ' · la última')
+                    : '';
+                marcarChips();
+            }
+
+            /** Monto sugerido segun la division: saldo repartido entre las partes que faltan. */
+            function aplicarMontoSugerido() {
+                var restantes = partesTotal > 0 ? (partesTotal - parteNum + 1) : 1;
+                var monto = restantes <= 1 ? saldo : r2(saldo / restantes);
+                $c('cobroMonto').value = monto.toFixed(2);
+                actualizarTotales();
+            }
+
             function prepararModal(titulo) {
+                partesTotal = 0; parteNum = 1; pctPropina = null;
                 $c('cobroMesaNum').textContent = titulo || '';
                 $c('cobroCargando').style.display = 'block';
                 $c('cobroCargando').textContent = 'Cargando cuenta...';
@@ -68,6 +157,7 @@
                 $c('btnConfirmarCobro').disabled = true;
                 $c('btnConfirmarCobro').innerHTML = '<i class="bi bi-check-lg"></i> Cobrar';
                 $c('cobroRecibido').value = '';
+                $c('cobroPropina').value = '';
                 $c('cobroCambio').textContent = '';
                 new bootstrap.Modal($c('modalCobroMesa')).show();
             }
@@ -81,9 +171,9 @@
                         if (res.error) { mostrarError(res.error); return; }
                         saldo = res.saldo;
                         $c('cobroCliente').textContent = res.cliente ? ('Cliente: ' + res.cliente) : '';
-                        $c('cobroTotal').textContent = '$' + res.total.toFixed(2);
-                        $c('cobroPagado').textContent = '$' + res.pagado.toFixed(2);
-                        $c('cobroSaldo').textContent = '$' + res.saldo.toFixed(2);
+                        $c('cobroTotal').textContent = dinero(res.total);
+                        $c('cobroPagado').textContent = dinero(res.pagado);
+                        $c('cobroSaldo').textContent = dinero(res.saldo);
                         $c('cobroOtroMetodo').setAttribute('href', '/cuentas/' + res.idcuenta + '/pagos?origen=pedidos');
                         var aviso = $c('cobroAviso');
                         if (res.pedidosEnProceso > 0) {
@@ -93,9 +183,8 @@
                             aviso.style.display = 'none';
                         }
                         $c('cobroDetalle').style.display = 'block';
-                        $c('btnConfirmarCobro').disabled = !(res.saldo > 0);
-                        $c('btnConfirmarCobro').innerHTML = '<i class="bi bi-check-lg"></i> Cobrar $' + res.saldo.toFixed(2);
                         if (!(res.saldo > 0)) { mostrarError('La cuenta no tiene saldo pendiente.'); }
+                        aplicarMontoSugerido();
                     })
                     .catch(function () {
                         $c('cobroCargando').style.display = 'none';
@@ -139,34 +228,67 @@
                 fetch('/api/pos/cuentas/' + cuentaId + '/cobrar', {
                     method: 'POST',
                     headers: headers,
-                    body: JSON.stringify({ metodo: 'EFECTIVO', montoRecibido: recibido === '' ? null : recibido })
+                    body: JSON.stringify({
+                        metodo: 'EFECTIVO',
+                        monto: num('cobroMonto'),
+                        propina: num('cobroPropina'),
+                        montoRecibido: recibido === '' ? null : recibido,
+                        parte: partesTotal > 0 ? (parteNum + '/' + partesTotal) : null
+                    })
                 })
                     .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
                     .then(function (res) {
                         if (!res.ok || res.d.error) {
                             mostrarError(res.d.error || 'No se pudo cobrar.');
-                            btn.disabled = false;
+                            actualizarTotales();
                             return;
                         }
-                        var msg = 'Cobrado $' + res.d.cobrado.toFixed(2)
-                            + (res.d.cambio > 0 ? ' · Cambio $' + res.d.cambio.toFixed(2) : '');
+                        var msg = 'Cobrado ' + dinero(res.d.cobrado)
+                            + (res.d.propina > 0 ? ' + propina ' + dinero(res.d.propina) : '')
+                            + (res.d.cambio > 0 ? ' · Cambio ' + dinero(res.d.cambio) : '');
                         if (window.showToast) { window.showToast(msg, 'success'); } else { alert(msg); }
-                        setTimeout(function () { window.location.reload(); }, 900);
+
+                        if (res.d.saldoRestante > 0.005) {
+                            // Cuenta dividida: se sigue con la siguiente parte sin cerrar la ventana
+                            if (partesTotal > 0) { parteNum++; if (parteNum > partesTotal) { partesTotal = 0; } }
+                            $c('cobroRecibido').value = '';
+                            $c('cobroPropina').value = '';
+                            pctPropina = pctPropina === 0 ? 0 : pctPropina;
+                            cargarResumen(cuentaId);
+                        } else {
+                            setTimeout(function () { window.location.reload(); }, 900);
+                        }
                     })
                     .catch(function () {
                         mostrarError('Error de conexion al cobrar.');
-                        btn.disabled = false;
+                        actualizarTotales();
                     });
             };
 
-            $c('cobroRecibido').addEventListener('input', function () {
-                var v = parseFloat($c('cobroRecibido').value);
-                var out = $c('cobroCambio');
-                if (isNaN(v)) { out.textContent = ''; return; }
-                out.textContent = v >= saldo
-                    ? 'Cambio: $' + (v - saldo).toFixed(2)
-                    : 'Falta: $' + (saldo - v).toFixed(2);
+            // ── Eventos ──
+            document.querySelectorAll('#modalCobroMesa .cobro-chip').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    var n = parseInt(b.getAttribute('data-n'));
+                    partesTotal = n > 1 ? n : 0;
+                    parteNum = 1;
+                    aplicarMontoSugerido();
+                });
             });
+            document.querySelectorAll('#modalCobroMesa .cobro-pct').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    pctPropina = parseInt(b.getAttribute('data-pct'));
+                    actualizarTotales();
+                });
+            });
+            $c('cobroMonto').addEventListener('input', function () {
+                partesTotal = 0; // un monto escrito a mano ya no es una parte igual
+                actualizarTotales();
+            });
+            $c('cobroPropina').addEventListener('input', function () {
+                pctPropina = null; // valor escrito a mano
+                actualizarTotales();
+            });
+            $c('cobroRecibido').addEventListener('input', actualizarTotales);
         })();
     </script>
 </th:block>
