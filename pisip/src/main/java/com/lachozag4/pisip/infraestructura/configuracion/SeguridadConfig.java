@@ -87,19 +87,19 @@ public class SeguridadConfig {
                 .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
 
                 // ═══════════════════════════════════════════════════════════════
-                // CATEGORÍAS — lectura: todos los roles | escritura: ADMIN
+                // CATEGORÍAS — lectura: todos los roles (BAR la necesita para saber que es bebida) | escritura: ADMIN
                 // ═══════════════════════════════════════════════════════════════
                 .requestMatchers(HttpMethod.GET, "/api/categorias/**")
-                    .hasAnyRole("ADMIN", "CAMARERO", "COCINA", "CAJERO")
+                    .hasAnyRole("ADMIN", "CAMARERO", "COCINA", "CAJERO", "BAR")
                 .requestMatchers(HttpMethod.POST,   "/api/categorias/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT,    "/api/categorias/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/categorias/**").hasRole("ADMIN")
 
                 // ═══════════════════════════════════════════════════════════════
-                // PRODUCTOS — lectura: todos los roles | escritura: ADMIN
+                // PRODUCTOS — lectura: todos los roles (la pantalla de cada area los usa) | escritura: ADMIN
                 // ═══════════════════════════════════════════════════════════════
                 .requestMatchers(HttpMethod.GET, "/api/productos/**")
-                    .hasAnyRole("ADMIN", "CAMARERO", "COCINA", "CAJERO")
+                    .hasAnyRole("ADMIN", "CAMARERO", "COCINA", "CAJERO", "BAR")
                 .requestMatchers(HttpMethod.POST,   "/api/productos/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT,    "/api/productos/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/productos/**").hasRole("ADMIN")
@@ -171,8 +171,9 @@ public class SeguridadConfig {
                 .requestMatchers("/api/reportes/**").hasRole("ADMIN")
 
                 // ═══════════════════════════════════════════════════════════════
-                // COMEDOR — solo ADMIN (gestión de salones)
+                // COMEDOR — lectura: ADMIN/CAMARERO/CAJERO (el mapa de mesas agrupa por comedor) | escritura: ADMIN
                 // ═══════════════════════════════════════════════════════════════
+                .requestMatchers(HttpMethod.GET, "/api/comedores/**").hasAnyRole("ADMIN", "CAMARERO", "CAJERO")
                 .requestMatchers("/api/comedores/**").hasRole("ADMIN")
 
                 // ═══════════════════════════════════════════════════════════════
