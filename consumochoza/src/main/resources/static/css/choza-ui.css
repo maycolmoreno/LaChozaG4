@@ -214,6 +214,11 @@ a:hover { color: var(--selva-700); }
 }
 .table-hover tbody tr:hover { background: rgba(11, 127, 146, .05); }
 
+/* ---------- Pestañas ---------- */
+.nav-pills .nav-link { color: var(--tinta); font-weight: 600; border-radius: var(--radius-sm); min-height: 44px; display: inline-flex; align-items: center; }
+.nav-pills .nav-link:hover { background: var(--selva-100); }
+.nav-pills .nav-link.active, .nav-pills .show > .nav-link { background: var(--selva-800); color: #fff; }
+
 /* ---------- Insignias y estados ---------- */
 .badge { font-weight: 700; border-radius: 6px; }
 .badge.bg-warning { background: var(--ambar-100) !important; color: var(--ambar) !important; }
