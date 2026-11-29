@@ -10,6 +10,7 @@ import java.util.Map;
 import com.lachozag4.pisip.aplicacion.casosuso.entradas.IReporteUseCase;
 import com.lachozag4.pisip.aplicacion.casosuso.resultado.ReporteVentasDiaResultado;
 import com.lachozag4.pisip.aplicacion.casosuso.resultado.ResumenProductoResultado;
+import com.lachozag4.pisip.aplicacion.casosuso.resultado.ResumenSeccionResultado;
 import com.lachozag4.pisip.dominio.entidades.Pago;
 import com.lachozag4.pisip.dominio.entidades.Pedido;
 import com.lachozag4.pisip.dominio.entidades.PedidoDetalle;
@@ -93,6 +94,24 @@ public class ReporteUseCaseImpl implements IReporteUseCase {
 		List<ResumenProductoResultado> productos = new ArrayList<>(resumenMap.values());
 		productos.sort(Comparator.comparingDouble(ResumenProductoResultado::totalVendido).reversed());
 
+		// Ventas por seccion (categoria del producto): cuanto vendio cada area del negocio
+		Map<Integer, ResumenSeccionResultado> seccionesMap = new HashMap<>();
+		for (Pedido pedido : pedidosDia) {
+			for (PedidoDetalle detalle : pedido.getDetalles()) {
+				Producto prod = detalle.getFkProducto();
+				int idCategoria = prod != null && prod.getFkCategoria() != null ? prod.getFkCategoria().getIdcategoria() : 0;
+				String nombre = prod != null && prod.getFkCategoria() != null ? prod.getFkCategoria().getNombre() : "Sin categoría";
+				seccionesMap.merge(
+						idCategoria,
+						new ResumenSeccionResultado(idCategoria, nombre, detalle.getCantidad(),
+								detalle.getCantidad() * detalle.getPrecioUnitario()),
+						(a, b) -> new ResumenSeccionResultado(a.idCategoria(), a.nombreSeccion(),
+								a.cantidadVendida() + b.cantidadVendida(), a.totalVendido() + b.totalVendido()));
+			}
+		}
+		List<ResumenSeccionResultado> secciones = new ArrayList<>(seccionesMap.values());
+		secciones.sort(Comparator.comparingDouble(ResumenSeccionResultado::totalVendido).reversed());
+
 		return new ReporteVentasDiaResultado(
 				fecha,
 				totalVentas,
@@ -105,6 +124,7 @@ public class ReporteUseCaseImpl implements IReporteUseCase {
 				totalProductos,
 				pagosDia.stream().mapToDouble(Pago::getPropina).sum(),
 				pedidosDia,
-				productos);
+				productos,
+				secciones);
 	}
 }

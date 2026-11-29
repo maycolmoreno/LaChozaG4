@@ -14,6 +14,7 @@ import com.lachozag4.pisip.aplicacion.casosuso.entradas.IReporteUseCase;
 import com.lachozag4.pisip.aplicacion.casosuso.resultado.ReporteVentasDiaResultado;
 import com.lachozag4.pisip.presentacion.dto.response.ReporteVentasDiaResponseDTO;
 import com.lachozag4.pisip.presentacion.dto.response.ResumenProductoVentaDTO;
+import com.lachozag4.pisip.presentacion.dto.response.ResumenSeccionVentaDTO;
 import com.lachozag4.pisip.presentacion.mapeadores.IPedidoDtoMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -46,6 +47,17 @@ public class ReporteControlador {
                 })
                 .toList();
 
+        List<ResumenSeccionVentaDTO> seccionesDto = resultado.ventasPorSeccion().stream()
+                .map(r -> {
+                    ResumenSeccionVentaDTO dto = new ResumenSeccionVentaDTO();
+                    dto.setIdCategoria(r.idCategoria());
+                    dto.setNombreSeccion(r.nombreSeccion());
+                    dto.setCantidadVendida(r.cantidadVendida());
+                    dto.setTotalVendido(r.totalVendido());
+                    return dto;
+                })
+                .toList();
+
         ReporteVentasDiaResponseDTO respuesta = new ReporteVentasDiaResponseDTO();
         respuesta.setFecha(resultado.fecha());
         respuesta.setTotalVentas(resultado.totalVentas());
@@ -59,6 +71,7 @@ public class ReporteControlador {
         respuesta.setTotalProductos(resultado.totalProductos());
         respuesta.setPedidos(resultado.pedidos().stream().map(pedidoDtoMapper::toResponseDTO).toList());
         respuesta.setProductos(productosDto);
+        respuesta.setSecciones(seccionesDto);
 
         return ResponseEntity.ok(respuesta);
     }

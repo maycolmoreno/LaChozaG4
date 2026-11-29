@@ -22,4 +22,6 @@ public class ReporteVentasDiaResponseDTO {
 
     private List<PedidoResponseDTO> pedidos;
     private List<ResumenProductoVentaDTO> productos;
+    /** Ventas por seccion (categoria): restaurante, piscina, heladeria... */
+    private List<ResumenSeccionVentaDTO> secciones;
 }

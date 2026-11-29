@@ -147,7 +147,42 @@
         </div>
     </div>
 
-    <!-- ===== TABLA PRODUCTOS VENDIDOS ===== -->
+    <!-- ===== VENTAS POR SECCI&Oacute;N (categor&iacute;a) ===== -->
+    <div class="rpt-table-card" th:if="${reporte != null and !#lists.isEmpty(reporte.secciones)}">
+        <div class="rpt-table-header">
+            <h5><i class="bi bi-diagram-3"></i> Ventas por secci&oacute;n</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 rpt-table" id="tablaSecciones">
+                <thead>
+                <tr>
+                    <th>Secci&oacute;n</th>
+                    <th class="text-center">Cantidad</th>
+                    <th class="text-end">Total vendido</th>
+                    <th class="text-end">% del total</th>
+                    <th class="text-center" style="width:200px;">Proporci&oacute;n</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="sec : ${reporte.secciones}">
+                    <td class="fw-semibold" th:text="${sec.nombreSeccion}"></td>
+                    <td class="text-center">
+                        <span class="rpt-qty-badge" th:text="${sec.cantidadVendida}"></span>
+                    </td>
+                    <td class="text-end"><span th:text="${negocio.simboloMoneda}">$</span> <span th:text="${#numbers.formatDecimal(sec.totalVendido, 1, 2)}"></span></td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(reporte.totalVentas > 0 ? (sec.totalVendido / reporte.totalVentas * 100) : 0, 1, 1)} + ' %'"></td>
+                    <td class="text-center">
+                        <div class="rpt-bar-mini">
+                            <div class="rpt-bar-fill" th:style="'width:' + ${reporte.totalVentas > 0 ? (sec.totalVendido / reporte.totalVentas * 100) : 0} + '%'"></div>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ===== TABLA PRODUCTOS VENDIDOS =====
     <div class="rpt-table-card" th:if="${reporte != null and !#lists.isEmpty(reporte.productos)}">
         <div class="rpt-table-header">
             <h5><i class="bi bi-box-seam"></i> Productos vendidos</h5>

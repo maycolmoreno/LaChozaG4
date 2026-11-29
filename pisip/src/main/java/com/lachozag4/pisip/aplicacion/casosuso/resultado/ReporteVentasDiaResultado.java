@@ -21,5 +21,6 @@ public record ReporteVentasDiaResultado(
 		int totalProductos,
 		double totalPropinas,
 		List<Pedido> pedidos,
-		List<ResumenProductoResultado> productosMasVendidos) {
+		List<ResumenProductoResultado> productosMasVendidos,
+		List<ResumenSeccionResultado> ventasPorSeccion) {
 }
