@@ -21,6 +21,13 @@ import com.lachozag4.pisip.aplicacion.casosuso.impl.CajaUseCaseImpl;
 import com.lachozag4.pisip.aplicacion.casosuso.impl.CategoriaUseCaseImpl;
 import com.lachozag4.pisip.aplicacion.casosuso.impl.ClienteUseCaseImpl;
 import com.lachozag4.pisip.aplicacion.casosuso.impl.ComedorUseCaseImpl;
+import com.lachozag4.pisip.aplicacion.casosuso.impl.FacturaUseCaseImpl;
+import com.lachozag4.pisip.aplicacion.casosuso.entradas.IFacturaUseCase;
+import com.lachozag4.pisip.dominio.repositorios.IFacturaRepositorio;
+import com.lachozag4.pisip.dominio.servicios.IServicioSri;
+import com.lachozag4.pisip.infraestructura.persistencia.adaptadores.FacturaRepositorioImpl;
+import com.lachozag4.pisip.infraestructura.repositorios.IFacturaJpaRepositorio;
+import com.lachozag4.pisip.infraestructura.sri.ServicioSriImpl;
 import com.lachozag4.pisip.aplicacion.casosuso.impl.DesgloseIvaUseCaseImpl;
 import com.lachozag4.pisip.aplicacion.casosuso.entradas.IDesgloseIvaUseCase;
 import com.lachozag4.pisip.aplicacion.casosuso.impl.NegocioUseCaseImpl;
@@ -154,6 +161,26 @@ return new ComedorUseCaseImpl(repositorio);
 @Bean
 IDesgloseIvaUseCase desgloseIvaUseCase(ICuentaRepositorio cuentaRepositorio, IPedidoRepositorio pedidoRepositorio) {
 return new DesgloseIvaUseCaseImpl(cuentaRepositorio, pedidoRepositorio);
+}
+
+@Bean
+IFacturaRepositorio facturaRepositorio(IFacturaJpaRepositorio jpaRepository) {
+return new FacturaRepositorioImpl(jpaRepository);
+}
+
+@Bean
+IServicioSri servicioSri(@org.springframework.beans.factory.annotation.Value("${sri.firma.ruta:}") String ruta,
+@org.springframework.beans.factory.annotation.Value("${sri.firma.clave:}") String clave,
+@org.springframework.beans.factory.annotation.Value("${sri.tiempo-espera-segundos:20}") int segundos) {
+return new ServicioSriImpl(ruta, clave, java.time.Duration.ofSeconds(segundos));
+}
+
+@Bean
+IFacturaUseCase facturaUseCase(ICuentaRepositorio cuentaRepositorio, IPedidoRepositorio pedidoRepositorio,
+IPagoRepositorio pagoRepositorio, INegocioRepositorio negocioRepositorio, IFacturaRepositorio facturaRepositorio,
+IServicioSri servicioSri) {
+return new FacturaUseCaseImpl(cuentaRepositorio, pedidoRepositorio, pagoRepositorio, negocioRepositorio,
+facturaRepositorio, servicioSri, java.time.Duration.ofSeconds(2));
 }
 
 @Bean

@@ -77,6 +77,14 @@ class SeguridadPorRolTest {
                 ruta(POST, "/api/productos", "ADMIN"),
                 ruta(PUT, "/api/productos/3", "ADMIN"),
 
+                // ── Facturacion electronica: solo ADMIN y CAJERO (el camarero no cobra ni factura) ──
+                ruta(POST, "/api/cuentas/1/factura", "ADMIN", "CAJERO"),
+                ruta(GET, "/api/facturas", "ADMIN", "CAJERO"),
+                ruta(GET, "/api/facturas/1", "ADMIN", "CAJERO"),
+                ruta(GET, "/api/facturas/por-cuenta/1", "ADMIN", "CAJERO"),
+                ruta(POST, "/api/facturas/1/reintentar", "ADMIN", "CAJERO"),
+                ruta(GET, "/api/facturas/1/xml", "ADMIN", "CAJERO"),
+
                 // ── Ajustes del negocio: los lee cualquiera, los edita solo el admin ──
                 ruta(GET, "/api/negocio", TODOS),
                 ruta(PUT, "/api/negocio", "ADMIN"),
