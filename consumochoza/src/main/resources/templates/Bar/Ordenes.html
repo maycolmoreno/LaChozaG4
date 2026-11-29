@@ -212,10 +212,9 @@
                     var headers = { 'Content-Type': 'application/json' };
                     headers[csrfHeader] = csrfToken;
 
-                    fetch('/api/pos/pedidos/' + id + '/estado', {
+                    fetch('/api/pos/pedidos/' + id + '/listo/BAR', {
                         method: 'PATCH',
-                        headers: headers,
-                        body: JSON.stringify({ estado: 'LISTO_PARA_ENTREGA' })
+                        headers: headers
                     })
                     .then(function(r) {
                         return r.text().then(function(texto) {

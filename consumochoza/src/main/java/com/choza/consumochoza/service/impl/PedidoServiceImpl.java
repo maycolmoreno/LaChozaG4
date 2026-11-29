@@ -111,6 +111,29 @@ public class PedidoServiceImpl implements IPedidoService {
     }
 
     @Override
+    public List<PedidoDTO> listarProduccion(String destino) {
+        try {
+            return webClient.get()
+                    .uri(ENDPOINT + "/produccion/{destino}", destino)
+                    .retrieve()
+                    .bodyToMono(new ParameterizedTypeReference<List<PedidoDTO>>() {})
+                    .block(TIMEOUT);
+        } catch (Exception e) {
+            log.error("Error al listar produccion {}: {}", destino, e.getMessage());
+            throw ApiErrorUtil.toApiException("No se pudo cargar la lista de produccion.", e);
+        }
+    }
+
+    @Override
+    public PedidoDTO marcarListo(int id, String destino) {
+        return webClient.patch()
+                .uri(ENDPOINT + "/{id}/listo?destino={destino}", id, destino)
+                .retrieve()
+                .bodyToMono(PedidoDTO.class)
+                .block(TIMEOUT);
+    }
+
+    @Override
     public PedidoDTO cancelar(int id, String motivo) {
         return webClient.patch()
                 .uri(ENDPOINT + "/{id}/cancelar", id)

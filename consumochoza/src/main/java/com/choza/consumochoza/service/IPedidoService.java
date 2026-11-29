@@ -35,6 +35,12 @@ public interface IPedidoService {
     
     void eliminar(int id);
 
+    /** Pedidos en produccion con trabajo pendiente para un destino (COCINA o BAR). */
+    List<PedidoDTO> listarProduccion(String destino);
+
+    /** Marca lista la parte de un destino (COCINA o BAR); el pedido avanza cuando todas sus partes estan listas. */
+    PedidoDTO marcarListo(int id, String destino);
+
     /** Cancela un pedido con motivo obligatorio (queda en el historial). */
     PedidoDTO cancelar(int id, String motivo);
 }

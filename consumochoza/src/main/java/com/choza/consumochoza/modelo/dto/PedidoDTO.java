@@ -21,6 +21,11 @@ public class PedidoDTO {
     // Campos calculados
     private double total;
     private int cantidadProductos;
+
+    // Avance por area (un solo pedido con parte de cocina y parte de barra)
+    private String destino; // COCINA, BAR, MIXTO o SIN_PRODUCCION
+    private boolean cocinaLista;
+    private boolean barLista;
     
     // Para crear pedido (IDs) - coinciden con API
     private int idUsuario;

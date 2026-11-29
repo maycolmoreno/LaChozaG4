@@ -107,6 +107,16 @@
                         <div class="kb-card-total">
                             $<span th:text="${#numbers.formatDecimal(ped.total, 1, 2)}"></span>
                         </div>
+                        <div th:if="${ped.destino == 'MIXTO' and (ped.estado == 'EN_COCINA' or ped.estado == 'EN_BAR')}"
+                             class="small mt-1">
+                            <span th:class="${ped.cocinaLista} ? 'text-success' : 'text-warning'">
+                                <i class="bi bi-fire"></i> Cocina <span th:text="${ped.cocinaLista} ? '&#10004;' : '&#8230;'"></span>
+                            </span>
+                            &nbsp;
+                            <span th:class="${ped.barLista} ? 'text-success' : 'text-warning'">
+                                <i class="bi bi-cup-straw"></i> Barra <span th:text="${ped.barLista} ? '&#10004;' : '&#8230;'"></span>
+                            </span>
+                        </div>
                         <div th:if="${ped.observaciones != null and !ped.observaciones.isEmpty()}" class="kb-card-obs">
                             <i class="bi bi-chat-left-text"></i>
                             <span th:text="${ped.observaciones}"></span>
@@ -174,6 +184,16 @@
                         <div class="kb-card-total">
                             $<span th:text="${#numbers.formatDecimal(ped.total, 1, 2)}"></span>
                         </div>
+                        <div th:if="${ped.destino == 'MIXTO' and (ped.estado == 'EN_COCINA' or ped.estado == 'EN_BAR')}"
+                             class="small mt-1">
+                            <span th:class="${ped.cocinaLista} ? 'text-success' : 'text-warning'">
+                                <i class="bi bi-fire"></i> Cocina <span th:text="${ped.cocinaLista} ? '&#10004;' : '&#8230;'"></span>
+                            </span>
+                            &nbsp;
+                            <span th:class="${ped.barLista} ? 'text-success' : 'text-warning'">
+                                <i class="bi bi-cup-straw"></i> Barra <span th:text="${ped.barLista} ? '&#10004;' : '&#8230;'"></span>
+                            </span>
+                        </div>
                         <div th:if="${ped.observaciones != null and !ped.observaciones.isEmpty()}" class="kb-card-obs">
                             <i class="bi bi-chat-left-text"></i>
                             <span th:text="${ped.observaciones}"></span>
@@ -231,6 +251,16 @@
                         <div class="kb-card-total">
                             $<span th:text="${#numbers.formatDecimal(ped.total, 1, 2)}"></span>
                         </div>
+                        <div th:if="${ped.destino == 'MIXTO' and (ped.estado == 'EN_COCINA' or ped.estado == 'EN_BAR')}"
+                             class="small mt-1">
+                            <span th:class="${ped.cocinaLista} ? 'text-success' : 'text-warning'">
+                                <i class="bi bi-fire"></i> Cocina <span th:text="${ped.cocinaLista} ? '&#10004;' : '&#8230;'"></span>
+                            </span>
+                            &nbsp;
+                            <span th:class="${ped.barLista} ? 'text-success' : 'text-warning'">
+                                <i class="bi bi-cup-straw"></i> Barra <span th:text="${ped.barLista} ? '&#10004;' : '&#8230;'"></span>
+                            </span>
+                        </div>
                         <div class="kb-card-actions">
                             <a th:href="@{/pedidos/detalle/{id}(id=${ped.idpedido})}" class="kb-btn kb-btn-ver" title="Ver detalle">
                                 <i class="bi bi-eye"></i>
@@ -287,6 +317,16 @@
                         </div>
                         <div class="kb-card-total">
                             $<span th:text="${#numbers.formatDecimal(ped.total, 1, 2)}"></span>
+                        </div>
+                        <div th:if="${ped.destino == 'MIXTO' and (ped.estado == 'EN_COCINA' or ped.estado == 'EN_BAR')}"
+                             class="small mt-1">
+                            <span th:class="${ped.cocinaLista} ? 'text-success' : 'text-warning'">
+                                <i class="bi bi-fire"></i> Cocina <span th:text="${ped.cocinaLista} ? '&#10004;' : '&#8230;'"></span>
+                            </span>
+                            &nbsp;
+                            <span th:class="${ped.barLista} ? 'text-success' : 'text-warning'">
+                                <i class="bi bi-cup-straw"></i> Barra <span th:text="${ped.barLista} ? '&#10004;' : '&#8230;'"></span>
+                            </span>
                         </div>
                         <div th:if="${ped.observaciones != null and !ped.observaciones.isEmpty()}" class="kb-card-obs">
                             <i class="bi bi-chat-left-text"></i>
@@ -348,6 +388,16 @@
                         </div>
                         <div class="kb-card-total">
                             $<span th:text="${#numbers.formatDecimal(ped.total, 1, 2)}"></span>
+                        </div>
+                        <div th:if="${ped.destino == 'MIXTO' and (ped.estado == 'EN_COCINA' or ped.estado == 'EN_BAR')}"
+                             class="small mt-1">
+                            <span th:class="${ped.cocinaLista} ? 'text-success' : 'text-warning'">
+                                <i class="bi bi-fire"></i> Cocina <span th:text="${ped.cocinaLista} ? '&#10004;' : '&#8230;'"></span>
+                            </span>
+                            &nbsp;
+                            <span th:class="${ped.barLista} ? 'text-success' : 'text-warning'">
+                                <i class="bi bi-cup-straw"></i> Barra <span th:text="${ped.barLista} ? '&#10004;' : '&#8230;'"></span>
+                            </span>
                         </div>
                         <div th:if="${pedidosConCobrar != null
                                      and pedidosConCobrar.contains(ped.idpedido)

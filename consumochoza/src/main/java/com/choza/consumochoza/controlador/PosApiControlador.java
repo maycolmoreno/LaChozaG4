@@ -124,6 +124,22 @@ public class PosApiControlador {
         }
     }
 
+    /** Cocina o barra marcan lista SU parte del pedido; el pedido avanza cuando todas las partes estan listas. */
+    @PatchMapping("/pedidos/{id}/listo/{destino}")
+    public ResponseEntity<Map<String, Object>> marcarListo(@PathVariable int id, @PathVariable String destino) {
+        try {
+            PedidoDTO actualizado = pedidoService.marcarListo(id, destino.trim().toUpperCase());
+            Map<String, Object> resp = new HashMap<>();
+            resp.put("idpedido", actualizado.getIdpedido());
+            resp.put("estado", actualizado.getEstado());
+            resp.put("cocinaLista", actualizado.isCocinaLista());
+            resp.put("barLista", actualizado.isBarLista());
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", mensajeDe(e)));
+        }
+    }
+
     /**
      * Resumen de cobro de una cuenta (total, pagado, saldo) para el cobro desde el mapa de mesas.
      * Los pagos anulados no cuentan.
@@ -287,8 +303,9 @@ public class PosApiControlador {
         Map<Integer, ProductoDTO> productosMap = productoService.listarActivos().stream()
                 .collect(Collectors.toMap(ProductoDTO::getIdproducto, p -> p));
 
-        return pedidoService.listarTodos().stream()
-                .filter(p -> "EN_COCINA".equals(p.getEstado()))
+        // Pedidos en produccion donde cocina aun tiene trabajo pendiente (un pedido mixto aparece aqui
+        // hasta que cocina marca su parte, aunque la barra ya haya terminado la suya).
+        return pedidoService.listarProduccion("COCINA").stream()
                 .map(this::rehidratarPedidoSiHaceFalta)
                 .peek(p -> p.setDetalle(filtrarDetalleCocina(p, categoriasBarIds, productosMap)))
                 .toList();
@@ -340,8 +357,7 @@ public class PosApiControlador {
         Map<Integer, ProductoDTO> productosMap = productoService.listarActivos().stream()
                 .collect(Collectors.toMap(ProductoDTO::getIdproducto, p -> p));
 
-        return pedidoService.listarTodos().stream()
-                .filter(p -> "EN_BAR".equals(p.getEstado()))
+        return pedidoService.listarProduccion("BAR").stream()
                 .map(this::rehidratarPedidoSiHaceFalta)
                 .peek(p -> p.setDetalle(p.getDetalle() == null ? List.of()
                         : p.getDetalle().stream()

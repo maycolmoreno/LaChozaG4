@@ -370,28 +370,8 @@ public class PedidosControlador {
                         productosMap = productoService.listarActivos().stream()
                                 .collect(Collectors.toMap(ProductoDTO::getIdproducto, p -> p));
                     }
-                    Set<Integer> categoriasBarIds = categoriaService.listarTodas().stream()
-                            .filter(c -> c.getNombre() != null && c.getNombre().trim().equalsIgnoreCase("BAR"))
-                            .map(c -> c.getIdcategoria())
-                            .collect(Collectors.toSet());
-
-                    List<PedidoDetalleDTO> detallesBar = new ArrayList<>();
-                    List<PedidoDetalleDTO> detallesCocina = new ArrayList<>();
-                    for (PedidoDetalleDTO detalle : pedido.getDetalles()) {
-                        if (esDetalleBar(detalle, categoriasBarIds, productosMap)) {
-                            detallesBar.add(clonarDetalle(detalle));
-                        } else {
-                            detallesCocina.add(clonarDetalle(detalle));
-                        }
-                    }
-
-                    boolean pedidoMixto = !detallesBar.isEmpty() && !detallesCocina.isEmpty();
-                    if (pedidoMixto) {
-                        pedidosAProcesar.add(clonarPedidoConDetalles(pedido, detallesCocina));
-                        pedidosAProcesar.add(clonarPedidoConDetalles(pedido, detallesBar));
-                    } else {
-                        pedidosAProcesar.add(pedido);
-                    }
+                    // Un solo pedido por mesa y envio: cocina y barra avanzan cada una por su area.
+                    pedidosAProcesar.add(pedido);
                 } else {
                     pedidosAProcesar.add(pedido);
                 }
@@ -525,7 +505,7 @@ public class PedidosControlador {
                 redirectAttributes.addFlashAttribute("error", avisoEnvio);
             } else if (pedidosEnviados) {
                 redirectAttributes.addFlashAttribute("exito", cantidadPedidosCreados > 1
-                        ? "Pedido enviado: una parte a cocina y otra a la barra."
+                        ? "Pedido enviado."
                         : "Pedido enviado.");
             } else {
                 redirectAttributes.addFlashAttribute("exito", "Pedido guardado. Quedo pendiente de enviar.");
