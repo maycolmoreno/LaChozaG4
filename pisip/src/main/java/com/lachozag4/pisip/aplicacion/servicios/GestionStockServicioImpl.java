@@ -32,6 +32,10 @@ public class GestionStockServicioImpl implements IGestionStockServicio {
         for (PedidoDetalle detalle : detalles) {
             Producto producto = obtenerProducto(detalle.getProducto().getIdproducto());
 
+            if (!producto.isControlaStock()) {
+                continue; // servicio sin inventario: no se valida ni se descuenta
+            }
+
             if (!producto.hayStockDisponible(detalle.getCantidad())) {
                 throw new BusinessException(
                     "Stock insuficiente para '" + producto.getNombre() + "'. " +

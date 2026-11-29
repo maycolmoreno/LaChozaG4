@@ -1,5 +1,6 @@
 package com.lachozag4.pisip.aplicacion.servicios;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
@@ -66,6 +67,36 @@ class GestionStockServicioTest {
         when(productoRepositorio.buscarPorId(2)).thenReturn(Optional.of(entrada));
 
         assertThatCode(() -> servicio.validarDisponibilidad(List.of(linea(entrada, 50)))).doesNotThrowAnyException();
+    }
+
+    @Test
+    void validarYDescontarNoTocaLosServiciosNiLosDejaEnNegativo() {
+        var entrada = producto(2, 0, false); // servicio con stock 0
+        when(productoRepositorio.buscarPorId(2)).thenReturn(Optional.of(entrada));
+
+        assertThatCode(() -> servicio.validarYDescontar(List.of(linea(entrada, 3)))).doesNotThrowAnyException();
+
+        verify(productoRepositorio, never()).actualizar(any(Producto.class));
+    }
+
+    @Test
+    void descontarStockDeUnServicioDevuelveElMismoProducto() {
+        var entrada = producto(2, 0, false);
+
+        assertThat(entrada.descontarStock(5)).isSameAs(entrada);
+        assertThat(entrada.getStockActual()).isZero();
+    }
+
+    @Test
+    void validarYDescontarSiDescuentaLosProductosConInventario() {
+        var seco = producto(1, 10, true);
+        when(productoRepositorio.buscarPorId(1)).thenReturn(Optional.of(seco));
+
+        servicio.validarYDescontar(List.of(linea(seco, 4)));
+
+        var captor = org.mockito.ArgumentCaptor.forClass(Producto.class);
+        verify(productoRepositorio).actualizar(captor.capture());
+        assertThat(captor.getValue().getStockActual()).isEqualTo(6);
     }
 
     @Test

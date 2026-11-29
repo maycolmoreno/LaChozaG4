@@ -111,6 +111,9 @@ public class Producto implements Serializable {
      * Retorna nueva instancia con stock descontado (inmutabilidad)
      */
     public Producto descontarStock(int cantidad) {
+        if (!controlaStock) {
+            return this; // un servicio (p. ej. entrada a la piscina) no tiene inventario que descontar
+        }
         if (!hayStockDisponible(cantidad)) {
             throw new IllegalArgumentException(
                 "Stock insuficiente para " + nombre + ". Disponible: " + stockActual + ", Solicitado: " + cantidad);
