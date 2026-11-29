@@ -77,6 +77,10 @@ class SeguridadPorRolTest {
                 ruta(POST, "/api/productos", "ADMIN"),
                 ruta(PUT, "/api/productos/3", "ADMIN"),
 
+                // ── Ajustes del negocio: los lee cualquiera, los edita solo el admin ──
+                ruta(GET, "/api/negocio", TODOS),
+                ruta(PUT, "/api/negocio", "ADMIN"),
+
                 // ── Mesas y comedores: el mapa de mesas del camarero y del cajero los necesita ──
                 ruta(GET, "/api/mesas", "ADMIN", "CAMARERO", "CAJERO"),
                 ruta(PUT, "/api/mesas/2", "ADMIN"),

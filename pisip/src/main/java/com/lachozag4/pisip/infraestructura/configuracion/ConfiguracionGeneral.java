@@ -21,6 +21,11 @@ import com.lachozag4.pisip.aplicacion.casosuso.impl.CajaUseCaseImpl;
 import com.lachozag4.pisip.aplicacion.casosuso.impl.CategoriaUseCaseImpl;
 import com.lachozag4.pisip.aplicacion.casosuso.impl.ClienteUseCaseImpl;
 import com.lachozag4.pisip.aplicacion.casosuso.impl.ComedorUseCaseImpl;
+import com.lachozag4.pisip.aplicacion.casosuso.impl.NegocioUseCaseImpl;
+import com.lachozag4.pisip.aplicacion.casosuso.entradas.INegocioUseCase;
+import com.lachozag4.pisip.dominio.repositorios.INegocioRepositorio;
+import com.lachozag4.pisip.infraestructura.persistencia.adaptadores.NegocioRepositorioImpl;
+import com.lachozag4.pisip.infraestructura.repositorios.INegocioJpaRepositorio;
 import com.lachozag4.pisip.aplicacion.casosuso.impl.CuentaUseCaseImpl;
 import com.lachozag4.pisip.aplicacion.casosuso.impl.MesaUseCaseImpl;
 import com.lachozag4.pisip.aplicacion.casosuso.impl.PagoUseCaseImpl;
@@ -142,6 +147,16 @@ return new ComedorRepositorioImpl(jpaRepository, mapper);
 @Bean
 IComedorUseCase comedorUseCase(IComedorRepositorio repositorio) {
 return new ComedorUseCaseImpl(repositorio);
+}
+
+@Bean
+INegocioRepositorio negocioRepositorio(INegocioJpaRepositorio jpaRepository) {
+return new NegocioRepositorioImpl(jpaRepository);
+}
+
+@Bean
+INegocioUseCase negocioUseCase(INegocioRepositorio repositorio) {
+return new NegocioUseCaseImpl(repositorio);
 }
 
 @Bean

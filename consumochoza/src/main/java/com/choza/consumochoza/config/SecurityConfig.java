@@ -76,7 +76,7 @@ public class SecurityConfig {
 
 				// ADMIN: acceso total a configuración y reportes
 				.requestMatchers("/usuario/**", "/categoria/**", "/producto/**", "/mesa/**",
-						"/cliente/**", "/comedor/**", "/reportes/**")
+						"/cliente/**", "/comedor/**", "/reportes/**", "/negocio/**")
 				.hasRole("ADMIN")
 
 				// Todo lo demás requiere autenticación

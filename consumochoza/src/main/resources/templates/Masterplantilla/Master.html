@@ -6,7 +6,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>La Choza - Sistema</title>
+<title th:text="${negocio.nombre} + ' - Sistema'">La Choza - Sistema</title>
 
 <!-- Favicon -->
 <link rel="icon" type="image/svg+xml" th:href="@{/assets/images/favicon.svg}" />
@@ -17,7 +17,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="La Choza" />
+<meta name="apple-mobile-web-app-title" th:content="${negocio.nombre}" content="La Choza" />
 <link rel="apple-touch-icon" th:href="@{/assets/images/icons/icon-192x192.png}" />
 
 <!-- Tipografia: Atkinson Hyperlegible Next (interfaz) y Bricolage Grotesque (titulos y numeros) -->
@@ -54,9 +54,9 @@
 			   <div class="navbar-header" data-logobg="skin5">
 				   <a class="navbar-brand d-flex align-items-center" th:href="@{/}">
 					   <b class="logo-icon ps-2"> <img
-						   th:src="@{/assets/images/logolachoza.jpg}" alt="logo"
+						   th:src="@{${negocio.logo}}" alt="logo"
 						   style="width: 35px; border-radius: 5px; border: 2px solid var(--naranja-choza);" />
-					</b> <span class="logo-text ms-2 fw-bold">La Choza</span>
+					</b> <span class="logo-text ms-2 fw-bold" th:text="${negocio.nombre}">La Choza</span>
 					</a> <a class="nav-toggler waves-effect waves-light d-block d-md-none"
 						href="javascript:void(0)"><i class="bi bi-list fs-3"></i></a>
 				</div>
@@ -193,6 +193,11 @@
 								class="bi bi-people-fill"></i> <span class="hide-menu">Usuarios</span>
 						</a></li>
 
+						<li class="sidebar-item" sec:authorize="hasRole('ADMIN')"><a
+							th:href="@{/negocio}" class="sidebar-link"> <i
+								class="bi bi-shop"></i> <span class="hide-menu">Mi negocio</span>
+						</a></li>
+
 						<!-- ===== CERRAR SESIÓN (ACCESIBLE TAMBIÉN EN MÓVIL) ===== -->
 						<li class="sidebar-item">
 							<form th:action="@{/logout}" method="post" class="m-0">
@@ -219,7 +224,7 @@
 			<div class="container-fluid">
 				<div layout:fragment="contenidopaginas"></div>
 			</div>
-			<footer class="footer text-center">La Choza © 2026</footer>
+			<footer class="footer text-center"><span th:text="${negocio.nombre}">La Choza</span> © 2026</footer>
 		</div>
 	</div>
 

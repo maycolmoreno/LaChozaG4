@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import com.choza.consumochoza.controlador.AuthControlador;
+import com.choza.consumochoza.service.INegocioService;
 import com.choza.consumochoza.service.IUsuarioService;
 
 /**
@@ -39,6 +40,7 @@ class SeguridadPorRolTest {
     @Autowired private MockMvc mvc;
     @MockitoBean private ApiAuthenticationProvider apiAuthenticationProvider;
     @MockitoBean private IUsuarioService usuarioService;
+    @MockitoBean private INegocioService negocioService;
 
     private record Ruta(HttpMethod metodo, String path, List<String> permitidos) {
     }
@@ -93,6 +95,8 @@ class SeguridadPorRolTest {
                 rutaGet("/cliente", "ADMIN"),
                 rutaGet("/mesa", "ADMIN"),
                 rutaGet("/comedor", "ADMIN"),
+                rutaGet("/negocio", "ADMIN"),
+                rutaPost("/negocio/guardar", "ADMIN"),
                 rutaGet("/reportes", "ADMIN"));
 
         return rutas.stream().flatMap(r -> ROLES.stream().map(rol -> Arguments.of(r, rol)));

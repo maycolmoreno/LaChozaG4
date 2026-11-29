@@ -61,6 +61,8 @@ public class SeguridadConfig {
                 // ═══════════════════════════════════════════════════════════════
                 .requestMatchers(HttpMethod.POST, "/api/usuarios/login").permitAll()
                 .requestMatchers(HttpMethod.GET,  "/api/usuarios/existe-alguno").permitAll()
+                .requestMatchers(HttpMethod.GET,  "/api/negocio").permitAll()
+                .requestMatchers(HttpMethod.PUT,  "/api/negocio").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/usuarios/setup-admin").permitAll()
                 .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
 

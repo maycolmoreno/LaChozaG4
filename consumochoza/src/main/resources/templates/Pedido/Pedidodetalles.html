@@ -160,7 +160,7 @@
             <!-- Pie del ticket (solo visible al imprimir) -->
             <div class="text-center mt-3" style="display: none;" id="ticketFooter">
                 <p>¡Gracias por su preferencia!</p>
-                <p>La Choza - Restaurant</p>
+                <p th:text="${negocio.nombre} + ' - ' + ${negocio.tipo}">La Choza - Restaurant</p>
             </div>
         </div>
 

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Menú - La Choza</title>
+    <title th:text="'Menú - ' + ${negocio.nombre}">Menú - La Choza</title>
 
     <link rel="icon" type="image/svg+xml" th:href="@{/assets/images/favicon.svg}" />
     <meta name="theme-color" content="#F26522" />
@@ -213,7 +213,7 @@
 <!-- Header -->
 <div class="menu-header">
     <h1><i class="bi bi-journal-text me-2"></i>Menú</h1>
-    <p>La Choza &bull; Bienvenido</p>
+    <p><span th:text="${negocio.nombre}">La Choza</span> &bull; Bienvenido</p>
     <div class="menu-header-wave"></div>
 </div>
 
@@ -276,7 +276,7 @@
 
 <!-- Footer -->
 <div class="menu-footer">
-    <i class="bi bi-geo-alt-fill me-1"></i> La Choza &nbsp;&bull;&nbsp;
+    <i class="bi bi-geo-alt-fill me-1"></i> <span th:text="${negocio.nombre}">La Choza</span> &nbsp;&bull;&nbsp;
     Menú digital &bull; Los precios pueden variar
 </div>
 

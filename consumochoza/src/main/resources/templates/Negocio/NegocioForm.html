@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{Masterplantilla/Master}">
+
+<head>
+    <title>Ajustes del negocio</title>
+</head>
+
+<body>
+    <div layout:fragment="contenidopaginas">
+        <div th:if="${mensajeOk}" class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <span th:text="${mensajeOk}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+        <div th:if="${mensajeError}" class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span th:text="${mensajeError}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+
+        <div class="form-modern-card">
+            <div class="form-modern-header">
+                <div class="form-modern-header-icon"><i class="bi bi-shop"></i></div>
+                <div class="form-modern-header-text">
+                    <h4>Ajustes del negocio</h4>
+                    <p>Lo que ven tus clientes: nombre, logo y textos del comprobante</p>
+                </div>
+            </div>
+            <form th:action="@{/negocio/guardar}" th:object="${ajustes}" method="post" class="needs-validation" novalidate>
+                <div class="form-modern-body">
+                    <div class="mb-3">
+                        <label for="nombre" class="form-label">Nombre del negocio</label>
+                        <input type="text" class="form-control" id="nombre" th:field="*{nombre}"
+                               required maxlength="100" placeholder="Ej: La Choza, Heladería Polo" />
+                        <div class="invalid-feedback">El nombre del negocio es obligatorio.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="tipo" class="form-label">Tipo de negocio</label>
+                        <input type="text" class="form-control" id="tipo" th:field="*{tipo}"
+                               maxlength="60" placeholder="Ej: Restaurante, Heladería, Cafetería" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="logoUrl" class="form-label">Logo (ruta o dirección de la imagen)</label>
+                        <input type="text" class="form-control" id="logoUrl" th:field="*{logoUrl}"
+                               maxlength="300" placeholder="/assets/images/logolachoza.jpg" />
+                        <div class="form-text">Si lo dejas vacío se usa un logo neutro.</div>
+                        <img th:src="@{${ajustes.logo}}" alt="Vista previa del logo" class="mt-2"
+                             style="height: 56px; border-radius: 8px;" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="simboloMoneda" class="form-label">Símbolo de la moneda</label>
+                        <input type="text" class="form-control" id="simboloMoneda" th:field="*{simboloMoneda}"
+                               required maxlength="5" style="max-width: 120px;" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="pieComprobante" class="form-label">Pie del comprobante</label>
+                        <input type="text" class="form-control" id="pieComprobante" th:field="*{pieComprobante}"
+                               maxlength="200" placeholder="Ej: Gracias por su visita" />
+                    </div>
+                </div>
+                <div class="form-modern-footer">
+                    <a th:href="@{/}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Cancelar
+                    </a>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-save me-1"></i> Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

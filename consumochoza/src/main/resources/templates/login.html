@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Login - La Choza</title>
+    <title th:text="'Login - ' + ${negocio.nombre}">Login - La Choza</title>
 
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" th:href="@{/assets/images/favicon.svg}" />
@@ -14,7 +14,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="La Choza" />
+    <meta name="apple-mobile-web-app-title" th:content="${negocio.nombre}" content="La Choza" />
     <link rel="apple-touch-icon" th:href="@{/assets/images/icons/icon-192x192.png}" />
 
     <!-- Tipografia: Atkinson Hyperlegible Next (interfaz) y Bricolage Grotesque (titulos) -->
@@ -35,8 +35,8 @@
 
     <div class="login-card">
         <div class="login-header">
-            <img th:src="@{/assets/images/logolachoza.jpg}" alt="La Choza" />
-            <h2 class="text-naranja-choza">La Choza</h2>
+            <img th:src="@{${negocio.logo}}" th:alt="${negocio.nombre}" alt="La Choza" />
+            <h2 class="text-naranja-choza" th:text="${negocio.nombre}">La Choza</h2>
             <p>Sistema de Gestión</p>
         </div>
         
