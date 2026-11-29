@@ -96,6 +96,15 @@ class SeguridadPorRolTest {
                 ruta(GET, "/api/notas-credito/1/xml", "ADMIN", "CAJERO"),
                 ruta(GET, "/api/notas-credito/1/ride.pdf", "ADMIN", "CAJERO"),
 
+                // ── Firma electronica y correo de la facturacion: solo ADMIN ──
+                ruta(GET, "/api/configuracion/firma", "ADMIN"),
+                ruta(POST, "/api/configuracion/firma", "ADMIN"),
+                ruta(DELETE, "/api/configuracion/firma", "ADMIN"),
+                ruta(GET, "/api/configuracion/correo", "ADMIN"),
+                ruta(PUT, "/api/configuracion/correo", "ADMIN"),
+                ruta(DELETE, "/api/configuracion/correo", "ADMIN"),
+                ruta(POST, "/api/configuracion/correo/probar", "ADMIN"),
+
                 // ── Ajustes del negocio: los lee cualquiera, los edita solo el admin ──
                 ruta(GET, "/api/negocio", TODOS),
                 ruta(PUT, "/api/negocio", "ADMIN"),

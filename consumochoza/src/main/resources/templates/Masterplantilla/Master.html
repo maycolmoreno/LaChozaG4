@@ -208,6 +208,11 @@
 								class="bi bi-shop"></i> <span class="hide-menu">Mi negocio</span>
 						</a></li>
 
+						<li class="sidebar-item" sec:authorize="hasRole('ADMIN')"><a
+							th:href="@{/configuracion/facturacion}" class="sidebar-link"> <i
+								class="bi bi-shield-lock"></i> <span class="hide-menu">Firma y correo</span>
+						</a></li>
+
 						<!-- ===== CERRAR SESIÓN (ACCESIBLE TAMBIÉN EN MÓVIL) ===== -->
 						<li class="sidebar-item">
 							<form th:action="@{/logout}" method="post" class="m-0">

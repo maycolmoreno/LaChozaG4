@@ -1,7 +1,6 @@
 package com.lachozag4.pisip.infraestructura.sri;
 
 import java.io.ByteArrayInputStream;
-import java.io.FileInputStream;
 import java.io.StringWriter;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
@@ -54,10 +53,49 @@ public class XadesBesFirmador {
 	private final X509Certificate certificado;
 	private final SecureRandom aleatorio = new SecureRandom();
 
+	/** Datos de una firma sin firmar nada: para mostrarlos y validar el archivo al cargarlo. */
+	public record InfoFirma(String titular, java.time.LocalDate validoDesde, java.time.LocalDate validoHasta) {
+	}
+
+	private record Cargada(PrivateKey llave, X509Certificate certificado) {
+	}
+
 	public XadesBesFirmador(String rutaP12, char[] clave) {
-		try (FileInputStream in = new FileInputStream(rutaP12)) {
+		this(leerArchivo(rutaP12), clave);
+	}
+
+	public XadesBesFirmador(byte[] p12, char[] clave) {
+		Cargada c = cargar(p12, clave);
+		try {
+			c.certificado().checkValidity();
+		} catch (java.security.cert.CertificateExpiredException e) {
+			throw new IllegalStateException("La firma electrónica está vencida", e);
+		} catch (java.security.cert.CertificateNotYetValidException e) {
+			throw new IllegalStateException("La firma electrónica todavía no está vigente", e);
+		}
+		this.llave = c.llave();
+		this.certificado = c.certificado();
+	}
+
+	/** Abre el archivo con la clave y devuelve a nombre de quien esta y su vigencia (sin exigir que este vigente). */
+	public static InfoFirma inspeccionar(byte[] p12, char[] clave) {
+		X509Certificate c = cargar(p12, clave).certificado();
+		return new InfoFirma(titularDe(c), c.getNotBefore().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate(),
+				c.getNotAfter().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate());
+	}
+
+	private static byte[] leerArchivo(String rutaP12) {
+		try {
+			return java.nio.file.Files.readAllBytes(java.nio.file.Path.of(rutaP12));
+		} catch (java.io.IOException | RuntimeException e) {
+			throw new IllegalStateException("No se pudo abrir la firma electrónica: revisa la ruta del archivo", e);
+		}
+	}
+
+	private static Cargada cargar(byte[] p12, char[] clave) {
+		try {
 			KeyStore ks = KeyStore.getInstance("PKCS12");
-			ks.load(in, clave);
+			ks.load(new ByteArrayInputStream(p12), clave);
 			String alias = null;
 			for (var e = ks.aliases(); e.hasMoreElements();) {
 				String a = e.nextElement();
@@ -68,16 +106,27 @@ public class XadesBesFirmador {
 			}
 			if (alias == null)
 				throw new IllegalStateException("El archivo de firma no contiene una llave privada");
-			this.llave = (PrivateKey) ks.getKey(alias, clave);
-			this.certificado = (X509Certificate) ks.getCertificate(alias);
-			certificado.checkValidity();
-		} catch (java.security.cert.CertificateExpiredException e) {
-			throw new IllegalStateException("La firma electrónica está vencida", e);
+			return new Cargada((PrivateKey) ks.getKey(alias, clave), (X509Certificate) ks.getCertificate(alias));
+		} catch (IllegalStateException e) {
+			throw e;
 		} catch (java.io.IOException e) {
-			throw new IllegalStateException("No se pudo abrir la firma electrónica: revisa la ruta y la clave", e);
+			String m = String.valueOf(e.getMessage()).toLowerCase();
+			if (e.getCause() instanceof java.security.UnrecoverableKeyException || m.contains("password"))
+				throw new IllegalStateException("La clave no corresponde a este archivo de firma electrónica", e);
+			throw new IllegalStateException("El archivo no es una firma electrónica válida (.p12)", e);
 		} catch (Exception e) {
 			throw new IllegalStateException("No se pudo cargar la firma electrónica: " + e.getMessage(), e);
 		}
+	}
+
+	private static String titularDe(X509Certificate c) {
+		try {
+			for (var rdn : new javax.naming.ldap.LdapName(c.getSubjectX500Principal().getName()).getRdns())
+				if ("CN".equalsIgnoreCase(rdn.getType())) return String.valueOf(rdn.getValue());
+		} catch (Exception ignorada) {
+			// se usa el nombre completo
+		}
+		return c.getSubjectX500Principal().getName();
 	}
 
 	public String firmar(String xml) {

@@ -29,6 +29,7 @@ import lombok.RequiredArgsConstructor;
 public class FacturasControlador {
 
     private final IFacturaService facturaService;
+    private final com.choza.consumochoza.service.IConfiguracionFacturacionService configuracionService;
 
     @GetMapping
     public String listar(@RequestParam(value = "fecha", required = false)
@@ -39,6 +40,13 @@ public class FacturasControlador {
             facturas = facturaService.listar(dia);
         } catch (Exception e) {
             model.addAttribute("mensajeError", e.getMessage());
+        }
+        // aviso si falta la firma o esta por vencer (solo informativo: si no se puede consultar no se muestra)
+        try {
+            var firma = configuracionService.estadoFirma();
+            if (firma != null) model.addAttribute("firmaEstado", firma);
+        } catch (Exception ignorada) {
+            // el aviso es opcional
         }
         model.addAttribute("fecha", dia);
         model.addAttribute("facturas", facturas);

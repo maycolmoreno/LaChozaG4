@@ -80,6 +80,21 @@ class CorreoSmtpRealTest {
     }
 
     @Test
+    void losFallosComunesSeExplicanEnPalabrasSimples() {
+        // clave incorrecta
+        assertThatThrownBy(() -> correo("clave-mala").enviar(null, "a@b.com", "x", "y", List.of()))
+                .isInstanceOf(CorreoException.class).hasMessageContaining("usuario o clave incorrectos");
+        // servidor mal escrito
+        assertThatThrownBy(() -> CorreoSmtp.desde("servidor-que-no-existe.invalid", 587, "u@x.com", "c", null)
+                .enviar(null, "a@b.com", "x", "y", List.of()))
+                .isInstanceOf(CorreoException.class).hasMessageContaining("no se encontró el servidor");
+        // puerto donde no escucha nadie
+        assertThatThrownBy(() -> CorreoSmtp.desde("localhost", 1, "u@x.com", "c", null)
+                .enviar(null, "a@b.com", "x", "y", List.of()))
+                .isInstanceOf(CorreoException.class).hasMessageContaining("no se pudo conectar al servidor");
+    }
+
+    @Test
     void sinServidorQuedaSinConfigurar() {
         assertThat(CorreoSmtp.desde("", 587, "u", "c", "u").configurado()).isFalse();
         assertThat(CorreoSmtp.desde(null, 587, null, null, null).configurado()).isFalse();

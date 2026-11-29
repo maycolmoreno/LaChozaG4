@@ -52,6 +52,7 @@ class FacturasControladorTest {
     @Autowired private MockMvc mvc;
     @MockitoBean private IFacturaService facturaService;
     @MockitoBean private INegocioService negocioService;
+    @MockitoBean private com.choza.consumochoza.service.IConfiguracionFacturacionService configuracionFacturacionService;
     @MockitoBean private ApiAuthenticationProvider apiAuthenticationProvider;
     @MockitoBean private IUsuarioService usuarioService;
 

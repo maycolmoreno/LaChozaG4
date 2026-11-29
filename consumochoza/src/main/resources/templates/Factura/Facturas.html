@@ -18,6 +18,23 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
     </div>
 
+    <div th:if="${firmaEstado != null and !firmaEstado.configurada}" class="alert alert-danger d-flex align-items-center gap-2 mb-3" role="alert">
+        <i class="bi bi-shield-exclamation"></i>
+        <span><strong>Falta la firma electrónica.</strong> Sin ella no se pueden emitir facturas.
+            <span sec:authorize="hasRole('ADMIN')"><a th:href="@{/configuracion/facturacion}">Cárgala aquí</a>.</span>
+            <span sec:authorize="!hasRole('ADMIN')">Pídele al administrador que la cargue.</span></span>
+    </div>
+    <div th:if="${firmaEstado != null and firmaEstado.configurada and firmaEstado.vencida}" class="alert alert-danger d-flex align-items-center gap-2 mb-3" role="alert">
+        <i class="bi bi-shield-exclamation"></i>
+        <span><strong>La firma electrónica está vencida.</strong> No se pueden emitir facturas hasta cargar una nueva.
+            <span sec:authorize="hasRole('ADMIN')"><a th:href="@{/configuracion/facturacion}">Renovarla</a>.</span></span>
+    </div>
+    <div th:if="${firmaEstado != null and firmaEstado.porVencer}" class="alert alert-warning d-flex align-items-center gap-2 mb-3" role="alert">
+        <i class="bi bi-shield-exclamation"></i>
+        <span>La firma electrónica vence en <strong th:text="${firmaEstado.diasParaVencer}"></strong> días.
+            <span sec:authorize="hasRole('ADMIN')"><a th:href="@{/configuracion/facturacion}">Renovarla</a>.</span></span>
+    </div>
+
     <div th:if="${negocio.ambiente == 1}" class="alert alert-warning d-flex align-items-center gap-2 mb-3" role="alert">
         <i class="bi bi-flask"></i>
         <span><strong>Modo pruebas.</strong> Las facturas se envían al ambiente de pruebas del SRI y no tienen validez tributaria.

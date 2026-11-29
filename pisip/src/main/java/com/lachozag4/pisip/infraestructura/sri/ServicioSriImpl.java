@@ -4,33 +4,48 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 
+import com.lachozag4.pisip.dominio.entidades.FirmaElectronica;
+import com.lachozag4.pisip.dominio.repositorios.IFirmaRepositorio;
+import com.lachozag4.pisip.dominio.servicios.ICifrador;
 import com.lachozag4.pisip.dominio.servicios.IServicioSri;
 
 /**
- * Implementacion real del puerto del SRI. La firma electronica (.p12) y su clave se configuran en el servidor
- * (SRI_FIRMA_RUTA y SRI_FIRMA_CLAVE); nunca se guardan en la base de datos ni en el repositorio.
+ * Implementacion real del puerto del SRI. La firma electronica se toma de la que el administrador cargo en el
+ * sistema (guardada cifrada en la base de datos); si no hay, se usan las variables de entorno SRI_FIRMA_RUTA y
+ * SRI_FIRMA_CLAVE como respaldo.
  */
 public class ServicioSriImpl implements IServicioSri {
 
-	private final String rutaFirma;
-	private final char[] claveFirma;
+	private final IFirmaRepositorio firmaRepositorio;
+	private final ICifrador cifrador;
+	private final String rutaFirmaEntorno;
+	private final char[] claveFirmaEntorno;
 	private final SriSoapCliente cliente;
-	private volatile XadesBesFirmador firmador;
+	private volatile XadesBesFirmador firmadorEntorno;
 
-	public ServicioSriImpl(String rutaFirma, String claveFirma, Duration tiempoEspera) {
-		this.rutaFirma = rutaFirma == null ? "" : rutaFirma.trim();
-		this.claveFirma = claveFirma == null ? new char[0] : claveFirma.toCharArray();
+	public ServicioSriImpl(IFirmaRepositorio firmaRepositorio, ICifrador cifrador, String rutaFirmaEntorno,
+			String claveFirmaEntorno, Duration tiempoEspera) {
+		this.firmaRepositorio = firmaRepositorio;
+		this.cifrador = cifrador;
+		this.rutaFirmaEntorno = rutaFirmaEntorno == null ? "" : rutaFirmaEntorno.trim();
+		this.claveFirmaEntorno = claveFirmaEntorno == null ? new char[0] : claveFirmaEntorno.toCharArray();
 		this.cliente = new SriSoapCliente(tiempoEspera);
 	}
 
 	@Override
 	public boolean firmaConfigurada() {
-		return !rutaFirma.isEmpty() && claveFirma.length > 0 && Files.isRegularFile(Path.of(rutaFirma));
+		return firmaRepositorio.obtener().isPresent() || firmaDeEntornoDisponible();
 	}
 
 	@Override
 	public String firmar(String xmlFactura) {
-		return firmador().firmar(xmlFactura);
+		var guardada = firmaRepositorio.obtener();
+		if (guardada.isPresent()) {
+			FirmaElectronica f = guardada.get();
+			char[] clave = cifrador.descifrar(f.claveCifrada()).toCharArray();
+			return new XadesBesFirmador(f.archivo(), clave).firmar(xmlFactura);
+		}
+		return firmadorDeEntorno().firmar(xmlFactura);
 	}
 
 	@Override
@@ -43,13 +58,19 @@ public class ServicioSriImpl implements IServicioSri {
 		return cliente.autorizar(claveAcceso, ambiente);
 	}
 
-	private XadesBesFirmador firmador() {
-		XadesBesFirmador f = firmador;
+	private boolean firmaDeEntornoDisponible() {
+		return !rutaFirmaEntorno.isEmpty() && claveFirmaEntorno.length > 0 && Files.isRegularFile(Path.of(rutaFirmaEntorno));
+	}
+
+	private XadesBesFirmador firmadorDeEntorno() {
+		XadesBesFirmador f = firmadorEntorno;
 		if (f == null) {
+			if (!firmaDeEntornoDisponible())
+				throw new IllegalStateException("No hay una firma electrónica configurada");
 			synchronized (this) {
-				if (firmador == null)
-					firmador = new XadesBesFirmador(rutaFirma, claveFirma);
-				f = firmador;
+				if (firmadorEntorno == null)
+					firmadorEntorno = new XadesBesFirmador(rutaFirmaEntorno, claveFirmaEntorno);
+				f = firmadorEntorno;
 			}
 		}
 		return f;

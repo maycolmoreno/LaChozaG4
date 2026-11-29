@@ -155,6 +155,7 @@ public class SeguridadConfig {
                 //   PATCH  → ADMIN/CAJERO          (cambiar estado = cobrar)
                 // ═══════════════════════════════════════════════════════════════
                 // FACTURACION ELECTRONICA — solo ADMIN/CAJERO (la regla especifica va antes que /api/cuentas/**)
+                .requestMatchers("/api/configuracion/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/cuentas/*/factura").hasAnyRole("ADMIN", "CAJERO")
                 .requestMatchers("/api/facturas/**", "/api/notas-credito/**").hasAnyRole("ADMIN", "CAJERO")
                 .requestMatchers(HttpMethod.GET,   "/api/cuentas/**")

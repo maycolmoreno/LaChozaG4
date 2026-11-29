@@ -75,9 +75,21 @@ public class CorreoSmtp implements IEnviadorCorreo {
 		}
 	}
 
-	private static String causaRaiz(Throwable e) {
+	/** Explica en palabras simples los fallos mas comunes al configurar un servidor de correo. */
+	static String causaRaiz(Throwable e) {
 		Throwable t = e;
-		while (t.getCause() != null && t.getCause() != t) t = t.getCause();
-		return t.getMessage() != null ? t.getMessage() : e.getClass().getSimpleName();
+		Throwable raiz = e;
+		for (int i = 0; t != null && i < 10; i++, t = t.getCause()) {
+			if (t instanceof java.net.UnknownHostException)
+				return "no se encontró el servidor '" + t.getMessage() + "': revisa cómo está escrito";
+			if (t instanceof jakarta.mail.AuthenticationFailedException)
+				return "usuario o clave incorrectos (con Gmail usa una contraseña de aplicación, no tu clave normal)";
+			if (t instanceof java.net.SocketTimeoutException)
+				return "el servidor tardó demasiado en responder: revisa el servidor y el puerto";
+			if (t instanceof java.net.ConnectException)
+				return "no se pudo conectar al servidor: revisa el servidor y el puerto (587 o 465)";
+			raiz = t;
+		}
+		return raiz.getMessage() != null ? raiz.getMessage() : e.getClass().getSimpleName();
 	}
 }

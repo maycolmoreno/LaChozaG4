@@ -109,6 +109,12 @@ class SeguridadPorRolTest {
                 rutaPost("/api/facturas/1/nota-credito", "ADMIN", "CAJERO"),
                 rutaPost("/facturas/1/reintentar", "ADMIN", "CAJERO"),
                 rutaPost("/api/facturas/cuenta/1", "ADMIN", "CAJERO"),
+                rutaGet("/configuracion/facturacion", "ADMIN"),
+                rutaPost("/configuracion/facturacion/firma", "ADMIN"),
+                rutaPost("/configuracion/facturacion/firma/eliminar", "ADMIN"),
+                rutaPost("/configuracion/facturacion/correo", "ADMIN"),
+                rutaPost("/configuracion/facturacion/correo/eliminar", "ADMIN"),
+                rutaPost("/configuracion/facturacion/correo/probar", "ADMIN"),
                 rutaGet("/negocio", "ADMIN"),
                 rutaPost("/negocio/guardar", "ADMIN"),
                 rutaGet("/reportes", "ADMIN"));

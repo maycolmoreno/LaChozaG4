@@ -49,6 +49,7 @@ class NotasCreditoControladorTest {
     @MockitoBean private INotaCreditoService notaCreditoService;
     @MockitoBean private IFacturaService facturaService;
     @MockitoBean private INegocioService negocioService;
+    @MockitoBean private com.choza.consumochoza.service.IConfiguracionFacturacionService configuracionFacturacionService;
     @MockitoBean private ApiAuthenticationProvider apiAuthenticationProvider;
     @MockitoBean private IUsuarioService usuarioService;
 

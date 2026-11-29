@@ -28,6 +28,17 @@ import com.lachozag4.pisip.dominio.servicios.IServicioSri;
 import com.lachozag4.pisip.infraestructura.persistencia.adaptadores.FacturaRepositorioImpl;
 import com.lachozag4.pisip.infraestructura.repositorios.IFacturaJpaRepositorio;
 import com.lachozag4.pisip.infraestructura.sri.ServicioSriImpl;
+import com.lachozag4.pisip.aplicacion.casosuso.entradas.IAjustesFacturacionUseCase;
+import com.lachozag4.pisip.aplicacion.casosuso.impl.AjustesFacturacionUseCaseImpl;
+import com.lachozag4.pisip.dominio.repositorios.IConfiguracionCorreoRepositorio;
+import com.lachozag4.pisip.dominio.repositorios.IFirmaRepositorio;
+import com.lachozag4.pisip.dominio.servicios.ICifrador;
+import com.lachozag4.pisip.infraestructura.correo.CorreoConfigurable;
+import com.lachozag4.pisip.infraestructura.persistencia.adaptadores.ConfiguracionCorreoRepositorioImpl;
+import com.lachozag4.pisip.infraestructura.persistencia.adaptadores.FirmaRepositorioImpl;
+import com.lachozag4.pisip.infraestructura.repositorios.IConfiguracionCorreoJpaRepositorio;
+import com.lachozag4.pisip.infraestructura.repositorios.IFirmaElectronicaJpaRepositorio;
+import com.lachozag4.pisip.infraestructura.seguridad.CifradorAesGcm;
 import com.lachozag4.pisip.infraestructura.sri.RidePdfGenerador;
 import com.lachozag4.pisip.infraestructura.correo.CorreoSmtp;
 import com.lachozag4.pisip.dominio.servicios.IEnviadorCorreo;
@@ -179,10 +190,37 @@ return new FacturaRepositorioImpl(jpaRepository);
 }
 
 @Bean
-IServicioSri servicioSri(@org.springframework.beans.factory.annotation.Value("${sri.firma.ruta:}") String ruta,
+ICifrador cifrador(@org.springframework.beans.factory.annotation.Value("${app.clave-maestra.ruta:}") String ruta,
+@org.springframework.beans.factory.annotation.Value("${app.clave-maestra.valor:}") String valor) {
+java.nio.file.Path archivo = ruta == null || ruta.isBlank()
+? java.nio.file.Path.of(System.getProperty("user.home"), ".lachoza", "clave-maestra.key") : java.nio.file.Path.of(ruta.trim());
+return new CifradorAesGcm(archivo, valor);
+}
+
+@Bean
+IFirmaRepositorio firmaRepositorio(IFirmaElectronicaJpaRepositorio jpaRepository) {
+return new FirmaRepositorioImpl(jpaRepository);
+}
+
+@Bean
+IConfiguracionCorreoRepositorio configuracionCorreoRepositorio(IConfiguracionCorreoJpaRepositorio jpaRepository) {
+return new ConfiguracionCorreoRepositorioImpl(jpaRepository);
+}
+
+@Bean
+IServicioSri servicioSri(IFirmaRepositorio firmaRepositorio, ICifrador cifrador,
+@org.springframework.beans.factory.annotation.Value("${sri.firma.ruta:}") String ruta,
 @org.springframework.beans.factory.annotation.Value("${sri.firma.clave:}") String clave,
 @org.springframework.beans.factory.annotation.Value("${sri.tiempo-espera-segundos:20}") int segundos) {
-return new ServicioSriImpl(ruta, clave, java.time.Duration.ofSeconds(segundos));
+return new ServicioSriImpl(firmaRepositorio, cifrador, ruta, clave, java.time.Duration.ofSeconds(segundos));
+}
+
+@Bean
+IAjustesFacturacionUseCase ajustesFacturacionUseCase(IFirmaRepositorio firmaRepositorio,
+IConfiguracionCorreoRepositorio correoRepositorio, ICifrador cifrador, IServicioSri servicioSri,
+IEnviadorCorreo enviadorCorreo, INegocioRepositorio negocioRepositorio) {
+return new AjustesFacturacionUseCaseImpl(firmaRepositorio, correoRepositorio, cifrador, servicioSri, enviadorCorreo,
+negocioRepositorio);
 }
 
 @Bean
@@ -212,12 +250,14 @@ generadorRideNc, java.time.Duration.ofSeconds(2));
 }
 
 @Bean
-IEnviadorCorreo enviadorCorreo(@org.springframework.beans.factory.annotation.Value("${correo.host:}") String host,
+IEnviadorCorreo enviadorCorreo(IConfiguracionCorreoRepositorio configuracionRepositorio, ICifrador cifrador,
+@org.springframework.beans.factory.annotation.Value("${correo.host:}") String host,
 @org.springframework.beans.factory.annotation.Value("${correo.puerto:587}") int puerto,
 @org.springframework.beans.factory.annotation.Value("${correo.usuario:}") String usuario,
 @org.springframework.beans.factory.annotation.Value("${correo.clave:}") String clave,
 @org.springframework.beans.factory.annotation.Value("${correo.remitente:}") String remitente) {
-return CorreoSmtp.desde(host, puerto, usuario, clave, remitente);
+return new CorreoConfigurable(configuracionRepositorio, cifrador,
+CorreoSmtp.desde(host, puerto, usuario, clave, remitente));
 }
 
 @Bean
