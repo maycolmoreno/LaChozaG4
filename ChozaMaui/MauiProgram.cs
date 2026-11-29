@@ -25,6 +25,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<SettingsService>();
         builder.Services.AddSingleton<SessionService>();
         builder.Services.AddTransient<AuthHandler>();
+        builder.Services.AddTransient<ServerAddressHandler>();
         builder.Services.AddSingleton<INavigationService, NavigationService>();
         builder.Services.AddSingleton<ReceiptPdfService>();
         builder.Services.AddSingleton<NotificationService>();
@@ -61,12 +62,14 @@ public static class MauiProgram
         builder.Services.AddSingleton<IImageCompressorService, ImageCompressorService>();
 #endif
 
-        // HttpClient nombrado con AuthHandler y timeout de 15s.
-        // Los servicios por dominio resuelven la URL del servidor en runtime.
+        // HttpClient nombrado con timeout de 15s. ServerAddressHandler fija el servidor vigente en cada peticion
+        // (los servicios unicos se crean al arrancar con la direccion por defecto) y AuthHandler agrega el JWT.
         builder.Services.AddHttpClient("ChozaApi", c =>
         {
             c.Timeout = TimeSpan.FromSeconds(15);
-        }).AddHttpMessageHandler<AuthHandler>();
+        })
+        .AddHttpMessageHandler<ServerAddressHandler>()
+        .AddHttpMessageHandler<AuthHandler>();
         builder.Services.AddTransient(sp =>
         {
             var settings = sp.GetRequiredService<SettingsService>();
