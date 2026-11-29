@@ -31,7 +31,7 @@
                 </span>
             </div>
             <div class="tp-topbar-right">
-                <div class="tp-ventas-chip">
+                <div class="tp-ventas-chip" sec:authorize="hasRole('ADMIN')"> <!-- el reporte del dia es solo del admin -->
                     <i class="bi bi-graph-up-arrow"></i>
                     <span id="ventasHoyTexto">$0.00</span>
                     <small id="pedidosHoyTexto">0 hoy</small>
