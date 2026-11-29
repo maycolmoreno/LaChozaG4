@@ -59,7 +59,9 @@ public class CajaUseCaseImpl implements ICajaUseCase {
 
 		CajaTurno cajaAbierta = obtenerCajaAbierta();
 		double ingresos = pagoRepositorio.totalPagadoCaja(cajaAbierta.getIdcaja());
-		double montoEsperado = cajaAbierta.getMontoInicial() + ingresos;
+		// Las propinas cobradas con los pagos pasan por la caja: se esperan al cierre hasta que se entreguen.
+		double propinas = pagoRepositorio.totalPropinasCaja(cajaAbierta.getIdcaja());
+		double montoEsperado = cajaAbierta.getMontoInicial() + ingresos + propinas;
 
 		CajaTurno cajaCerrada = cajaAbierta.conCierre(montoEsperado, montoDeclaradoCierre, usuarioCierre.trim(),
 				observaciones, LocalDateTime.now());

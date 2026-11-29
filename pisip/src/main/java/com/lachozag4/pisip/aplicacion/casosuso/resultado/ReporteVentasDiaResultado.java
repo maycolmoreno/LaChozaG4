@@ -19,6 +19,7 @@ public record ReporteVentasDiaResultado(
 		double totalTransferencias,
 		double totalOtros,
 		int totalProductos,
+		double totalPropinas,
 		List<Pedido> pedidos,
 		List<ResumenProductoResultado> productosMasVendidos) {
 }

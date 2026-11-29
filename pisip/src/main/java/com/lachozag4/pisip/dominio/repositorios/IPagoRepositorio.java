@@ -20,4 +20,7 @@ public interface IPagoRepositorio {
 	double totalPagadoCuenta(int idcuenta);
 
 	double totalPagadoCaja(int idcaja);
+
+	/** Propinas del turno (sin pagos anulados). */
+	double totalPropinasCaja(int idcaja);
 }

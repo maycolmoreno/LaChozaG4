@@ -52,6 +52,7 @@ public class ReporteControlador {
         respuesta.setNumeroPedidos(resultado.numeroPedidos());
         respuesta.setTicketPromedio(resultado.ticketPromedio());
         respuesta.setTotalEfectivo(resultado.totalEfectivo());
+        respuesta.setTotalPropinas(resultado.totalPropinas());
         respuesta.setTotalTarjeta(resultado.totalTarjeta());
         respuesta.setTotalTransferencias(resultado.totalTransferencias());
         respuesta.setTotalOtros(resultado.totalOtros());

@@ -63,6 +63,9 @@ public class PagoJpa implements Serializable {
 	@Column(name = "motivo_anulacion", length = 200)
 	private String motivoAnulacion;
 
+	@Column(nullable = false)
+	private double propina;
+
 	@Override
 	public boolean equals(Object o) {
 		if (this == o) return true;

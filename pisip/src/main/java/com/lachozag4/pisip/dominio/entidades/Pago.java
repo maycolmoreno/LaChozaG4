@@ -25,6 +25,8 @@ public class Pago implements Serializable {
 	private final LocalDateTime fechaAnulacion;
 	private final String usuarioAnulacion;
 	private final String motivoAnulacion;
+	/** Propina voluntaria entregada con este pago: no reduce el saldo de la cuenta. */
+	private final double propina;
 
 	/** Pago vigente (no anulado). */
 	public Pago(int idpago, LocalDateTime fecha, double monto, String metodo, String referencia, String usuario,
@@ -32,9 +34,22 @@ public class Pago implements Serializable {
 		this(idpago, fecha, monto, metodo, referencia, usuario, idcuenta, idcaja, false, null, null, null);
 	}
 
+	/** Pago vigente con propina. */
+	public Pago(int idpago, LocalDateTime fecha, double monto, String metodo, String referencia, String usuario,
+			int idcuenta, int idcaja, double propina) {
+		this(idpago, fecha, monto, metodo, referencia, usuario, idcuenta, idcaja, false, null, null, null, propina);
+	}
+
 	public Pago(int idpago, LocalDateTime fecha, double monto, String metodo, String referencia, String usuario,
 			int idcuenta, int idcaja, boolean anulado, LocalDateTime fechaAnulacion, String usuarioAnulacion,
 			String motivoAnulacion) {
+		this(idpago, fecha, monto, metodo, referencia, usuario, idcuenta, idcaja, anulado, fechaAnulacion,
+				usuarioAnulacion, motivoAnulacion, 0.0);
+	}
+
+	public Pago(int idpago, LocalDateTime fecha, double monto, String metodo, String referencia, String usuario,
+			int idcuenta, int idcaja, boolean anulado, LocalDateTime fechaAnulacion, String usuarioAnulacion,
+			String motivoAnulacion, double propina) {
 		this.idpago = idpago;
 		this.fecha = fecha;
 		this.monto = monto;
@@ -47,12 +62,13 @@ public class Pago implements Serializable {
 		this.fechaAnulacion = fechaAnulacion;
 		this.usuarioAnulacion = usuarioAnulacion;
 		this.motivoAnulacion = motivoAnulacion;
+		this.propina = propina;
 	}
 
 	/** Copia de este pago marcada como anulada. */
 	public Pago anular(String usuarioQueAnula, String motivo, LocalDateTime cuando) {
 		return new Pago(idpago, fecha, monto, metodo, referencia, usuario, idcuenta, idcaja, true, cuando,
-				usuarioQueAnula, motivo);
+				usuarioQueAnula, motivo, propina);
 	}
 
 	public int getIdpago() {
@@ -101,5 +117,9 @@ public class Pago implements Serializable {
 
 	public String getMotivoAnulacion() {
 		return motivoAnulacion;
+	}
+
+	public double getPropina() {
+		return propina;
 	}
 }

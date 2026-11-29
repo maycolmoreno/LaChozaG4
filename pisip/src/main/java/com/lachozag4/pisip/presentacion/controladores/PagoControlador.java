@@ -41,8 +41,8 @@ public class PagoControlador {
 	@PreAuthorize(Roles.ADMIN_CAJERO)
 	public ResponseEntity<PagoResponseDTO> registrarPago(@PathVariable("idCuenta") int idcuenta,
 			@Valid @RequestBody PagoRequestDTO request) {
-		var pago = pagoUseCase.registrarPago(idcuenta, request.getMonto(), request.getMetodo(), request.getReferencia(),
-				request.getUsuario());
+		var pago = pagoUseCase.registrarPago(idcuenta, request.getMonto(), request.getPropina(), request.getMetodo(),
+				request.getReferencia(), request.getUsuario());
 		var response = toResponse(pago);
 		return ResponseEntity.created(URI.create("/api/cuentas/" + idcuenta + "/pagos/" + response.getIdpago()))
 				.body(response);
@@ -101,6 +101,7 @@ public class PagoControlador {
 		dto.setIdpago(pago.getIdpago());
 		dto.setFecha(pago.getFecha());
 		dto.setMonto(pago.getMonto());
+		dto.setPropina(pago.getPropina());
 		dto.setMetodo(pago.getMetodo());
 		dto.setReferencia(pago.getReferencia());
 		dto.setUsuario(pago.getUsuario());

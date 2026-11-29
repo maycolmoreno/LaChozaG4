@@ -58,6 +58,12 @@ public class PagoRepositorioImpl implements IPagoRepositorio {
 		return total != null ? total : 0.0;
 	}
 
+	@Override
+	public double totalPropinasCaja(int idcaja) {
+		Double total = jpaRepositorio.totalPropinasCaja(idcaja);
+		return total != null ? total : 0.0;
+	}
+
 	private PagoJpa toEntity(Pago domain) {
 		PagoJpa entity = new PagoJpa();
 		entity.setIdpago(domain.getIdpago());
@@ -70,6 +76,7 @@ public class PagoRepositorioImpl implements IPagoRepositorio {
 		entity.setFechaAnulacion(domain.getFechaAnulacion());
 		entity.setUsuarioAnulacion(domain.getUsuarioAnulacion());
 		entity.setMotivoAnulacion(domain.getMotivoAnulacion());
+		entity.setPropina(domain.getPropina());
 
 		CuentaJpa cuenta = new CuentaJpa();
 		cuenta.setIdcuenta(domain.getIdcuenta());
@@ -85,6 +92,6 @@ public class PagoRepositorioImpl implements IPagoRepositorio {
 		return new Pago(entity.getIdpago(), entity.getFecha(), entity.getMonto(), entity.getMetodo(),
 				entity.getReferencia(), entity.getUsuario(), entity.getFkCuenta().getIdcuenta(),
 				entity.getFkCajaTurno().getIdcaja(), entity.isAnulado(), entity.getFechaAnulacion(),
-				entity.getUsuarioAnulacion(), entity.getMotivoAnulacion());
+				entity.getUsuarioAnulacion(), entity.getMotivoAnulacion(), entity.getPropina());
 	}
 }

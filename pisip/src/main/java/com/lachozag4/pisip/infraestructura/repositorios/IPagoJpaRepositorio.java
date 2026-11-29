@@ -22,4 +22,7 @@ public interface IPagoJpaRepositorio extends JpaRepository<PagoJpa, Integer> {
 
 	@Query("SELECT COALESCE(SUM(p.monto), 0) FROM PagoJpa p WHERE p.fkCajaTurno.idcaja = :idcaja AND p.anulado = false")
 	Double totalPagadoCaja(@Param("idcaja") int idcaja);
+
+	@Query("SELECT COALESCE(SUM(p.propina), 0) FROM PagoJpa p WHERE p.fkCajaTurno.idcaja = :idcaja AND p.anulado = false")
+	Double totalPropinasCaja(@Param("idcaja") int idcaja);
 }

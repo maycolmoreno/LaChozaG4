@@ -566,7 +566,7 @@ class RoleAuthorizationWebMvcTest {
     void cajeroPuedeRegistrarPago() throws Exception {
         Pago pago = new Pago(30, LocalDateTime.now(), 10.0, Pago.METODO_EFECTIVO, null, "cajero", 7, 3);
 
-        when(pagoUseCase.registrarPago(eq(7), eq(10.0), eq(Pago.METODO_EFECTIVO), isNull(), eq("cajero")))
+        when(pagoUseCase.registrarPago(eq(7), eq(10.0), eq(0.0), eq(Pago.METODO_EFECTIVO), isNull(), eq("cajero")))
                 .thenReturn(pago);
         when(pagoUseCase.totalPagadoCuenta(7)).thenReturn(10.0);
         when(pagoUseCase.saldoPendienteCuenta(7)).thenReturn(0.0);
@@ -577,7 +577,7 @@ class RoleAuthorizationWebMvcTest {
                         .content(PAGO_VALIDO))
                 .andExpect(status().isCreated());
 
-        verify(pagoUseCase).registrarPago(7, 10.0, Pago.METODO_EFECTIVO, null, "cajero");
+        verify(pagoUseCase).registrarPago(7, 10.0, 0.0, Pago.METODO_EFECTIVO, null, "cajero");
     }
 
     @Test

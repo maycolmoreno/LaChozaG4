@@ -9,6 +9,12 @@ public interface IPagoUseCase {
 
 	Pago registrarPago(int idcuenta, double monto, String metodo, String referencia, String usuario);
 
+	/**
+	 * Registra un pago con propina. La propina es voluntaria y no reduce el saldo de la cuenta: se registra
+	 * con el pago y entra en la caja y en los reportes.
+	 */
+	Pago registrarPago(int idcuenta, double monto, double propina, String metodo, String referencia, String usuario);
+
 	Pago registrarPagoConComprobante(int idcuenta, double monto, String metodo, String referencia, String usuario,
 			MultipartFile archivo);
 

@@ -42,8 +42,18 @@ public class PagoUseCaseImpl implements IPagoUseCase {
 	@Override
 	@Transactional
 	public Pago registrarPago(int idcuenta, double monto, String metodo, String referencia, String usuario) {
+		return registrarPago(idcuenta, monto, 0.0, metodo, referencia, usuario);
+	}
+
+	@Override
+	@Transactional
+	public Pago registrarPago(int idcuenta, double monto, double propina, String metodo, String referencia,
+			String usuario) {
 		if (monto <= 0) {
 			throw new BusinessException("El monto del pago debe ser mayor a 0");
+		}
+		if (propina < 0 || Double.isNaN(propina) || Double.isInfinite(propina)) {
+			throw new BusinessException("La propina no puede ser negativa");
 		}
 		if (metodo == null || metodo.isBlank()) {
 			throw new BusinessException("El método de pago es obligatorio");
@@ -78,7 +88,7 @@ public class PagoUseCaseImpl implements IPagoUseCase {
 		}
 
 		Pago pago = new Pago(0, LocalDateTime.now(), monto, metodoNormalizado, referencia, usuario.trim(), idcuenta,
-				cajaAbierta.getIdcaja());
+				cajaAbierta.getIdcaja(), propina);
 		Pago guardado = pagoRepositorio.guardar(pago);
 
 		double nuevoTotalPagado = totalPagado + monto;

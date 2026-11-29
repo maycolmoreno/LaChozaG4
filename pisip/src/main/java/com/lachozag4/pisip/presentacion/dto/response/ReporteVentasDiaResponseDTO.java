@@ -13,6 +13,8 @@ public class ReporteVentasDiaResponseDTO {
     private int numeroPedidos;
     private double ticketPromedio;
     private double totalEfectivo;
+    /** Propinas cobradas ese dia (no forman parte de las ventas). */
+    private double totalPropinas;
     private double totalTarjeta;
     private double totalTransferencias;
     private double totalOtros;

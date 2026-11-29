@@ -103,6 +103,7 @@ public class ReporteUseCaseImpl implements IReporteUseCase {
 				totalTransferencias,
 				totalOtros,
 				totalProductos,
+				pagosDia.stream().mapToDouble(Pago::getPropina).sum(),
 				pedidosDia,
 				productos);
 	}
