@@ -19,7 +19,7 @@
                         <i class="bi bi-cash-coin"></i>
                     </div>
                     <div>
-                        <p class="text-muted mb-1 small text-uppercase fw-bold">Ventas de hoy</p>
+                        <p class="text-muted mb-1 small fw-bold">Ventas de hoy</p>
                         <h3 class="mb-0 fw-bold" th:text="'$' + ${#numbers.formatDecimal(reporteDia.totalVentas, 1, 2)}">$0.00</h3>
                     </div>
                 </div>
@@ -32,7 +32,7 @@
                         <i class="bi bi-receipt-cutoff"></i>
                     </div>
                     <div>
-                        <p class="text-muted mb-1 small text-uppercase fw-bold">Pedidos</p>
+                        <p class="text-muted mb-1 small fw-bold">Pedidos</p>
                         <h3 class="mb-0 fw-bold" th:text="${reporteDia.numeroPedidos}">0</h3>
                     </div>
                 </div>
@@ -41,11 +41,11 @@
         <div class="col-xl-3 col-md-6">
             <div class="card border-0 shadow-sm kpi-card">
                 <div class="card-body d-flex align-items-center gap-3">
-                    <div class="kpi-icon" style="background: #6366f1;">
+                    <div class="kpi-icon" style="background: var(--agua);">
                         <i class="bi bi-graph-up-arrow"></i>
                     </div>
                     <div>
-                        <p class="text-muted mb-1 small text-uppercase fw-bold">Ticket promedio</p>
+                        <p class="text-muted mb-1 small fw-bold">Ticket promedio</p>
                         <h3 class="mb-0 fw-bold" th:text="'$' + ${#numbers.formatDecimal(reporteDia.ticketPromedio, 1, 2)}">$0.00</h3>
                     </div>
                 </div>
@@ -54,11 +54,11 @@
         <div class="col-xl-3 col-md-6">
             <div class="card border-0 shadow-sm kpi-card">
                 <div class="card-body d-flex align-items-center gap-3">
-                    <div class="kpi-icon" style="background: #f59e0b;">
+                    <div class="kpi-icon" style="background: var(--selva-700);">
                         <i class="bi bi-box-seam-fill"></i>
                     </div>
                     <div>
-                        <p class="text-muted mb-1 small text-uppercase fw-bold">Productos vendidos</p>
+                        <p class="text-muted mb-1 small fw-bold">Productos vendidos</p>
                         <h3 class="mb-0 fw-bold" th:text="${reporteDia.totalProductos}">0</h3>
                     </div>
                 </div>
@@ -250,9 +250,9 @@
 
         // Paleta armoniosa
         var colores = [
-            '#F26522', '#FF9F68', '#7DBE31', '#6366f1', '#f59e0b',
-            '#ef4444', '#06b6d4', '#8b5cf6', '#ec4899', '#14b8a6',
-            '#f97316', '#64748b', '#a855f7', '#22c55e', '#FFE3D0'
+            '#F26522', '#0B7F92', '#1F8A4C', '#12372D', '#A86A00',
+            '#C93B2B', '#55615C', '#8FB8A8', '#F7A072', '#5BC0CF',
+            '#7BB98C', '#3D6B5E', '#D9A441', '#E08A78', '#9AA7A1'
         ];
 
         // == DONUT: Top productos vendidos ==

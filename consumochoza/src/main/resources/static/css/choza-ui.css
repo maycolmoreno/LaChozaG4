@@ -192,6 +192,18 @@ a:hover { color: var(--selva-700); }
 .btn-outline-danger { color: var(--peligro); border-color: var(--peligro); }
 .btn-outline-danger:hover { background: var(--peligro); border-color: var(--peligro); color: #fff; }
 
+/* Acciones repetidas en cada fila (Editar, Dar de baja): discretas. El color pleno se reserva a la accion principal. */
+.btn-warning, .btn-warning.disabled, .btn-warning:disabled {
+    background-color: var(--superficie) !important; border-color: var(--borde) !important; color: var(--tinta) !important;
+}
+.btn-warning:hover, .btn-warning:focus, .btn-warning:active, .btn-warning.active {
+    background-color: var(--selva-100) !important; border-color: var(--selva-700) !important; color: var(--selva-800) !important;
+}
+.btn-danger { background: var(--peligro-100); border: 1px solid #efc6c0; color: var(--peligro); }
+.btn-danger:hover, .btn-danger:focus { background: var(--peligro); border-color: var(--peligro); color: #fff; }
+/* En una ventana de confirmacion la accion destructiva si va con color pleno */
+.modal-footer .btn-danger { background: var(--peligro); border-color: var(--peligro); color: #fff; }
+
 /* ---------- Formularios ---------- */
 .form-control, .form-select {
     border: 1px solid var(--borde);

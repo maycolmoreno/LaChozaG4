@@ -31,10 +31,10 @@
 <link rel="stylesheet"
 	href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
-<link rel="stylesheet" href="/css/custom-modern.css" th:href="@{/css/custom-modern.css}" />
+<link rel="stylesheet" href="/css/custom-modern.css" th:href="@{/css/custom-modern.css(v=${@assetVersion.of('/css/custom-modern.css')})}" />
 <!-- Sistema de diseno "Selva y fuego": va despues para sobrescribir el CSS anterior -->
-<link rel="stylesheet" href="/css/choza-ui.css" th:href="@{/css/choza-ui.css}" />
-<link rel="stylesheet" href="/css/choza-operacion.css" th:href="@{/css/choza-operacion.css}" />
+<link rel="stylesheet" href="/css/choza-ui.css" th:href="@{/css/choza-ui.css(v=${@assetVersion.of('/css/choza-ui.css')})}" />
+<link rel="stylesheet" href="/css/choza-operacion.css" th:href="@{/css/choza-operacion.css(v=${@assetVersion.of('/css/choza-operacion.css')})}" />
 </head>
 
 <body>

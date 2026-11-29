@@ -1,68 +1,69 @@
-/* Paleta de colores basada en el Dashboard */
-:root {
-    --naranja-vibrante: #F26522;
-    --naranja-choza: #F26522; /* color institucional unificado */
-    --naranja-suave: #FFDAB9;
-    --verde-suave: #7DBE31;
-    --gris-fondo: #F8F9FA;
-    --gris-texto: #444444;
-    --blanco: #FFFFFF;
-}
+/* =====================================================================
+   La Choza · inicio de sesion
+   Fondo verde profundo con el logo como pieza central. Usa las variables de choza-ui.css.
+   ===================================================================== */
 
 .login-page {
-    background-color: var(--gris-fondo);
+    background: var(--selva-800);
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: 'Inter', 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--f-ui);
     margin: 0;
+    padding: 24px 0;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
 .login-card {
-    background: var(--blanco);
-    border-radius: 16px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-    overflow: hidden;
+    background: var(--superficie);
+    border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+    overflow: visible;
     max-width: 400px;
-    width: 90%;
-    border-top: 6px solid var(--naranja-vibrante);
-    animation: loginSlideUp .5s ease;
-}
-@keyframes loginSlideUp {
-    from { opacity: 0; transform: translateY(30px); }
-    to   { opacity: 1; transform: translateY(0); }
+    width: 92%;
+    border-top: 0;
+    margin-top: 56px; /* deja sitio al logo, que sobresale por arriba */
 }
 
 .login-header {
-    padding: 40px 30px 20px;
+    padding: 0 30px 8px;
     text-align: center;
 }
 
+/* El logo sobresale de la tarjeta: es lo primero que se ve */
 .login-header img {
-    width: 90px;
-    height: 90px;
+    width: 112px;
+    height: 112px;
     border-radius: 50%;
     object-fit: cover;
-    border: 3px solid var(--gris-fondo);
-    margin-bottom: 15px;
+    border: 4px solid var(--fuego);
+    background: #000;
+    margin: -56px 0 14px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .3);
 }
 
 .login-header h2 {
-    color: var(--gris-texto);
+    color: var(--selva-800) !important;
+    font-family: var(--f-display);
+    font-size: 2rem;
+    font-weight: 800;
     margin: 0;
-    font-weight: 700;
+}
+
+.login-header p {
+    color: var(--tinta-suave);
+    margin: 2px 0 0;
 }
 
 .login-body {
-    padding: 20px 35px 40px;
+    padding: 18px 32px 34px;
 }
 
 .input-group-custom {
     position: relative;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
 }
 
 .input-group-custom i {
@@ -70,46 +71,47 @@
     left: 15px;
     top: 50%;
     transform: translateY(-50%);
-    color: var(--naranja-vibrante);
+    color: var(--selva-700) !important;
     z-index: 10;
 }
 
 .login-page .form-control {
-    border-radius: 10px;
-    border: 1px solid #e0e0e0;
-    padding: 12px 12px 12px 45px !important;
-    color: var(--gris-texto);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--borde);
+    padding: 12px 44px 12px 45px !important;
+    min-height: 50px;
+    color: var(--tinta);
+    font-size: 1rem;
 }
 
 .login-page .form-control:focus {
-    border-color: var(--naranja-vibrante);
-    box-shadow: 0 0 0 3px rgba(242, 101, 34, 0.1);
+    border-color: var(--agua);
+    box-shadow: var(--ring);
 }
 
 .login-page .form-check-input:checked {
-    background-color: var(--verde-suave);
-    border-color: var(--verde-suave);
+    background-color: var(--selva-800);
+    border-color: var(--selva-800);
 }
 
 .login-page .btn-login {
-    background-color: var(--naranja-vibrante);
+    background-color: var(--fuego);
     border: none;
-    border-radius: 10px;
-    padding: 14px;
-    font-weight: 600;
-    color: white;
-    transition: all 0.3s ease;
+    border-radius: var(--radius-sm);
+    min-height: 52px;
+    padding: 12px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #fff;
 }
 
-.login-page .btn-login:hover {
-    background-color: #d95a1e;
-    transform: translateY(-1px);
-    box-shadow: 0 5px 15px rgba(242, 101, 34, 0.3);
+.login-page .btn-login:hover,
+.login-page .btn-login:focus {
+    background-color: var(--fuego-oscuro);
 }
 
 .login-page .alert {
-    border-radius: 10px;
-    font-size: 0.85rem;
-    border: none;
-    margin-bottom: 25px;
+    border-radius: var(--radius-sm);
+    font-size: .9rem;
+    margin-bottom: 20px;
 }

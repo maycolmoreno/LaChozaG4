@@ -46,6 +46,7 @@ public class DashboardControlador {
             List<ProductoDTO> productosActivos = productoService.listarActivos();
             int umbralStockBajo = 10;
             List<ProductoDTO> stockBajo = productosActivos.stream()
+                .filter(ProductoDTO::isControlaStock) // un servicio (entrada a la piscina) no tiene inventario
                 .filter(p -> p.getStockActual() <= umbralStockBajo)
                 .sorted(Comparator.comparingInt(ProductoDTO::getStockActual))
                 .collect(Collectors.toList());
