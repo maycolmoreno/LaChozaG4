@@ -192,3 +192,143 @@
     #main-wrapper .kb-card-actions .kb-btn-listo,
     #main-wrapper .kb-card-actions .kb-btn-entregar { flex: 1 1 auto; justify-content: center; }
 }
+
+/* ================== POS: TOMAR PEDIDO ================== */
+
+#main-wrapper .tp-topbar { border-bottom: 0; padding: 4px 0 10px; }
+#main-wrapper .tp-title { font-family: var(--f-display); font-size: 1.5rem; color: var(--tinta); }
+#main-wrapper .tp-title i { color: var(--fuego); }
+#main-wrapper .tp-user-badge { background: var(--selva-100); color: var(--selva-800); border-radius: 99px; }
+#main-wrapper .tp-ventas-chip { background: var(--hoja-100); color: var(--hoja); border-radius: 99px; font-variant-numeric: tabular-nums; }
+#main-wrapper .tp-btn-link { color: var(--agua); font-weight: 700; }
+
+/* ----- Barra de contexto: la mesa elegida es lo primero ----- */
+#main-wrapper .tp-context-strip {
+    border: 1px solid var(--borde);
+    border-radius: var(--radius);
+    background: var(--superficie);
+    box-shadow: var(--shadow);
+    gap: 4px;
+    padding: 6px;
+}
+#main-wrapper .tp-ctx-item { border-radius: var(--radius-sm); min-height: 48px; padding: 8px 14px; font-weight: 600; color: var(--tinta-suave); }
+#main-wrapper .tp-ctx-mesa { font-family: var(--f-display); font-size: 1.15rem; color: var(--tinta); }
+#main-wrapper .tp-ctx-mesa.tp-ctx-active { background: var(--selva-800); color: #fff; }
+#main-wrapper .tp-ctx-mesa.tp-ctx-active i { color: var(--fuego); }
+#main-wrapper .tp-ctx-divider { display: none; }
+/* La cuenta se resuelve sola: no hace falta mostrarla */
+#main-wrapper .tp-ctx-cuenta { display: none; }
+#main-wrapper .tp-ctx-status { font-weight: 700; color: var(--tinta-suave); margin-left: auto; }
+
+/* ----- Plano de mesas: comedores en linea, mesas como placas con estado escrito ----- */
+#main-wrapper .tp-panel { border: 1px solid var(--borde); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--superficie); }
+#main-wrapper .tp-panel-header { background: transparent; border-bottom: 0; }
+#main-wrapper .tp-panel-title { font-family: var(--f-display); font-weight: 700; color: var(--tinta); }
+
+#main-wrapper .tp-floor-plan { flex-direction: row; flex-wrap: wrap; gap: 14px 32px; align-items: flex-start; }
+#main-wrapper .tp-comedor-zone { display: flex; flex-direction: column; gap: 8px; }
+#main-wrapper .tp-comedor-header { display: flex; align-items: center; gap: 8px; margin: 0; }
+#main-wrapper .tp-comedor-name { font-weight: 700; color: var(--tinta); text-transform: none; letter-spacing: 0; font-size: .95rem; }
+#main-wrapper .tp-comedor-count { background: var(--selva-100); color: var(--selva-800); border-radius: 99px; padding: 0 8px; font-weight: 700; }
+#main-wrapper .tp-mesas-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+
+#main-wrapper .tp-mesa-card {
+    width: 92px; min-height: 92px; padding: 8px 6px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    background: var(--superficie); border: 2px solid #b9dfc8; border-radius: var(--radius);
+    box-shadow: none; transform: none; transition: background-color .15s, border-color .15s;
+}
+#main-wrapper .tp-mesa-card:hover { transform: none; border-color: var(--hoja); }
+#main-wrapper .tp-mesa-icon { display: none; }
+#main-wrapper .tp-mesa-num { font-family: var(--f-display); font-size: 1.9rem; font-weight: 800; line-height: 1; color: var(--tinta); }
+#main-wrapper .tp-mesa-cap { font-size: .8rem; color: var(--tinta-suave); }
+#main-wrapper .tp-mesa-card::after { font-size: .78rem; font-weight: 700; margin-top: 3px; }
+
+#main-wrapper .tp-mesa-libre { background: var(--superficie); border-color: #b9dfc8; }
+#main-wrapper .tp-mesa-libre::after { content: "Libre"; color: var(--hoja); }
+#main-wrapper .tp-mesa-ocupada { background: var(--fuego-100); border-color: var(--fuego); box-shadow: none; }
+#main-wrapper .tp-mesa-ocupada::after { content: "Ocupada"; color: #a8400f; }
+#main-wrapper .tp-mesa-card.tp-mesa-selected {
+    background: var(--selva-800) !important; border-color: var(--selva-800) !important;
+    box-shadow: 0 0 0 3px var(--fuego) !important; transform: none !important;
+}
+#main-wrapper .tp-mesa-selected .tp-mesa-num, #main-wrapper .tp-mesa-selected .tp-mesa-cap { color: #fff; }
+#main-wrapper .tp-mesa-selected::after { content: "Elegida" !important; color: #ffd9c4 !important; }
+
+/* Boton de cobro de la mesa (cajero y admin) */
+#main-wrapper .tp-mesa-cobrar { top: -10px; right: -10px; width: 30px; height: 30px; background: var(--hoja); font-size: 15px; border: 2px solid var(--superficie); }
+
+/* ----- Catalogo ----- */
+#main-wrapper .tp-layout { grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; }
+#main-wrapper .tp-search-bar .pos-search-input { border: 1px solid var(--borde); border-radius: var(--radius-sm); background: var(--superficie); min-height: 48px; }
+#main-wrapper .pos-btn-refresh { min-height: 48px; min-width: 48px; border-radius: var(--radius-sm); border: 1px solid var(--borde); background: var(--superficie); }
+
+#main-wrapper .tp-cat-tabs { gap: 8px; margin: 12px 0; }
+#main-wrapper .pos-cat-tab {
+    min-height: 44px; padding: 8px 18px; border: 1px solid var(--borde); border-radius: 99px;
+    background: var(--superficie); color: var(--tinta); font-size: .95rem; font-weight: 600;
+}
+#main-wrapper .pos-cat-tab.active { background: var(--selva-800); border-color: var(--selva-800); color: #fff; }
+#main-wrapper .pos-cat-tab.active i { color: var(--fuego); }
+
+#main-wrapper .tp-products-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+#main-wrapper .pos-product-card { border: 1px solid var(--borde); border-radius: var(--radius); box-shadow: var(--shadow); transition: border-color .15s; }
+#main-wrapper .pos-product-card:hover { border-color: var(--fuego); transform: none; box-shadow: var(--shadow); }
+#main-wrapper .pos-product-card:active { background: var(--fuego-100); }
+#main-wrapper .pos-product-name { font-weight: 600; color: var(--tinta); font-size: .95rem; line-height: 1.25; }
+#main-wrapper .pos-product-price { font-family: var(--f-display); font-weight: 800; font-size: 1.1rem; color: var(--fuego-oscuro); font-variant-numeric: tabular-nums; }
+#main-wrapper .pos-stock-low { background: var(--ambar-100); color: var(--ambar); font-weight: 700; }
+#main-wrapper .pos-stock-out { background: var(--tinta); color: #fff; font-weight: 700; }
+#main-wrapper .pos-product-out { opacity: .5; }
+#main-wrapper .pos-product-low { border-color: #e9c46a; }
+
+/* ----- Pedido (carrito) ----- */
+#main-wrapper .tp-order-panel { border: 1px solid var(--borde); border-radius: var(--radius); box-shadow: var(--shadow); }
+#main-wrapper .tp-order-header { background: var(--selva-800); color: #fff; min-height: 56px; }
+#main-wrapper .tp-order-title { font-family: var(--f-display); font-weight: 700; }
+#main-wrapper .tp-order-badge { background: var(--fuego); color: #fff; font-weight: 800; }
+.tp-mini-total, .tp-mini-send { display: none; }
+#main-wrapper .tp-order-total { font-weight: 700; }
+#main-wrapper .tp-total-amount { font-family: var(--f-display); font-size: 1.7rem; font-weight: 800; color: var(--tinta); font-variant-numeric: tabular-nums; }
+#main-wrapper .tp-btn-confirmar {
+    min-height: 52px; border-radius: var(--radius-sm); background: var(--fuego); font-size: 1.05rem; font-weight: 700; color: #fff;
+}
+#main-wrapper .tp-btn-confirmar:hover:not(:disabled) { background: var(--fuego-oscuro); }
+#main-wrapper .tp-btn-confirmar:disabled { background: #cfd6d2; color: #6c7a73; }
+
+/* ----- Celular y tablet: el carrito es una hoja inferior ----- */
+@media (max-width: 991px) {
+    #main-wrapper .tp-layout { grid-template-columns: 1fr; }
+    #main-wrapper .tp-catalog { padding-bottom: 84px; }
+    #main-wrapper .tp-products-grid { max-height: none; overflow: visible; padding-right: 0; }
+    #main-wrapper .tp-cat-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    #main-wrapper .tp-cat-tabs::-webkit-scrollbar { display: none; }
+    #main-wrapper .pos-cat-tab { flex: 0 0 auto; }
+
+    #main-wrapper .tp-order-panel {
+        position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 1040;
+        max-height: 82vh; border-radius: 18px 18px 0 0; border-bottom: 0;
+        box-shadow: 0 -10px 34px rgba(12, 36, 29, .3);
+        transform: translateY(calc(100% - 64px)); transition: transform .25s ease;
+    }
+    #main-wrapper .tp-order-panel.abierto { transform: translateY(0); }
+    #main-wrapper .tp-order-header { cursor: pointer; min-height: 64px; border-radius: 18px 18px 0 0; gap: 10px; }
+    #main-wrapper .tp-order-header .tp-order-badge { margin-left: 0; }
+    #main-wrapper .tp-order-header .tp-mini-total { display: inline; margin-left: auto; font-family: var(--f-display); font-weight: 800; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+    #main-wrapper .tp-order-header .tp-mini-send {
+        display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--radius-sm);
+        background: var(--fuego); color: #fff; font-weight: 700;
+    }
+    #main-wrapper .tp-order-header .tp-mini-send:disabled { background: rgba(255, 255, 255, .18); color: rgba(255, 255, 255, .55); }
+    #main-wrapper .tp-order-items { max-height: 38vh; }
+
+    #main-wrapper .tp-mesa-card { width: calc(33.33% - 6px); min-height: 84px; }
+    #main-wrapper .tp-floor-plan { gap: 12px; }
+    #main-wrapper .tp-comedor-zone { width: 100%; }
+    #main-wrapper .tp-user-badge { display: none; }
+}
+
+@media (max-width: 480px) {
+    #main-wrapper .tp-products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    #main-wrapper .tp-ctx-status { display: none; }
+}

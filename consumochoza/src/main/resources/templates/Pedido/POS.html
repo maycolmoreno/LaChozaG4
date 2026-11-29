@@ -24,7 +24,7 @@
         <!-- ===== TOP BAR ===== -->
         <div class="tp-topbar">
             <div class="tp-topbar-left">
-                <h1 class="tp-title"><i class="bi bi-phone"></i> Tomador de Pedidos</h1>
+                <h1 class="tp-title"><i class="bi bi-plus-circle-fill"></i> Nuevo pedido</h1>
                 <span class="tp-user-badge">
                     <i class="bi bi-person-circle"></i>
                     <span th:text="${pedido.usuario != null ? pedido.usuario.nombreCompleto : (usuarioLogueado != null ? usuarioLogueado.nombreCompleto : 'Sin usuario')}"></span>
@@ -50,9 +50,9 @@
                 <i class="bi bi-chevron-down tp-ctx-arrow"></i>
             </div>
             <div class="tp-ctx-divider"></div>
-            <div class="tp-ctx-item tp-ctx-cliente" id="ctxCliente" onclick="toggleSeccion('cliente')">
+            <div class="tp-ctx-item tp-ctx-cliente" id="ctxCliente" onclick="alternarPanelCliente()">
                 <i class="bi bi-person-badge"></i>
-                <span>Seleccionar cliente</span>
+                <span>Consumidor final</span>
                 <i class="bi bi-chevron-down tp-ctx-arrow"></i>
             </div>
             <div class="tp-ctx-divider"></div>
@@ -282,6 +282,11 @@
                             <span>Pedido</span>
                         </div>
                         <span class="tp-order-badge" id="badgeItems">0</span>
+                        <span class="tp-mini-total" id="totalMini">$0.00</span>
+                        <button type="button" class="tp-mini-send" id="btnEnviarMini" disabled
+                                onclick="event.stopPropagation(); document.getElementById('btnGuardar').click();">
+                            Enviar
+                        </button>
                     </div>
 
                     <!-- Items del carrito CON notas por producto -->
@@ -497,14 +502,10 @@
                     ctxMesa.classList.add('tp-ctx-active');
                 }
 
-                // Colapsar panel mesas y mostrar panel cliente
+                // Plegar el plano para dejar a la vista los productos. El cliente ("Consumidor final" por defecto)
+                // y el cobro anticipado quedan detras de un toque en la barra de contexto.
                 setTimeout(function() {
                     if (seccionesAbiertas.mesas) toggleSeccion('mesas');
-                    var panelCliente = document.getElementById('panelCliente');
-                    if (panelCliente) {
-                        panelCliente.style.display = '';
-                        if (!seccionesAbiertas.cliente) toggleSeccion('cliente');
-                    }
                 }, 200);
 
                 // Actualizar estado
@@ -1120,6 +1121,36 @@
                 cargarVentasHoy();
                 refrescarStock();
             });
+
+            // ── Cliente y cobro anticipado: se abren solo si hacen falta ──
+            function alternarPanelCliente() {
+                var p = document.getElementById('panelCliente');
+                if (!p) return;
+                p.style.display = (p.style.display === 'none') ? '' : 'none';
+            }
+
+            // ── Carrito como hoja inferior en celular: se despliega al tocar la barra ──
+            (function () {
+                var panel = document.querySelector('.tp-order-panel');
+                var cabecera = document.querySelector('.tp-order-header');
+                var total = document.getElementById('totalPedido');
+                var mini = document.getElementById('totalMini');
+                var guardar = document.getElementById('btnGuardar');
+                var enviar = document.getElementById('btnEnviarMini');
+                if (!panel || !cabecera) return;
+
+                cabecera.addEventListener('click', function () {
+                    if (window.matchMedia('(max-width: 991px)').matches) panel.classList.toggle('abierto');
+                });
+
+                function sincronizar() {
+                    if (mini && total) mini.textContent = total.textContent;
+                    if (enviar && guardar) enviar.disabled = guardar.disabled;
+                }
+                if (total) new MutationObserver(sincronizar).observe(total, { childList: true, characterData: true, subtree: true });
+                if (guardar) new MutationObserver(sincronizar).observe(guardar, { attributes: true, attributeFilter: ['disabled'] });
+                sincronizar();
+            })();
 
             // ── Cobrar desde el mapa de mesas (ventana compartida: Fragmentos/CobroModal) ──
             function abrirCobroMesa(ev, btn) {
