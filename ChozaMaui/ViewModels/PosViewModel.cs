@@ -115,9 +115,9 @@ public partial class PosViewModel : ObservableObject
     public bool MostrarEstadoVacio => !TieneItems && !TienePedidoEnCurso;
 
     public string ClienteTexto =>
-        ClienteSeleccionado is null ? "👤 Asignar cliente" : $"👤 {ClienteSeleccionado.Nombre}  ·  {ClienteSeleccionado.Cedula}";
+        ClienteSeleccionado is null ? "👤 Consumidor final (toca para cambiar)" : $"👤 {ClienteSeleccionado.Nombre}  ·  {ClienteSeleccionado.Cedula}";
 
-    public string ClienteNombreTexto => ClienteSeleccionado?.Nombre ?? "Sin asignar";
+    public string ClienteNombreTexto => ClienteSeleccionado?.Nombre ?? "Consumidor final";
     public string ClienteEstadoTexto => ClienteSeleccionado is null ? "Cliente" : ClienteSeleccionado.Cedula;
 
     public int TotalItems => Carrito.Sum(i => i.Cantidad);
@@ -266,7 +266,7 @@ public partial class PosViewModel : ObservableObject
     [RelayCommand]
     public async Task AgregarAlCarritoAsync(ProductoResponse producto)
     {
-        if (producto.StockActual <= 0)
+        if (producto.StockDisponible <= 0)
         {
             await MostrarMensajeAsync($"{producto.Nombre} no tiene stock disponible.", error: true);
             return;
@@ -275,7 +275,7 @@ public partial class PosViewModel : ObservableObject
         var existente = Carrito.FirstOrDefault(i => i.Producto.Idproducto == producto.Idproducto);
         if (existente is not null)
         {
-            if (existente.Cantidad >= producto.StockActual)
+            if (existente.Cantidad >= producto.StockDisponible)
             {
                 await MostrarMensajeAsync(
                     $"Solo hay {producto.StockActual} unidad(es) disponibles de {producto.Nombre}.",
@@ -568,6 +568,13 @@ public partial class PosViewModel : ObservableObject
 
     private async Task CrearPedidoAsync(string estadoDestino, string mensajeExito)
     {
+        if (ClienteSeleccionado is null)
+        {
+            // Sin cliente identificado el pedido va a "Consumidor final" (se puede cambiar al cobrar).
+            try { ClienteSeleccionado = await _clientService.ObtenerConsumidorFinalAsync(); }
+            catch { /* sin conexion o sin permiso: la validacion pedira un cliente */ }
+        }
+
         var errorValidacion = _draftService.ValidarPedido(MesaSeleccionada, Carrito, ClienteSeleccionado);
         if (errorValidacion is not null)
         {

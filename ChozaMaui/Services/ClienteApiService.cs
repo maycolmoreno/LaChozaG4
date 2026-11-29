@@ -22,6 +22,24 @@ public class ClienteApiService
         return (await r.Content.ReadFromJsonAsync<List<ClienteResponse>>()) ?? [];
     }
 
+    /// <summary>Cedula estandar de "Consumidor final": cliente por defecto cuando no se identifica a nadie.</summary>
+    public const string CedulaConsumidorFinal = "9999999999999";
+
+    /// <summary>Devuelve el cliente "Consumidor final" y lo crea la primera vez.</summary>
+    public async Task<ClienteResponse> ObtenerOCrearConsumidorFinalAsync()
+    {
+        var existente = (await GetClientesAsync()).FirstOrDefault(c => c.Cedula == CedulaConsumidorFinal);
+        if (existente is not null)
+            return existente;
+
+        return await CrearClienteAsync(new ClienteRequest
+        {
+            Nombre = "Consumidor final",
+            Cedula = CedulaConsumidorFinal,
+            Estado = true
+        });
+    }
+
     public async Task<ClienteResponse> CrearClienteAsync(ClienteRequest req)
     {
         var r = await _http.PostAsJsonAsync("/api/clientes", req, _camelCase);

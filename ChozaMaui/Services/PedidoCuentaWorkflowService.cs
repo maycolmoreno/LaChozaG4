@@ -21,8 +21,9 @@ public sealed class PedidoCuentaWorkflowService
             return PedidoCuentaResolutionResult.Existente(cuentaActual);
 
         var cuentasAbiertas = await _cuentasApi.ObtenerCuentasAbiertasAsync();
+        // La base solo admite una cuenta abierta por mesa: se usa esa aunque el cliente sea otro.
         var cuentaExistente = cuentasAbiertas
-            .FirstOrDefault(c => c.Mesa?.Idmesa == mesaId && c.Cliente?.Idcliente == clienteId);
+            .FirstOrDefault(c => c.Mesa?.Idmesa == mesaId);
 
         if (cuentaExistente is not null)
             return PedidoCuentaResolutionResult.Existente(cuentaExistente);

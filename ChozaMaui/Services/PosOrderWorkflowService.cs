@@ -71,7 +71,7 @@ public sealed class PosOrderWorkflowService
         await InvalidarPedidoCacheAsync(pedido);
         await InvalidarCachesTrasCerrarPedidoAsync(actualizado.Mesa, actualizado.Estado);
         await GuardarPedidoEnCacheAsync(actualizado);
-        await LiberarMesaSiNoTienePedidosActivosAsync(actualizado.Mesa, actualizado.Estado);
+        await RefrescarMesasTrasCerrarPedidoAsync(actualizado.Mesa, actualizado.Estado);
         return actualizado;
     }
 
@@ -82,7 +82,7 @@ public sealed class PosOrderWorkflowService
         await InvalidarPedidoCacheAsync(pedidoAnterior);
         await InvalidarCachesTrasCerrarPedidoAsync(actualizado.Mesa, actualizado.Estado);
         await GuardarPedidoEnCacheAsync(actualizado);
-        await LiberarMesaSiNoTienePedidosActivosAsync(actualizado.Mesa, actualizado.Estado);
+        await RefrescarMesasTrasCerrarPedidoAsync(actualizado.Mesa, actualizado.Estado);
         return actualizado;
     }
 
@@ -108,7 +108,7 @@ public sealed class PosOrderWorkflowService
                 if (productoActual is null || !productoActual.Estado)
                     return $"{item.Producto.Nombre} ya no está disponible.";
 
-                if (item.Cantidad > productoActual.StockActual)
+                if (productoActual.ControlaStock && item.Cantidad > productoActual.StockActual)
                     return $"Stock insuficiente para {productoActual.Nombre}. Disponible: {productoActual.StockActual}.";
             }
 
@@ -126,17 +126,15 @@ public sealed class PosOrderWorkflowService
         return PosOrderSubmissionResult.Queued(totalPendientes);
     }
 
-    private async Task LiberarMesaSiNoTienePedidosActivosAsync(MesaResponse? mesa, string estadoPedido)
+    // La API decide cuando se libera una mesa: al cancelar lo ultimo pendiente, o al entregar/cobrar con todo
+    // saldado. Una cuenta abierta mantiene la mesa ocupada hasta cobrar, asi que la app ya no la libera sola:
+    // solo refresca el estado.
+    private async Task RefrescarMesasTrasCerrarPedidoAsync(MesaResponse? mesa, string estadoPedido)
     {
         if (mesa is null || estadoPedido is not ("CANCELADO" or "COMPLETADO" or "ENTREGADO"))
             return;
 
-        var pedidos = await _pedidosApi.GetPedidosAsync();
-        var tieneActivos = pedidos.Any(p => p.EsActivo && p.Mesa?.Idmesa == mesa.Idmesa);
-        if (tieneActivos)
-            return;
-
-        await _mesas.ActualizarEstadoMesaAsync(mesa, true);
+        await _mesas.InvalidarAsync();
     }
 
     private async Task InvalidarCachesTrasCrearPedidoAsync(int mesaId)

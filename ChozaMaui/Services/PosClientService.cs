@@ -11,6 +11,9 @@ public sealed class PosClientService
         _clientesApi = clientesApi;
     }
 
+    public Task<ClienteResponse> ObtenerConsumidorFinalAsync()
+        => _clientesApi.ObtenerOCrearConsumidorFinalAsync();
+
     public async Task<PosClientSelectionResult> SeleccionarClienteAsync()
     {
         var clientes = await _clientesApi.GetClientesAsync();
