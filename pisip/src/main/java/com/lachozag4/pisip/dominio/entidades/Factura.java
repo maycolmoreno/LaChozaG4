@@ -25,7 +25,11 @@ public record Factura(
 		String numeroAutorizacion,
 		LocalDateTime fechaAutorizacion,
 		String mensajes,
-		String usuario) {
+		String usuario,
+		/** Cuando se envio la factura por correo (null si no se ha enviado). */
+		LocalDateTime correoEnviado,
+		/** Motivo del ultimo intento de envio fallido. */
+		String correoError) {
 
 	/** Guardada y firmada, aun no enviada. */
 	public static final String PENDIENTE = "PENDIENTE";
@@ -50,13 +54,26 @@ public record Factura(
 	public Factura conId(int nuevoId) {
 		return new Factura(nuevoId, idcuenta, establecimiento, puntoEmision, secuencial, claveAcceso, ambiente, estado,
 				fechaEmision, tipoIdentificacion, identificacion, razonSocial, email, direccion, subtotal, iva, total, xml,
-				numeroAutorizacion, fechaAutorizacion, mensajes, usuario);
+				numeroAutorizacion, fechaAutorizacion, mensajes, usuario, correoEnviado, correoError);
 	}
 
 	public Factura conResultado(String nuevoEstado, String autorizacion, LocalDateTime fechaAut, String textoMensajes) {
 		return new Factura(idfactura, idcuenta, establecimiento, puntoEmision, secuencial, claveAcceso, ambiente,
 				nuevoEstado, fechaEmision, tipoIdentificacion, identificacion, razonSocial, email, direccion, subtotal, iva,
 				total, xml, autorizacion != null ? autorizacion : numeroAutorizacion,
-				fechaAut != null ? fechaAut : fechaAutorizacion, textoMensajes, usuario);
+				fechaAut != null ? fechaAut : fechaAutorizacion, textoMensajes, usuario, correoEnviado, correoError);
+	}
+
+	/** Registra el resultado del envio por correo (enviado = null y error = motivo si fallo). */
+	public Factura conCorreo(LocalDateTime enviado, String error) {
+		return new Factura(idfactura, idcuenta, establecimiento, puntoEmision, secuencial, claveAcceso, ambiente, estado,
+				fechaEmision, tipoIdentificacion, identificacion, razonSocial, email, direccion, subtotal, iva, total, xml,
+				numeroAutorizacion, fechaAutorizacion, mensajes, usuario, enviado, error);
+	}
+
+	public Factura conEmail(String nuevoEmail) {
+		return new Factura(idfactura, idcuenta, establecimiento, puntoEmision, secuencial, claveAcceso, ambiente, estado,
+				fechaEmision, tipoIdentificacion, identificacion, razonSocial, nuevoEmail, direccion, subtotal, iva, total, xml,
+				numeroAutorizacion, fechaAutorizacion, mensajes, usuario, correoEnviado, correoError);
 	}
 }

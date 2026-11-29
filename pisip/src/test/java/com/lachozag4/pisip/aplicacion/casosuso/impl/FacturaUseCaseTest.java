@@ -31,6 +31,9 @@ import com.lachozag4.pisip.dominio.repositorios.IFacturaRepositorio;
 import com.lachozag4.pisip.dominio.repositorios.INegocioRepositorio;
 import com.lachozag4.pisip.dominio.repositorios.IPagoRepositorio;
 import com.lachozag4.pisip.dominio.repositorios.IPedidoRepositorio;
+import com.lachozag4.pisip.aplicacion.excepciones.CorreoException;
+import com.lachozag4.pisip.dominio.servicios.IEnviadorCorreo;
+import com.lachozag4.pisip.dominio.servicios.IGeneradorRide;
 import com.lachozag4.pisip.dominio.servicios.IServicioSri;
 import com.lachozag4.pisip.dominio.servicios.IServicioSri.MensajeSri;
 import com.lachozag4.pisip.dominio.servicios.IServicioSri.RespuestaAutorizacion;
@@ -106,6 +109,26 @@ class FacturaUseCaseTest {
 		}
 	}
 
+	/** Correo simulado: guarda lo enviado. */
+	static class CorreoSimulado implements IEnviadorCorreo {
+		boolean configurado = true;
+		boolean falla = false;
+		final List<String[]> enviados = new ArrayList<>();
+		final List<List<Adjunto>> adjuntos = new ArrayList<>();
+
+		@Override public boolean configurado() { return configurado; }
+
+		@Override
+		public void enviar(String nombre, String para, String asunto, String cuerpo, List<Adjunto> adj) {
+			if (falla) throw new CorreoException("No se pudo enviar el correo: 550 buzón no existe");
+			enviados.add(new String[] { nombre, para, asunto, cuerpo });
+			adjuntos.add(adj);
+		}
+	}
+
+	private final CorreoSimulado correo = new CorreoSimulado();
+	private final IGeneradorRide ridePdf = f -> "%PDF-simulado".getBytes();
+
 	private final ICuentaRepositorio cuentas = mock(ICuentaRepositorio.class);
 	private final IPedidoRepositorio pedidos = mock(IPedidoRepositorio.class);
 	private final IPagoRepositorio pagos = mock(IPagoRepositorio.class);
@@ -128,7 +151,7 @@ class FacturaUseCaseTest {
 	void preparar() {
 		facturas = new FacturasEnMemoria();
 		sri = new SriSimulado();
-		useCase = new FacturaUseCaseImpl(cuentas, pedidos, pagos, negocios, facturas, sri, Duration.ZERO);
+		useCase = new FacturaUseCaseImpl(cuentas, pedidos, pagos, negocios, facturas, sri, correo, ridePdf, Duration.ZERO);
 
 		var cuenta = mock(Cuenta.class);
 		when(cuenta.getEstado()).thenReturn(Cuenta.ESTADO_PAGADA);
@@ -320,6 +343,104 @@ class FacturaUseCaseTest {
 		Factura mala = useCase.facturarCuenta(12, consumidorFinal(), "c");
 		assertThatThrownBy(() -> useCase.reintentar(mala.idfactura())).isInstanceOf(BusinessException.class)
 				.hasMessageContaining("rechazó");
+	}
+
+	// ───────────── Correo ─────────────
+
+	@Test
+	void alAutorizarseSeEnviaSoloPorCorreoSiElClienteTieneCorreo() {
+		sri.autorizaciones.add(autorizada());
+		Factura f = useCase.facturarCuenta(10, new DatosComprador("1710034065", "Juan Pérez", "juan@correo.com", null, null), "c");
+
+		assertThat(f.estado()).isEqualTo(Factura.AUTORIZADA);
+		assertThat(f.correoEnviado()).isNotNull();
+		assertThat(f.correoError()).isNull();
+		assertThat(correo.enviados).hasSize(1);
+		assertThat(correo.enviados.get(0)[0]).isEqualTo("La Choza");
+		assertThat(correo.enviados.get(0)[1]).isEqualTo("juan@correo.com");
+		assertThat(correo.enviados.get(0)[2]).contains("001-001-000000001").contains("La Choza");
+		assertThat(correo.enviados.get(0)[3]).contains("Juan Pérez").contains("$4.00");
+		var adjuntos = correo.adjuntos.get(0);
+		assertThat(adjuntos).extracting(IEnviadorCorreo.Adjunto::nombre)
+				.containsExactly("factura-001-001-000000001.pdf", "factura-001-001-000000001.xml");
+		assertThat(new String(adjuntos.get(1).contenido())).contains("<estado>AUTORIZADO</estado>").contains("<![CDATA[");
+	}
+
+	@Test
+	void sinCorreoDelClienteNoSeEnviaNada() {
+		sri.autorizaciones.add(autorizada());
+		Factura f = useCase.facturarCuenta(10, consumidorFinal(), "c");
+		assertThat(f.estado()).isEqualTo(Factura.AUTORIZADA);
+		assertThat(f.correoEnviado()).isNull();
+		assertThat(correo.enviados).isEmpty();
+	}
+
+	@Test
+	void conElCorreoSinConfigurarLaFacturaIgualQuedaAutorizada() {
+		correo.configurado = false;
+		sri.autorizaciones.add(autorizada());
+		Factura f = useCase.facturarCuenta(10, new DatosComprador("1710034065", "Ana", "ana@correo.com", null, null), "c");
+		assertThat(f.estado()).isEqualTo(Factura.AUTORIZADA);
+		assertThat(f.correoEnviado()).isNull();
+	}
+
+	@Test
+	void siElCorreoFallaLaFacturaSigueAutorizadaYSeGuardaElMotivo() {
+		correo.falla = true;
+		sri.autorizaciones.add(autorizada());
+		Factura f = useCase.facturarCuenta(10, new DatosComprador("1710034065", "Ana", "ana@correo.com", null, null), "c");
+		assertThat(f.estado()).isEqualTo(Factura.AUTORIZADA);
+		assertThat(f.correoEnviado()).isNull();
+		assertThat(f.correoError()).contains("buzón no existe");
+	}
+
+	@Test
+	void sePuedeEnviarManualmenteACualquierCorreoYSeGuardaEnLaFactura() {
+		sri.autorizaciones.add(autorizada());
+		Factura f = useCase.facturarCuenta(10, consumidorFinal(), "c");
+
+		Factura enviada = useCase.enviarPorCorreo(f.idfactura(), " otro@correo.com ");
+
+		assertThat(correo.enviados.get(0)[1]).isEqualTo("otro@correo.com");
+		assertThat(enviada.email()).isEqualTo("otro@correo.com");
+		assertThat(enviada.correoEnviado()).isNotNull();
+	}
+
+	@Test
+	void unReenvioDespuesDeUnFalloLimpiaElError() {
+		correo.falla = true;
+		sri.autorizaciones.add(autorizada());
+		Factura f = useCase.facturarCuenta(10, new DatosComprador("1710034065", "Ana", "ana@correo.com", null, null), "c");
+		assertThat(f.correoError()).isNotNull();
+
+		correo.falla = false;
+		Factura ok = useCase.enviarPorCorreo(f.idfactura(), null);
+		assertThat(ok.correoEnviado()).isNotNull();
+		assertThat(ok.correoError()).isNull();
+	}
+
+	@Test
+	void elEnvioManualValidaElEstadoElCorreoYLaConfiguracion() {
+		// no autorizada
+		sri.sriCaido = true;
+		Factura pendiente = useCase.facturarCuenta(10, consumidorFinal(), "c");
+		assertThatThrownBy(() -> useCase.enviarPorCorreo(pendiente.idfactura(), "a@b.com"))
+				.isInstanceOf(BusinessException.class).hasMessageContaining("autorizada");
+
+		// autorizada
+		sri.sriCaido = false;
+		sri.autorizaciones.add(autorizada());
+		Factura ok = useCase.reintentar(pendiente.idfactura());
+		assertThat(ok.estado()).isEqualTo(Factura.AUTORIZADA);
+
+		assertThatThrownBy(() -> useCase.enviarPorCorreo(ok.idfactura(), null))
+				.isInstanceOf(BusinessException.class).hasMessageContaining("correo del cliente");
+		assertThatThrownBy(() -> useCase.enviarPorCorreo(ok.idfactura(), "no-es-correo"))
+				.isInstanceOf(BusinessException.class).hasMessageContaining("no es válido");
+		correo.configurado = false;
+		assertThatThrownBy(() -> useCase.enviarPorCorreo(ok.idfactura(), "a@b.com"))
+				.isInstanceOf(BusinessException.class).hasMessageContaining("MAIL_HOST");
+		assertThat(correo.enviados).isEmpty();
 	}
 
 	@Test

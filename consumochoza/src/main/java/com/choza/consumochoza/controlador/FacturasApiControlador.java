@@ -35,6 +35,9 @@ public class FacturasApiControlador {
             resp.put("total", f.getTotal());
             resp.put("mensajes", f.getMensajes());
             resp.put("ambiente", f.getAmbiente());
+            resp.put("correoEnviado", f.getCorreoEnviado() != null);
+            resp.put("correoError", f.getCorreoError());
+            resp.put("email", f.getEmail());
             return ResponseEntity.ok(resp);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error",

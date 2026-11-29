@@ -20,6 +20,7 @@ import com.lachozag4.pisip.aplicacion.casosuso.entradas.IFacturaUseCase;
 import com.lachozag4.pisip.aplicacion.casosuso.entradas.IFacturaUseCase.DatosComprador;
 import com.lachozag4.pisip.dominio.entidades.Factura;
 import com.lachozag4.pisip.infraestructura.seguridad.Roles;
+import com.lachozag4.pisip.presentacion.dto.request.CorreoRequestDTO;
 import com.lachozag4.pisip.presentacion.dto.request.FacturaRequestDTO;
 import com.lachozag4.pisip.presentacion.dto.response.FacturaResponseDTO;
 
@@ -73,6 +74,24 @@ public class FacturaControlador {
 		return ResponseEntity.ok(aDto(facturaUseCase.reintentar(id)));
 	}
 
+	/** Envia la factura autorizada por correo al cliente (PDF + XML autorizado). */
+	@PostMapping("/api/facturas/{id:\\d+}/enviar-correo")
+	@PreAuthorize(Roles.ADMIN_CAJERO)
+	public ResponseEntity<FacturaResponseDTO> enviarCorreo(@PathVariable("id") int id,
+			@Valid @RequestBody(required = false) CorreoRequestDTO r) {
+		return ResponseEntity.ok(aDto(facturaUseCase.enviarPorCorreo(id, r == null ? null : r.getCorreo())));
+	}
+
+	/** Factura imprimible (RIDE) en PDF. */
+	@GetMapping(value = "/api/facturas/{id:\\d+}/ride.pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+	@PreAuthorize(Roles.ADMIN_CAJERO)
+	public ResponseEntity<byte[]> ridePdf(@PathVariable("id") int id) {
+		Factura f = facturaUseCase.obtener(id);
+		return ResponseEntity.ok()
+				.header("Content-Disposition", "inline; filename=\"factura-" + f.numero() + ".pdf\"")
+				.body(facturaUseCase.generarRide(id));
+	}
+
 	/** XML firmado de la factura. */
 	@GetMapping(value = "/api/facturas/{id:\\d+}/xml", produces = MediaType.APPLICATION_XML_VALUE)
 	@PreAuthorize(Roles.ADMIN_CAJERO)
@@ -99,6 +118,8 @@ public class FacturaControlador {
 		d.setFechaAutorizacion(f.fechaAutorizacion());
 		d.setMensajes(f.mensajes());
 		d.setUsuario(f.usuario());
+		d.setCorreoEnviado(f.correoEnviado());
+		d.setCorreoError(f.correoError());
 		return d;
 	}
 }

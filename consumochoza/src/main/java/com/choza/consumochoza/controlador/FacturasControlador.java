@@ -62,6 +62,37 @@ public class FacturasControlador {
         }
     }
 
+    /** PDF de la factura (representacion impresa) para guardar o enviar. */
+    @GetMapping(value = "/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> pdf(@PathVariable int id) {
+        FacturaDTO f = facturaService.obtener(id);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"factura-" + f.getNumero() + ".pdf\"")
+                .body(facturaService.pdf(id));
+    }
+
+    /** Envia la factura autorizada al correo del cliente. */
+    @PostMapping("/{id}/correo")
+    public String enviarCorreo(@PathVariable int id, @RequestParam(value = "correo", required = false) String correo,
+                               RedirectAttributes redirect) {
+        LocalDate dia = LocalDate.now();
+        try {
+            FacturaDTO f = facturaService.enviarCorreo(id, correo);
+            if (f.getFechaEmision() != null) dia = f.getFechaEmision().toLocalDate();
+            redirect.addFlashAttribute("mensajeOk", "Factura " + f.getNumero() + " enviada a " + f.getEmail() + ".");
+        } catch (Exception e) {
+            redirect.addFlashAttribute("mensajeError", e.getMessage());
+            try {
+                FacturaDTO f = facturaService.obtener(id);
+                if (f.getFechaEmision() != null) dia = f.getFechaEmision().toLocalDate();
+            } catch (Exception ignorada) {
+                // si no se puede consultar se vuelve a la fecha de hoy
+            }
+        }
+        redirect.addAttribute("fecha", dia.toString());
+        return "redirect:/facturas";
+    }
+
     @GetMapping(value = "/{id}/xml", produces = MediaType.APPLICATION_XML_VALUE)
     public ResponseEntity<String> xml(@PathVariable int id) {
         FacturaDTO f = facturaService.obtener(id);

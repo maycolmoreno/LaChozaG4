@@ -28,6 +28,10 @@ import com.lachozag4.pisip.dominio.servicios.IServicioSri;
 import com.lachozag4.pisip.infraestructura.persistencia.adaptadores.FacturaRepositorioImpl;
 import com.lachozag4.pisip.infraestructura.repositorios.IFacturaJpaRepositorio;
 import com.lachozag4.pisip.infraestructura.sri.ServicioSriImpl;
+import com.lachozag4.pisip.infraestructura.sri.RidePdfGenerador;
+import com.lachozag4.pisip.infraestructura.correo.CorreoSmtp;
+import com.lachozag4.pisip.dominio.servicios.IEnviadorCorreo;
+import com.lachozag4.pisip.dominio.servicios.IGeneradorRide;
 import com.lachozag4.pisip.aplicacion.casosuso.impl.DesgloseIvaUseCaseImpl;
 import com.lachozag4.pisip.aplicacion.casosuso.entradas.IDesgloseIvaUseCase;
 import com.lachozag4.pisip.aplicacion.casosuso.impl.NegocioUseCaseImpl;
@@ -178,9 +182,23 @@ return new ServicioSriImpl(ruta, clave, java.time.Duration.ofSeconds(segundos));
 @Bean
 IFacturaUseCase facturaUseCase(ICuentaRepositorio cuentaRepositorio, IPedidoRepositorio pedidoRepositorio,
 IPagoRepositorio pagoRepositorio, INegocioRepositorio negocioRepositorio, IFacturaRepositorio facturaRepositorio,
-IServicioSri servicioSri) {
+IServicioSri servicioSri, IEnviadorCorreo enviadorCorreo, IGeneradorRide generadorRide) {
 return new FacturaUseCaseImpl(cuentaRepositorio, pedidoRepositorio, pagoRepositorio, negocioRepositorio,
-facturaRepositorio, servicioSri, java.time.Duration.ofSeconds(2));
+facturaRepositorio, servicioSri, enviadorCorreo, generadorRide, java.time.Duration.ofSeconds(2));
+}
+
+@Bean
+IGeneradorRide generadorRide() {
+return new RidePdfGenerador();
+}
+
+@Bean
+IEnviadorCorreo enviadorCorreo(@org.springframework.beans.factory.annotation.Value("${correo.host:}") String host,
+@org.springframework.beans.factory.annotation.Value("${correo.puerto:587}") int puerto,
+@org.springframework.beans.factory.annotation.Value("${correo.usuario:}") String usuario,
+@org.springframework.beans.factory.annotation.Value("${correo.clave:}") String clave,
+@org.springframework.beans.factory.annotation.Value("${correo.remitente:}") String remitente) {
+return CorreoSmtp.desde(host, puerto, usuario, clave, remitente);
 }
 
 @Bean

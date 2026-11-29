@@ -17,6 +17,12 @@ public interface IFacturaService {
 
     FacturaDTO reintentar(int idFactura);
 
+    /** Envia la factura autorizada por correo (PDF y XML autorizado). Sin correo usa el de la factura. */
+    FacturaDTO enviarCorreo(int idFactura, String correo);
+
+    /** Factura imprimible en PDF. */
+    byte[] pdf(int idFactura);
+
     /** XML firmado de la factura. */
     String xml(int idFactura);
 }

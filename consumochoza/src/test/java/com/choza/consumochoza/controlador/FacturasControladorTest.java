@@ -95,6 +95,69 @@ class FacturasControladorTest {
     }
 
     @Test
+    void elListadoMuestraSiLaFacturaSeEnvioPorCorreoOSiFallo() throws Exception {
+        FacturaDTO enviada = factura(1, "AUTORIZADA", "2110201101179214673900110020010000000011234567813");
+        enviada.setEmail("juan@correo.com");
+        enviada.setCorreoEnviado(LocalDateTime.of(2026, 11, 29, 15, 40));
+        FacturaDTO fallida = factura(3, "AUTORIZADA", "2110201101179214673900110020010000000011234567813");
+        fallida.setEmail("ana@correo.com");
+        fallida.setCorreoError("550 buzón no existe");
+        when(facturaService.listar(org.mockito.ArgumentMatchers.any())).thenReturn(List.of(enviada, fallida));
+
+        mvc.perform(get("/facturas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Enviada a juan@correo.com")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("550 buzón no existe")))
+                // PDF y correo solo en facturas autorizadas
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/facturas/1/pdf")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("abrirCorreo(")));
+    }
+
+    @Test
+    void unaFacturaSinAutorizarNoOfreceEnviarPorCorreo() throws Exception {
+        when(facturaService.listar(org.mockito.ArgumentMatchers.any())).thenReturn(List.of(factura(2, "ERROR", null)));
+        mvc.perform(get("/facturas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("/facturas/2/pdf"))));
+    }
+
+    @Test
+    void enviarPorCorreoVuelveAlListadoYAvisa() throws Exception {
+        FacturaDTO f = factura(1, "AUTORIZADA", "x");
+        f.setEmail("juan@correo.com");
+        when(facturaService.enviarCorreo(1, "juan@correo.com")).thenReturn(f);
+        mvc.perform(post("/facturas/1/correo").param("correo", "juan@correo.com").with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/facturas?fecha=2026-11-29"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .flash().attribute("mensajeOk", "Factura 001-001-000000001 enviada a juan@correo.com."));
+    }
+
+    @Test
+    void siElCorreoFallaSeMuestraElMotivo() throws Exception {
+        when(facturaService.enviarCorreo(anyInt(), org.mockito.ArgumentMatchers.any()))
+                .thenThrow(new com.choza.consumochoza.service.ApiClientException("Falta configurar el correo en el servidor"));
+        when(facturaService.obtener(1)).thenReturn(factura(1, "AUTORIZADA", "x"));
+        mvc.perform(post("/facturas/1/correo").param("correo", "a@b.com").with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .flash().attribute("mensajeError", "Falta configurar el correo en el servidor"));
+    }
+
+    @Test
+    void elPdfSeEntregaComoPdf() throws Exception {
+        when(facturaService.obtener(1)).thenReturn(factura(1, "AUTORIZADA", "x"));
+        when(facturaService.pdf(1)).thenReturn("%PDF-prueba".getBytes());
+        mvc.perform(get("/facturas/1/pdf"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", org.hamcrest.Matchers.containsString("application/pdf")))
+                .andExpect(header().string("Content-Disposition",
+                        org.hamcrest.Matchers.containsString("factura-001-001-000000001.pdf")))
+                .andExpect(content().bytes("%PDF-prueba".getBytes()));
+    }
+
+    @Test
     void elListadoVacioExplicaQueNoHayFacturas() throws Exception {
         when(facturaService.listar(org.mockito.ArgumentMatchers.any())).thenReturn(List.of());
         mvc.perform(get("/facturas"))

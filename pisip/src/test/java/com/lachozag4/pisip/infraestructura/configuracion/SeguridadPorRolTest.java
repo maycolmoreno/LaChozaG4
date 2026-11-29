@@ -84,6 +84,8 @@ class SeguridadPorRolTest {
                 ruta(GET, "/api/facturas/por-cuenta/1", "ADMIN", "CAJERO"),
                 ruta(POST, "/api/facturas/1/reintentar", "ADMIN", "CAJERO"),
                 ruta(GET, "/api/facturas/1/xml", "ADMIN", "CAJERO"),
+                ruta(POST, "/api/facturas/1/enviar-correo", "ADMIN", "CAJERO"),
+                ruta(GET, "/api/facturas/1/ride.pdf", "ADMIN", "CAJERO"),
 
                 // ── Ajustes del negocio: los lee cualquiera, los edita solo el admin ──
                 ruta(GET, "/api/negocio", TODOS),

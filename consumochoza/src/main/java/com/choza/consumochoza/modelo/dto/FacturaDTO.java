@@ -28,6 +28,15 @@ public class FacturaDTO {
     private LocalDateTime fechaAutorizacion;
     private String mensajes;
     private String usuario;
+    /** Cuando se envio la factura por correo al cliente (null si no). */
+    private LocalDateTime correoEnviado;
+    /** Motivo del ultimo envio fallido. */
+    private String correoError;
+
+    /** Esta autorizada y se puede enviar (o reenviar) al cliente por correo. */
+    public boolean isEnviable() {
+        return "AUTORIZADA".equals(estado);
+    }
 
     /** Se puede volver a intentar (no llego al SRI o falta su autorizacion). */
     public boolean isReintentable() {

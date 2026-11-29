@@ -19,6 +19,15 @@ public interface IFacturaUseCase {
 
 	Factura obtener(int idfactura);
 
+	/**
+	 * Envia por correo la factura autorizada (PDF y XML autorizado). Sin correo de destino usa el de la factura.
+	 * Un fallo se guarda en la factura y se informa.
+	 */
+	Factura enviarPorCorreo(int idfactura, String correoDestino);
+
+	/** PDF de la factura imprimible (RIDE). */
+	byte[] generarRide(int idfactura);
+
 	/** Factura mas reciente de la cuenta (null si no tiene). */
 	Factura obtenerDeCuenta(int idcuenta);
 

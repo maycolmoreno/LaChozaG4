@@ -85,15 +85,32 @@
                     <td style="max-width:320px">
                         <small class="text-muted d-block text-truncate" th:if="${f.mensajes != null}"
                                th:text="${f.mensajes}" th:title="${f.mensajes}"></small>
-                        <small class="text-muted" th:if="${f.mensajes == null and f.numeroAutorizacion != null}"
+                        <small class="text-muted d-block" th:if="${f.mensajes == null and f.numeroAutorizacion != null}"
                                th:text="'Autorización ' + ${#strings.substring(f.numeroAutorizacion, 0, 10)} + '…'"></small>
+                        <small class="text-success d-block" th:if="${f.correoEnviado != null}">
+                            <i class="bi bi-envelope-check"></i>
+                            <span th:text="'Enviada a ' + ${f.email} + ' el ' + ${#temporals.format(f.correoEnviado, 'dd/MM HH:mm')}"></span>
+                        </small>
+                        <small class="text-danger d-block text-truncate" th:if="${f.correoError != null and f.correoEnviado == null}"
+                               th:title="${f.correoError}">
+                            <i class="bi bi-envelope-exclamation"></i> <span th:text="${f.correoError}"></span>
+                        </small>
                     </td>
                     <td class="text-end pe-3">
                         <div class="d-flex gap-1 justify-content-end">
                             <a th:href="@{'/facturas/' + ${f.idfactura} + '/ride'}" target="_blank"
                                class="btn btn-sm btn-outline-primary" title="Ver e imprimir"><i class="bi bi-printer"></i></a>
+                            <a th:if="${f.enviable}" th:href="@{'/facturas/' + ${f.idfactura} + '/pdf'}" target="_blank"
+                               class="btn btn-sm btn-outline-danger" title="PDF"><i class="bi bi-filetype-pdf"></i></a>
                             <a th:href="@{'/facturas/' + ${f.idfactura} + '/xml'}"
                                class="btn btn-sm btn-outline-secondary" title="Descargar XML"><i class="bi bi-filetype-xml"></i></a>
+                            <button type="button" th:if="${f.enviable}"
+                                    th:attr="data-id=${f.idfactura},data-numero=${f.numero},data-correo=${f.email}"
+                                    onclick="abrirCorreo(this.dataset.id, this.dataset.numero, this.dataset.correo)"
+                                    class="btn btn-sm btn-outline-success"
+                                    th:title="${f.correoEnviado != null} ? 'Reenviar por correo' : 'Enviar por correo'">
+                                <i class="bi bi-envelope"></i>
+                            </button>
                             <form th:if="${f.reintentable}" th:action="@{'/facturas/' + ${f.idfactura} + '/reintentar'}" method="post"
                                   style="display:inline" onsubmit="this.querySelector('button').disabled = true;">
                                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
@@ -114,6 +131,37 @@
             </table>
         </div>
     </div>
+
+    <!-- Enviar la factura por correo -->
+    <div class="modal fade" id="correoModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form id="correoForm" method="post" class="modal-content" onsubmit="this.querySelector('button[type=submit]').disabled = true;">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-envelope me-2"></i>Enviar factura <span id="correoNumero"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label" for="correoDestino">Correo del cliente</label>
+                    <input type="email" id="correoDestino" name="correo" class="form-control" maxlength="150" required />
+                    <small class="text-muted">Se envía el PDF y el XML autorizado por el SRI.</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success"><i class="bi bi-send"></i> Enviar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        function abrirCorreo(id, numero, correo) {
+            document.getElementById('correoForm').setAttribute('action', '/facturas/' + id + '/correo');
+            document.getElementById('correoNumero').textContent = numero;
+            document.getElementById('correoDestino').value = correo || '';
+            var el = document.getElementById('correoModal');
+            (bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el)).show();
+        }
+    </script>
 </div>
 </body>
 </html>

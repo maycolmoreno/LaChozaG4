@@ -27,7 +27,11 @@ import com.lachozag4.pisip.dominio.repositorios.IPedidoRepositorio;
 import com.lachozag4.pisip.dominio.servicios.ClaveAcceso;
 import com.lachozag4.pisip.dominio.servicios.FacturaCalculo;
 import com.lachozag4.pisip.dominio.servicios.FacturaCalculo.LineaVenta;
+import com.lachozag4.pisip.dominio.servicios.IEnviadorCorreo;
+import com.lachozag4.pisip.dominio.servicios.IGeneradorRide;
 import com.lachozag4.pisip.dominio.servicios.IServicioSri;
+import com.lachozag4.pisip.dominio.servicios.XmlAutorizado;
+import com.lachozag4.pisip.aplicacion.excepciones.CorreoException;
 import com.lachozag4.pisip.dominio.servicios.IServicioSri.MensajeSri;
 import com.lachozag4.pisip.dominio.servicios.IdentificacionEcuador;
 import com.lachozag4.pisip.infraestructura.sri.FacturaXmlBuilder;
@@ -47,17 +51,22 @@ public class FacturaUseCaseImpl implements IFacturaUseCase {
 	private final INegocioRepositorio negocioRepositorio;
 	private final IFacturaRepositorio facturaRepositorio;
 	private final IServicioSri sri;
+	private final IEnviadorCorreo correo;
+	private final IGeneradorRide ride;
 	private final Duration pausaEntreConsultas;
 
 	public FacturaUseCaseImpl(ICuentaRepositorio cuentaRepositorio, IPedidoRepositorio pedidoRepositorio,
 			IPagoRepositorio pagoRepositorio, INegocioRepositorio negocioRepositorio,
-			IFacturaRepositorio facturaRepositorio, IServicioSri sri, Duration pausaEntreConsultas) {
+			IFacturaRepositorio facturaRepositorio, IServicioSri sri, IEnviadorCorreo correo, IGeneradorRide ride,
+			Duration pausaEntreConsultas) {
 		this.cuentaRepositorio = cuentaRepositorio;
 		this.pedidoRepositorio = pedidoRepositorio;
 		this.pagoRepositorio = pagoRepositorio;
 		this.negocioRepositorio = negocioRepositorio;
 		this.facturaRepositorio = facturaRepositorio;
 		this.sri = sri;
+		this.correo = correo;
+		this.ride = ride;
 		this.pausaEntreConsultas = pausaEntreConsultas;
 	}
 
@@ -116,7 +125,7 @@ public class FacturaUseCaseImpl implements IFacturaUseCase {
 				negocio.getPuntoEmision(), secuencial, clave, ambiente, Factura.PENDIENTE, LocalDateTime.now(),
 				comprador.tipoIdentificacion(), comprador.identificacion(), comprador.razonSocial(), comprador.email(),
 				comprador.direccion(), calculo.totalSinImpuestos(), calculo.totalIva(), calculo.importeTotal(), firmado,
-				null, null, null, usuario));
+				null, null, null, usuario, null, null));
 		return procesar(factura);
 	}
 
@@ -140,6 +149,58 @@ public class FacturaUseCaseImpl implements IFacturaUseCase {
 	public Factura obtener(int idfactura) {
 		return facturaRepositorio.buscarPorId(idfactura)
 				.orElseThrow(() -> new NotFoundException("Factura no encontrada con ID: " + idfactura));
+	}
+
+	@Override
+	public byte[] generarRide(int idfactura) {
+		return ride.generarPdf(obtener(idfactura));
+	}
+
+	@Override
+	public Factura enviarPorCorreo(int idfactura, String correoDestino) {
+		Factura f = obtener(idfactura);
+		if (!Factura.AUTORIZADA.equals(f.estado()))
+			throw new BusinessException("Solo se envía por correo una factura autorizada por el SRI");
+
+		String destino = correoDestino != null && !correoDestino.isBlank() ? correoDestino.trim()
+				: (f.email() == null ? "" : f.email().trim());
+		if (destino.isEmpty())
+			throw new BusinessException("Escribe el correo del cliente para enviarle la factura");
+		if (!destino.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"))
+			throw new BusinessException("El correo del cliente no es válido");
+		if (!correo.configurado())
+			throw new BusinessException("Falta configurar el correo en el servidor "
+					+ "(variables MAIL_HOST, MAIL_USER, MAIL_PASSWORD)");
+
+		Negocio negocio = negocioRepositorio.obtener();
+		try {
+			byte[] pdf = ride.generarPdf(f);
+			String base = "factura-" + f.numero();
+			correo.enviar(negocio.getNombre(), destino,
+					"Factura electrónica " + f.numero() + " - " + negocio.getNombre(),
+					"Estimado/a " + f.razonSocial() + ",\n\n"
+							+ "Adjuntamos su factura electrónica No. " + f.numero() + " emitida por " + negocio.getNombre()
+							+ " por un total de $" + String.format(java.util.Locale.ROOT, "%.2f", f.total()) + ".\n"
+							+ "Encontrará el PDF (representación impresa) y el archivo XML autorizado por el SRI.\n\n"
+							+ "Gracias por su preferencia.\n" + negocio.getNombre() + "\n",
+					List.of(new IEnviadorCorreo.Adjunto(base + ".pdf", "application/pdf", pdf),
+							new IEnviadorCorreo.Adjunto(base + ".xml", "application/xml",
+									XmlAutorizado.armar(f).getBytes(java.nio.charset.StandardCharsets.UTF_8))));
+		} catch (CorreoException | IllegalStateException e) {
+			facturaRepositorio.guardar(f.conEmail(destino).conCorreo(null, e.getMessage()));
+			throw new BusinessException(e.getMessage());
+		}
+		return facturaRepositorio.guardar(f.conEmail(destino).conCorreo(LocalDateTime.now(), null));
+	}
+
+	/** Al autorizarse, si hay correo del cliente y el servidor lo permite, se envia solo; un fallo no afecta la factura. */
+	private Factura enviarAutomatico(Factura f) {
+		if (f.email() == null || f.email().isBlank() || !correo.configurado()) return f;
+		try {
+			return enviarPorCorreo(f.idfactura(), null);
+		} catch (RuntimeException e) {
+			return facturaRepositorio.buscarPorId(f.idfactura()).orElse(f);
+		}
 	}
 
 	@Override
@@ -175,8 +236,8 @@ public class FacturaUseCaseImpl implements IFacturaUseCase {
 			for (int intento = 1; intento <= INTENTOS_AUTORIZACION; intento++) {
 				var aut = sri.consultarAutorizacion(f.claveAcceso(), f.ambiente());
 				if (aut.autorizado())
-					return facturaRepositorio.guardar(f.conResultado(Factura.AUTORIZADA, aut.numeroAutorizacion(),
-							aut.fechaAutorizacion(), null));
+					return enviarAutomatico(facturaRepositorio.guardar(f.conResultado(Factura.AUTORIZADA,
+							aut.numeroAutorizacion(), aut.fechaAutorizacion(), null)));
 				if (aut.estado() != null && aut.estado().toUpperCase().contains("NO AUTORIZADO"))
 					return facturaRepositorio.guardar(f.conResultado(Factura.RECHAZADA, null, null,
 							textoMensajes(aut.mensajes(), "El SRI no autorizó la factura")));

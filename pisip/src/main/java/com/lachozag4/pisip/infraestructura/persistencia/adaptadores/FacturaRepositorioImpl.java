@@ -41,6 +41,8 @@ public class FacturaRepositorioImpl implements IFacturaRepositorio {
 		e.setFechaAutorizacion(f.fechaAutorizacion());
 		e.setMensajes(f.mensajes());
 		e.setUsuario(f.usuario());
+		e.setCorreoEnviado(f.correoEnviado());
+		e.setCorreoError(f.correoError());
 		return aDominio(jpa.save(e));
 	}
 
@@ -70,6 +72,6 @@ public class FacturaRepositorioImpl implements IFacturaRepositorio {
 				e.getSecuencial(), e.getClaveAcceso(), e.getAmbiente(), e.getEstado(), e.getFechaEmision(),
 				e.getTipoIdentificacion(), e.getIdentificacion(), e.getRazonSocial(), e.getEmail(), e.getDireccion(),
 				e.getSubtotal(), e.getIva(), e.getTotal(), e.getXml(), e.getNumeroAutorizacion(),
-				e.getFechaAutorizacion(), e.getMensajes(), e.getUsuario());
+				e.getFechaAutorizacion(), e.getMensajes(), e.getUsuario(), e.getCorreoEnviado(), e.getCorreoError());
 	}
 }

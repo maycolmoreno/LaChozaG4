@@ -85,4 +85,10 @@ public class FacturaJpa {
 
 	@Column(length = 100)
 	private String usuario;
+
+	@Column(name = "correo_enviado")
+	private LocalDateTime correoEnviado;
+
+	@Column(name = "correo_error", columnDefinition = "TEXT")
+	private String correoError;
 }

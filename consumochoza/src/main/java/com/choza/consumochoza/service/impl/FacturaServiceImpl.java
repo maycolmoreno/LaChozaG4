@@ -74,6 +74,30 @@ public class FacturaServiceImpl implements IFacturaService {
     }
 
     @Override
+    public FacturaDTO enviarCorreo(int idFactura, String correo) {
+        try {
+            return webClient.post().uri("/facturas/{id}/enviar-correo", idFactura)
+                    .httpRequest(r -> ((HttpClientRequest) r.getNativeRequest()).responseTimeout(Duration.ofSeconds(40)))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .bodyValue(Map.of("correo", correo == null ? "" : correo.trim()))
+                    .retrieve().bodyToMono(FacturaDTO.class).block(Duration.ofSeconds(45));
+        } catch (Exception e) {
+            log.warn("No se pudo enviar la factura {} por correo: {}", idFactura, e.getMessage());
+            throw ApiErrorUtil.toApiException("No se pudo enviar la factura por correo.", e);
+        }
+    }
+
+    @Override
+    public byte[] pdf(int idFactura) {
+        try {
+            return webClient.get().uri("/facturas/{id}/ride.pdf", idFactura).accept(MediaType.APPLICATION_PDF)
+                    .retrieve().bodyToMono(byte[].class).block(CORTO);
+        } catch (Exception e) {
+            throw ApiErrorUtil.toApiException("No se pudo generar el PDF de la factura.", e);
+        }
+    }
+
+    @Override
     public String xml(int idFactura) {
         try {
             return webClient.get().uri("/facturas/{id}/xml", idFactura).accept(MediaType.APPLICATION_XML)
