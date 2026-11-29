@@ -6,6 +6,13 @@ pantalla de inicio y un menú distinto; si algo de esta lista falla, es un error
 Las reglas de acceso se verifican automáticamente (`SeguridadPorRolTest` en la API y en la web); esta guía
 cubre lo que solo se ve en pantalla.
 
+## La diferencia entre camarero y cajero
+
+Los dos **toman pedidos** (crear, enviar a cocina y barra, entregar). La diferencia es el dinero:
+
+- **Camarero:** crea pedidos y los entrega, pero **no cobra**. No ve *Cuentas* ni *Caja* ni el botón de cobro.
+- **Cajero:** crea pedidos **y cobra**; además maneja la caja.
+
 ## Antes de empezar
 
 - La API (puerto 8081) y la web (puerto 8085) están arriba.
@@ -32,6 +39,7 @@ cubre lo que solo se ve en pantalla.
 | Comprueba | Resultado esperado |
 |---|---|
 | Menú lateral | *Mesas y cobro*, *Pedidos*, *Cuentas*, *Caja*. |
+| Crear pedidos | Igual que el camarero (necesita la caja abierta). |
 | Caja | Puede abrirla y cerrarla; el cierre espera pagos **más propinas**. |
 | Cuentas | Abre en **Cuentas por cobrar** con un botón *Cobrar* por fila. |
 | Cobro | Por monto, en partes iguales (2 a 5) o por productos; con propina opcional. |
