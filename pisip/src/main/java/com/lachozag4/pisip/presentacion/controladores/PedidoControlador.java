@@ -187,7 +187,7 @@ public class PedidoControlador {
         validarCajaAbiertaSiCajeroSiEnviaACocina(request.getEstado(), authentication);
         var solicitado = request.getEstado() == null ? "" : request.getEstado().trim().toUpperCase();
         if ("LISTO".equals(solicitado) || Pedido.ESTADO_LISTO_PARA_ENTREGA.equals(solicitado)) {
-            return listo(idpedido, authentication);
+            return listo(idpedido, null, authentication);
         }
         var actualizado = pedidoUseCase.cambiarEstado(idpedido, request.getEstado());
         return ResponseEntity.ok(responseMapper.toResponseDTO(actualizado));
@@ -229,10 +229,11 @@ public class PedidoControlador {
     @PatchMapping("/{id:\\d+}/listo")
     @PreAuthorize(Roles.ADMIN_COCINA_BAR)
     public ResponseEntity<PedidoResponseDTO> listo(@PathVariable("id") int idpedido,
+                                                   @RequestParam(name = "destino", required = false) String destino,
                                                    Authentication authentication) {
         // COCINA termina la parte de cocina, BAR la de la barra; ADMIN termina todo lo pendiente.
         // El pedido pasa a LISTO_PARA_ENTREGA cuando todas sus partes estan listas.
-        var actualizado = pedidoUseCase.marcarListo(idpedido, destinoDelRol(authentication));
+        var actualizado = pedidoUseCase.marcarListo(idpedido, destinoDelRol(authentication, destino));
         if (actualizado.esListoParaEntrega()) {
             notificaciones.notificarCamareroListo(idpedido, actualizado.getEstado(),
                     obtenerRolOperativo(authentication));
@@ -383,6 +384,20 @@ public class PedidoControlador {
     }
 
     /** Destino que termina cada rol: BAR -> barra, ADMIN -> todo lo pendiente (null), resto -> cocina. */
+    /**
+     * COCINA y BAR terminan siempre su propia parte. El ADMIN puede indicar cual (COCINA o BAR); sin indicarlo
+     * termina todo lo pendiente.
+     */
+    private String destinoDelRol(Authentication authentication, String destinoSolicitado) {
+        if (tieneRol(authentication, Roles.ADMIN) && destinoSolicitado != null && !destinoSolicitado.isBlank()) {
+            String d = destinoSolicitado.trim().toUpperCase();
+            if (Pedido.DESTINO_COCINA.equals(d) || Pedido.DESTINO_BAR.equals(d)) {
+                return d;
+            }
+        }
+        return destinoDelRol(authentication);
+    }
+
     private String destinoDelRol(Authentication authentication) {
         if (tieneRol(authentication, Roles.ADMIN)) {
             return null;
