@@ -197,6 +197,12 @@ return new PagoRepositorioImpl(jpaRepositorio);
 }
 
 @Bean
+com.lachozag4.pisip.dominio.repositorios.IPagoItemRepositorio pagoItemRepositorio(
+com.lachozag4.pisip.infraestructura.repositorios.IPagoItemJpaRepositorio jpaRepositorio) {
+return new com.lachozag4.pisip.infraestructura.persistencia.adaptadores.PagoItemRepositorioImpl(jpaRepositorio);
+}
+
+@Bean
 ICajaUseCase cajaUseCase(ICajaTurnoRepositorio cajaRepositorio, IPagoRepositorio pagoRepositorio) {
 return new CajaUseCaseImpl(cajaRepositorio, pagoRepositorio);
 }
@@ -214,9 +220,10 @@ IPagoUseCase pagoUseCase(IPagoRepositorio pagoRepositorio, ICuentaRepositorio cu
 ICajaTurnoRepositorio cajaRepositorio, IMesaRepositorio mesaRepositorio,
 com.lachozag4.pisip.aplicacion.servicios.ComprobanteService comprobanteService,
 IPedidoRepositorio pedidoRepositorio,
-PedidoHistorialService historialService) {
+PedidoHistorialService historialService,
+com.lachozag4.pisip.dominio.repositorios.IPagoItemRepositorio pagoItemRepositorio) {
 return new PagoUseCaseImpl(pagoRepositorio, cuentaRepositorio, cajaRepositorio, mesaRepositorio, comprobanteService,
-pedidoRepositorio, historialService);
+pedidoRepositorio, historialService, pagoItemRepositorio);
 }
 
 @Bean

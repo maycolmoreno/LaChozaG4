@@ -38,6 +38,7 @@ public class PagoUseCaseImpl implements IPagoUseCase {
 	private final ComprobanteService comprobanteService;
 	private final IPedidoRepositorio pedidoRepositorio;
 	private final PedidoHistorialService historialService;
+	private final com.lachozag4.pisip.dominio.repositorios.IPagoItemRepositorio pagoItemRepositorio;
 
 	@Override
 	@Transactional
@@ -123,6 +124,83 @@ public class PagoUseCaseImpl implements IPagoUseCase {
 		}
 
 		return guardado;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public java.util.List<com.lachozag4.pisip.aplicacion.casosuso.resultado.ItemPendienteResultado> listarItemsPendientes(
+			int idcuenta) {
+		cuentaRepositorio.buscarPorId(idcuenta)
+				.orElseThrow(() -> new NotFoundException("Cuenta no encontrada con ID: " + idcuenta));
+		java.util.List<com.lachozag4.pisip.aplicacion.casosuso.resultado.ItemPendienteResultado> lista = new java.util.ArrayList<>();
+		for (com.lachozag4.pisip.dominio.entidades.Pedido pedido : pedidoRepositorio.listarPorCuenta(idcuenta)) {
+			if (com.lachozag4.pisip.dominio.entidades.Pedido.ESTADO_CANCELADO.equals(pedido.getEstado())
+					|| pedido.getDetalles() == null) {
+				continue; // un pedido cancelado no se cobra
+			}
+			for (com.lachozag4.pisip.dominio.entidades.PedidoDetalle d : pedido.getDetalles()) {
+				int pagado = pagoItemRepositorio.cantidadPagadaDetalle(d.getIdpedidodetalle());
+				int pendiente = Math.max(0, d.getCantidad() - pagado);
+				String nombre = d.getProducto() != null ? d.getProducto().getNombre() : "Producto";
+				lista.add(new com.lachozag4.pisip.aplicacion.casosuso.resultado.ItemPendienteResultado(
+						d.getIdpedidodetalle(), pedido.getIdpedido(), nombre, d.getCantidad(), pagado, pendiente,
+						d.getPrecioUnitario()));
+			}
+		}
+		return lista;
+	}
+
+	@Override
+	@Transactional
+	public Pago registrarPagoPorItems(int idcuenta,
+			java.util.List<com.lachozag4.pisip.aplicacion.casosuso.entradas.ItemPagoSolicitado> items, double propina,
+			String metodo, String referencia, String usuario) {
+		if (items == null || items.isEmpty()) {
+			throw new BusinessException("Elige al menos un producto para cobrar");
+		}
+
+		// Se suman las unidades pedidas de la misma linea y se comprueba contra lo que queda por pagar.
+		java.util.Map<Integer, Integer> pedido = new java.util.LinkedHashMap<>();
+		for (var item : items) {
+			if (item.cantidad() <= 0) {
+				throw new BusinessException("La cantidad de cada producto debe ser mayor a 0");
+			}
+			pedido.merge(item.iddetalle(), item.cantidad(), Integer::sum);
+		}
+
+		java.util.Map<Integer, com.lachozag4.pisip.aplicacion.casosuso.resultado.ItemPendienteResultado> pendientes =
+				new java.util.HashMap<>();
+		listarItemsPendientes(idcuenta).forEach(i -> pendientes.put(i.iddetalle(), i));
+
+		java.util.List<com.lachozag4.pisip.dominio.entidades.PagoItem> aPagar = new java.util.ArrayList<>();
+		double monto = 0.0;
+		for (var entrada : pedido.entrySet()) {
+			var linea = pendientes.get(entrada.getKey());
+			if (linea == null) {
+				throw new BusinessException("Uno de los productos no pertenece a esta cuenta");
+			}
+			if (entrada.getValue() > linea.pendiente()) {
+				throw new BusinessException("De '" + linea.producto() + "' solo quedan " + linea.pendiente()
+						+ " por pagar (se pidieron " + entrada.getValue() + ")");
+			}
+			aPagar.add(new com.lachozag4.pisip.dominio.entidades.PagoItem(linea.iddetalle(), linea.producto(),
+					entrada.getValue(), linea.precioUnitario()));
+			monto += entrada.getValue() * linea.precioUnitario();
+		}
+		monto = Math.round(monto * 100.0) / 100.0;
+
+		String detalle = referencia;
+		if (detalle == null || detalle.isBlank()) {
+			detalle = "ITEMS: " + aPagar.stream().map(i -> i.getCantidad() + "x " + i.getProducto())
+					.collect(java.util.stream.Collectors.joining(", "));
+			if (detalle.length() > 120) {
+				detalle = detalle.substring(0, 120);
+			}
+		}
+
+		Pago pago = registrarPago(idcuenta, monto, propina, metodo, detalle, usuario);
+		pagoItemRepositorio.guardarTodos(pago.getIdpago(), aPagar);
+		return pago;
 	}
 
 	@Override

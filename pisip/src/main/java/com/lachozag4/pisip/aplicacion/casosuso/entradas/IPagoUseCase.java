@@ -15,6 +15,19 @@ public interface IPagoUseCase {
 	 */
 	Pago registrarPago(int idcuenta, double monto, double propina, String metodo, String referencia, String usuario);
 
+	/**
+	 * Lineas de la cuenta con sus unidades pendientes de pago (division de la cuenta por productos).
+	 */
+	java.util.List<com.lachozag4.pisip.aplicacion.casosuso.resultado.ItemPendienteResultado> listarItemsPendientes(int idcuenta);
+
+	/**
+	 * Registra el pago de unidades concretas de la cuenta (cada comensal paga lo suyo). El monto es la suma de
+	 * cantidad x precio de las unidades elegidas; no se pueden pagar mas unidades de las que quedan.
+	 */
+	Pago registrarPagoPorItems(int idcuenta,
+			java.util.List<com.lachozag4.pisip.aplicacion.casosuso.entradas.ItemPagoSolicitado> items, double propina,
+			String metodo, String referencia, String usuario);
+
 	Pago registrarPagoConComprobante(int idcuenta, double monto, String metodo, String referencia, String usuario,
 			MultipartFile archivo);
 

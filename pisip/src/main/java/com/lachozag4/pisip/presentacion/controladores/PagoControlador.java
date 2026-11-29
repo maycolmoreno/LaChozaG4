@@ -41,11 +41,39 @@ public class PagoControlador {
 	@PreAuthorize(Roles.ADMIN_CAJERO)
 	public ResponseEntity<PagoResponseDTO> registrarPago(@PathVariable("idCuenta") int idcuenta,
 			@Valid @RequestBody PagoRequestDTO request) {
-		var pago = pagoUseCase.registrarPago(idcuenta, request.getMonto(), request.getPropina(), request.getMetodo(),
-				request.getReferencia(), request.getUsuario());
+		var items = request.getItems();
+		var pago = (items != null && !items.isEmpty())
+				? pagoUseCase.registrarPagoPorItems(idcuenta,
+						items.stream().map(i -> new com.lachozag4.pisip.aplicacion.casosuso.entradas.ItemPagoSolicitado(
+								i.getIddetalle(), i.getCantidad())).toList(),
+						request.getPropina(), request.getMetodo(), request.getReferencia(), request.getUsuario())
+				: pagoUseCase.registrarPago(idcuenta, request.getMonto(), request.getPropina(), request.getMetodo(),
+						request.getReferencia(), request.getUsuario());
 		var response = toResponse(pago);
 		return ResponseEntity.created(URI.create("/api/cuentas/" + idcuenta + "/pagos/" + response.getIdpago()))
 				.body(response);
+	}
+
+	/**
+	 * GET /api/cuentas/{idCuenta}/pagos/items-pendientes
+	 * Lineas de la cuenta con las unidades que aun faltan por pagar (para dividir la cuenta por productos).
+	 */
+	@GetMapping("/items-pendientes")
+	@PreAuthorize(Roles.ADMIN_CAJERO)
+	public ResponseEntity<java.util.List<com.lachozag4.pisip.presentacion.dto.response.ItemPendienteResponseDTO>> itemsPendientes(
+			@PathVariable("idCuenta") int idcuenta) {
+		var lista = pagoUseCase.listarItemsPendientes(idcuenta).stream().map(i -> {
+			var dto = new com.lachozag4.pisip.presentacion.dto.response.ItemPendienteResponseDTO();
+			dto.setIddetalle(i.iddetalle());
+			dto.setIdpedido(i.idpedido());
+			dto.setProducto(i.producto());
+			dto.setCantidad(i.cantidad());
+			dto.setPagado(i.pagado());
+			dto.setPendiente(i.pendiente());
+			dto.setPrecioUnitario(i.precioUnitario());
+			return dto;
+		}).toList();
+		return ResponseEntity.ok(lista);
 	}
 
 	@PostMapping(value = "/con-comprobante", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
