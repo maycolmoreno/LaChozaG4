@@ -1,0 +1,210 @@
+<!--
+    Ventana para emitir la nota de crédito de una factura autorizada.
+    Uso: <div th:replace="~{Fragmentos/NotaCreditoModal :: notaCreditoModal}"></div>
+    Funcion global: abrirNotaCredito(idFactura, numeroFactura)
+-->
+<th:block th:fragment="notaCreditoModal">
+    <input type="hidden" id="ncCsrf" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+    <div class="modal fade" id="notaCreditoModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-arrow-return-left me-2"></i>Nota de crédito de la factura <span id="ncNumero"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="ncCargando" class="text-center text-muted py-3">Cargando la factura…</div>
+
+                    <div id="ncFormulario" style="display:none;">
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="ncModo" id="ncModoTodo" value="todo" checked />
+                                <label class="form-check-label" for="ncModoTodo"><strong>Toda la factura</strong> (lo que aún no se haya acreditado)</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="ncModo" id="ncModoAlgunos" value="algunos" />
+                                <label class="form-check-label" for="ncModoAlgunos"><strong>Solo algunos productos</strong></label>
+                            </div>
+                        </div>
+
+                        <div id="ncLineasCaja" style="display:none;" class="mb-3">
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-1">
+                                    <thead><tr><th>Producto</th><th class="text-end">Precio</th><th class="text-center">Facturado</th>
+                                        <th class="text-center">Ya acreditado</th><th class="text-center" style="width:110px;">Acreditar</th></tr></thead>
+                                    <tbody id="ncLineas"></tbody>
+                                </table>
+                            </div>
+                            <div class="text-end fw-semibold">Valor a acreditar: <span id="ncSubtotal">$0.00</span></div>
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label mb-1" for="ncMotivoSel">Motivo</label>
+                            <select id="ncMotivoSel" class="form-select">
+                                <option>Devolución de productos</option>
+                                <option>Anulación de la venta</option>
+                                <option>Error en la factura</option>
+                                <option value="__otro">Otro…</option>
+                            </select>
+                            <input type="text" id="ncMotivoOtro" class="form-control mt-2" maxlength="300"
+                                   placeholder="Escribe el motivo" style="display:none;" />
+                        </div>
+                    </div>
+
+                    <div id="ncEnviando" class="text-center py-4" style="display:none;">
+                        <div class="spinner-border text-success mb-3" role="status"></div>
+                        <div class="fw-semibold">Enviando la nota de crédito al SRI…</div>
+                        <small class="text-muted">Puede tardar unos segundos. No cierres esta ventana.</small>
+                    </div>
+
+                    <div id="ncResultado" style="display:none;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="ncCerrar">Cerrar</button>
+                    <button type="button" class="btn btn-success" id="ncEmitir" style="display:none;"><i class="bi bi-send-check"></i> Emitir nota de crédito</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var facturaActual = null;
+            var lineas = [];
+            function $n(id) { return document.getElementById(id); }
+            function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML; }
+            function dinero(v) { return '$' + (Math.round(v * 100) / 100).toFixed(2); }
+
+            function mostrar(clase, icono, html) {
+                var r = $n('ncResultado');
+                r.className = 'alert alert-' + clase;
+                r.innerHTML = '<i class="bi ' + icono + ' me-2"></i>' + html;
+                r.style.display = 'block';
+            }
+
+            function recalcular() {
+                var total = 0;
+                lineas.forEach(function (l) {
+                    var v = parseInt($n('ncCant' + l.indice).value, 10) || 0;
+                    total += v * l.precioConIva;
+                });
+                $n('ncSubtotal').textContent = dinero(total);
+            }
+
+            window.abrirNotaCredito = function (idFactura, numero) {
+                facturaActual = idFactura;
+                $n('ncNumero').textContent = numero || ('#' + idFactura);
+                $n('ncCargando').style.display = 'block';
+                $n('ncFormulario').style.display = 'none';
+                $n('ncEnviando').style.display = 'none';
+                $n('ncResultado').style.display = 'none';
+                $n('ncEmitir').style.display = 'none';
+                $n('ncEmitir').disabled = false;
+                $n('ncCerrar').textContent = 'Cerrar';
+                $n('ncModoTodo').checked = true;
+                $n('ncLineasCaja').style.display = 'none';
+                $n('ncMotivoSel').selectedIndex = 0;
+                $n('ncMotivoOtro').style.display = 'none';
+                $n('ncMotivoOtro').value = '';
+                var el = $n('notaCreditoModal');
+                (bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el)).show();
+
+                fetch('/api/facturas/' + idFactura + '/lineas-nc')
+                    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, datos: j }; }); })
+                    .then(function (res) {
+                        $n('ncCargando').style.display = 'none';
+                        if (!res.ok) { mostrar('danger', 'bi-x-circle-fill', esc(res.datos.error || 'No se pudo cargar la factura.')); return; }
+                        lineas = res.datos;
+                        var hay = lineas.some(function (l) { return l.disponible > 0; });
+                        if (!hay) { mostrar('info', 'bi-info-circle-fill', 'Esta factura ya fue acreditada por completo.'); return; }
+                        var cuerpo = $n('ncLineas');
+                        cuerpo.innerHTML = '';
+                        lineas.forEach(function (l) {
+                            var fila = document.createElement('tr');
+                            fila.innerHTML = '<td>' + esc(l.descripcion) + '</td><td class="text-end">' + dinero(l.precioConIva) + '</td>' +
+                                '<td class="text-center">' + l.cantidad + '</td><td class="text-center">' + l.acreditado + '</td>' +
+                                '<td class="text-center"><input type="number" class="form-control form-control-sm text-center" id="ncCant' + l.indice + '" ' +
+                                'min="0" max="' + l.disponible + '" value="0"' + (l.disponible === 0 ? ' disabled' : '') + ' /></td>';
+                            cuerpo.appendChild(fila);
+                            var campo = fila.querySelector('input');
+                            campo.addEventListener('input', recalcular);
+                        });
+                        $n('ncFormulario').style.display = 'block';
+                        $n('ncEmitir').style.display = 'inline-block';
+                        recalcular();
+                    })
+                    .catch(function () {
+                        $n('ncCargando').style.display = 'none';
+                        mostrar('danger', 'bi-x-circle-fill', 'No se pudo comunicar con el servidor.');
+                    });
+            };
+
+            document.querySelectorAll('input[name=ncModo]').forEach(function (r) {
+                r.addEventListener('change', function () {
+                    $n('ncLineasCaja').style.display = $n('ncModoAlgunos').checked ? 'block' : 'none';
+                });
+            });
+            $n('ncMotivoSel').addEventListener('change', function () {
+                var otro = this.value === '__otro';
+                $n('ncMotivoOtro').style.display = otro ? 'block' : 'none';
+                if (otro) $n('ncMotivoOtro').focus();
+            });
+
+            $n('ncEmitir').addEventListener('click', function () {
+                var motivo = $n('ncMotivoSel').value === '__otro' ? $n('ncMotivoOtro').value.trim() : $n('ncMotivoSel').value;
+                if (!motivo) { mostrar('danger', 'bi-x-circle-fill', 'Escribe el motivo de la nota de crédito.'); return; }
+
+                var items = [];
+                if ($n('ncModoAlgunos').checked) {
+                    lineas.forEach(function (l) {
+                        var v = parseInt($n('ncCant' + l.indice).value, 10) || 0;
+                        if (v > 0) items.push({ linea: l.indice, cantidad: v });
+                    });
+                    if (!items.length) { mostrar('danger', 'bi-x-circle-fill', 'Elige cuántas unidades acreditar de al menos un producto.'); return; }
+                }
+
+                $n('ncResultado').style.display = 'none';
+                $n('ncFormulario').style.display = 'none';
+                $n('ncEnviando').style.display = 'block';
+                $n('ncEmitir').disabled = true;
+
+                fetch('/api/facturas/' + facturaActual + '/nota-credito', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': $n('ncCsrf').value },
+                    body: JSON.stringify({ motivo: motivo, items: items })
+                }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, datos: j }; }); })
+                  .then(function (res) {
+                    $n('ncEnviando').style.display = 'none';
+                    if (!res.ok || res.datos.error) {
+                        $n('ncFormulario').style.display = 'block';
+                        $n('ncEmitir').disabled = false;
+                        mostrar('danger', 'bi-x-circle-fill', esc(res.datos.error || 'No se pudo emitir la nota de crédito.'));
+                        return;
+                    }
+                    var n = res.datos;
+                    var enlace = ' <a href="/notas-credito" class="alert-link">Ver notas de crédito</a>';
+                    $n('ncEmitir').style.display = 'none';
+                    $n('ncCerrar').textContent = 'Listo';
+                    if (n.estado === 'AUTORIZADA') {
+                        var correoTxt = n.correoEnviado ? '<br><small>Se envió una copia al cliente por correo.</small>'
+                            : (n.correoError ? '<br><small>No se pudo enviar el correo: ' + esc(n.correoError) + '. Reenvíalo desde Notas de crédito.</small>' : '');
+                        mostrar('success', 'bi-check-circle-fill', 'Nota de crédito <strong>' + esc(n.numero) + '</strong> por ' + dinero(n.total) + ' autorizada por el SRI.' + enlace + correoTxt);
+                    } else if (n.estado === 'RECHAZADA') {
+                        mostrar('danger', 'bi-x-circle-fill', 'El SRI rechazó la nota de crédito <strong>' + esc(n.numero) + '</strong>: ' + esc(n.mensajes) +
+                            '<br><small>Corrige el motivo y emite una nueva.</small>');
+                    } else {
+                        mostrar('warning', 'bi-hourglass-split', 'La nota de crédito <strong>' + esc(n.numero) + '</strong> quedó guardada pero el SRI aún no la autoriza. ' +
+                            'Puedes reintentar desde <a href="/notas-credito" class="alert-link">Notas de crédito</a>.');
+                    }
+                  })
+                  .catch(function () {
+                    $n('ncEnviando').style.display = 'none';
+                    $n('ncFormulario').style.display = 'block';
+                    $n('ncEmitir').disabled = false;
+                    mostrar('danger', 'bi-x-circle-fill', 'No se pudo comunicar con el servidor. Revisa la conexión e inténtalo de nuevo.');
+                  });
+            });
+        })();
+    </script>
+</th:block>

@@ -57,6 +57,25 @@ class RidePdfGeneradorTest {
 	}
 
 	@Test
+	void laNotaDeCreditoSeDibujaConLaFacturaQueModificaYElMotivo() throws Exception {
+		String xml = NotaCreditoXmlTest.xmlNota(List.of(new com.lachozag4.pisip.dominio.servicios.NotaCreditoCalculo.Seleccion(1, 2)));
+		var nota = new com.lachozag4.pisip.dominio.entidades.NotaCredito(1, 1, "001-001-000000007", "001", "001", 3,
+				"2911202604110575007700110010010000000031234567812", 1, Factura.AUTORIZADA,
+				LocalDateTime.of(2026, 11, 30, 9, 0), "Devolución de productos", 2.61, 0.39, 3.00, xml,
+				"2911202604110575007700110010010000000031234567812", LocalDateTime.of(2026, 11, 30, 9, 1), null, "cajero",
+				null, null);
+
+		byte[] pdf = new RidePdfGenerador().generarPdf(nota);
+
+		assertThat(new String(pdf, 0, 5, java.nio.charset.StandardCharsets.ISO_8859_1)).isEqualTo("%PDF-");
+		String texto = textoDe(pdf);
+		assertThat(texto).contains("NOTA DE CRÉDITO No. 001-001-000000003").contains("1105750077001")
+				.contains("Comprobante que se modifica: FACTURA 001-001-000000007")
+				.contains("Razón de modificación: Devolución de productos").contains("Cono & helado")
+				.contains("VALOR TOTAL3.00").contains("SUBTOTAL 15%").contains("IVA 15%").contains("PRUEBAS");
+	}
+
+	@Test
 	void unaFacturaSinAutorizarDiceQueEstaPendiente() throws Exception {
 		String texto = textoDe(new RidePdfGenerador().generarPdf(facturaDePrueba(1, false)));
 		assertThat(texto).contains("PENDIENTE DE AUTORIZACIÓN");

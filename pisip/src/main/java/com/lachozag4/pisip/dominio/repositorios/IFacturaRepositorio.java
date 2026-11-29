@@ -16,6 +16,6 @@ public interface IFacturaRepositorio {
 
 	List<Factura> listarPorFecha(LocalDate fecha);
 
-	/** Siguiente numero de factura del punto de emision; se entrega una sola vez (atomico). */
-	int siguienteSecuencial(int ambiente, String establecimiento, String puntoEmision);
+	/** Siguiente numero del punto de emision para ese tipo de comprobante (01 factura, 04 nota de credito); atomico. */
+	int siguienteSecuencial(String tipoComprobante, int ambiente, String establecimiento, String puntoEmision);
 }

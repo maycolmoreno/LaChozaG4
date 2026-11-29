@@ -45,13 +45,17 @@ public final class FacturaCalculo {
 
 		// Agrupa por tarifa conservando el orden de las lineas dentro de cada una
 		Map<Double, List<LineaVenta>> porTarifa = new TreeMap<>();
+		Map<Double, List<Integer>> posiciones = new TreeMap<>();
+		int posicion = 0;
 		for (LineaVenta v : ventas) {
 			if (v.cantidad() <= 0)
 				throw new IllegalArgumentException("La cantidad de '" + v.descripcion() + "' debe ser mayor a 0");
 			porTarifa.computeIfAbsent(v.tarifaIva(), t -> new ArrayList<>()).add(v);
+			posiciones.computeIfAbsent(v.tarifaIva(), t -> new ArrayList<>()).add(posicion++);
 		}
 
-		List<LineaCalculada> lineas = new ArrayList<>();
+		// Las lineas de la factura salen en el mismo orden en que se vendieron
+		LineaCalculada[] enOrden = new LineaCalculada[ventas.size()];
 		List<ImpuestoTotal> impuestos = new ArrayList<>();
 		double totalBase = 0;
 		double totalIva = 0;
@@ -99,9 +103,9 @@ public final class FacturaCalculo {
 			for (int i = 0; i < grupo.getValue().size(); i++) {
 				LineaVenta v = grupo.getValue().get(i);
 				double b = bases.get(i);
-				lineas.add(new LineaCalculada(v.codigo(), v.descripcion(), v.cantidad(),
+				enOrden[posiciones.get(tarifa).get(i)] = new LineaCalculada(v.codigo(), v.descripcion(), v.cantidad(),
 						Math.round(b / v.cantidad() * 1_000_000.0) / 1_000_000.0, b, tarifa, codigo,
-						redondear(b * tarifa / 100.0)));
+						redondear(b * tarifa / 100.0));
 			}
 
 			impuestos.add(new ImpuestoTotal(codigo, tarifa, base, valor));
@@ -111,6 +115,7 @@ public final class FacturaCalculo {
 
 		totalBase = redondear(totalBase);
 		totalIva = redondear(totalIva);
+		List<LineaCalculada> lineas = List.of(enOrden);
 		return new Resultado(lineas, impuestos, totalBase, totalIva, redondear(totalBase + totalIva));
 	}
 

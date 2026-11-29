@@ -35,21 +35,7 @@ public final class FacturaXmlBuilder {
 		StringBuilder x = new StringBuilder(4096);
 		x.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
 		x.append("<factura id=\"comprobante\" version=\"1.1.0\">");
-
-		x.append("<infoTributaria>");
-		tag(x, "ambiente", String.valueOf(ambiente));
-		tag(x, "tipoEmision", "1");
-		tag(x, "razonSocial", cortar(emisor.razonSocial(), 300));
-		if (hayTexto(emisor.nombreComercial())) tag(x, "nombreComercial", cortar(emisor.nombreComercial(), 300));
-		tag(x, "ruc", emisor.ruc());
-		tag(x, "claveAcceso", claveAcceso);
-		tag(x, "codDoc", "01");
-		tag(x, "estab", emisor.establecimiento());
-		tag(x, "ptoEmi", emisor.puntoEmision());
-		tag(x, "secuencial", String.format("%09d", secuencial));
-		tag(x, "dirMatriz", cortar(emisor.direccionMatriz(), 300));
-		if (emisor.contribuyenteRimpe()) tag(x, "contribuyenteRimpe", TEXTO_RIMPE);
-		x.append("</infoTributaria>");
+		infoTributaria(x, emisor, claveAcceso, ambiente, "01", secuencial);
 
 		x.append("<infoFactura>");
 		tag(x, "fechaEmision", fecha.format(FECHA));
@@ -117,12 +103,31 @@ public final class FacturaXmlBuilder {
 		return x.toString();
 	}
 
-	private static void campoAdicional(StringBuilder x, String nombre, String valor) {
+	/** Bloque infoTributaria, igual en todos los comprobantes (codDoc: 01 factura, 04 nota de credito). */
+	static void infoTributaria(StringBuilder x, Emisor emisor, String claveAcceso, int ambiente, String codDoc,
+			int secuencial) {
+		x.append("<infoTributaria>");
+		tag(x, "ambiente", String.valueOf(ambiente));
+		tag(x, "tipoEmision", "1");
+		tag(x, "razonSocial", cortar(emisor.razonSocial(), 300));
+		if (hayTexto(emisor.nombreComercial())) tag(x, "nombreComercial", cortar(emisor.nombreComercial(), 300));
+		tag(x, "ruc", emisor.ruc());
+		tag(x, "claveAcceso", claveAcceso);
+		tag(x, "codDoc", codDoc);
+		tag(x, "estab", emisor.establecimiento());
+		tag(x, "ptoEmi", emisor.puntoEmision());
+		tag(x, "secuencial", String.format("%09d", secuencial));
+		tag(x, "dirMatriz", cortar(emisor.direccionMatriz(), 300));
+		if (emisor.contribuyenteRimpe()) tag(x, "contribuyenteRimpe", TEXTO_RIMPE);
+		x.append("</infoTributaria>");
+	}
+
+	static void campoAdicional(StringBuilder x, String nombre, String valor) {
 		x.append("<campoAdicional nombre=\"").append(escapar(nombre)).append("\">")
 				.append(escapar(cortar(valor, 300))).append("</campoAdicional>");
 	}
 
-	private static void tag(StringBuilder x, String nombre, String valor) {
+	static void tag(StringBuilder x, String nombre, String valor) {
 		x.append('<').append(nombre).append('>').append(escapar(valor)).append("</").append(nombre).append('>');
 	}
 
@@ -130,11 +135,11 @@ public final class FacturaXmlBuilder {
 		return String.format(Locale.ROOT, "%.2f", valor);
 	}
 
-	private static boolean hayTexto(String s) {
+	static boolean hayTexto(String s) {
 		return s != null && !s.isBlank();
 	}
 
-	private static String cortar(String s, int max) {
+	static String cortar(String s, int max) {
 		String t = s == null ? "" : s.trim();
 		return t.length() > max ? t.substring(0, max) : t;
 	}

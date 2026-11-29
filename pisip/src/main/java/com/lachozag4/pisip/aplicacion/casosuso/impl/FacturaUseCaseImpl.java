@@ -43,7 +43,6 @@ public class FacturaUseCaseImpl implements IFacturaUseCase {
 
 	/** Una factura a consumidor final no puede pasar de este monto (regla del SRI). */
 	static final double TOPE_CONSUMIDOR_FINAL = 50.00;
-	private static final int INTENTOS_AUTORIZACION = 3;
 
 	private final ICuentaRepositorio cuentaRepositorio;
 	private final IPedidoRepositorio pedidoRepositorio;
@@ -53,7 +52,7 @@ public class FacturaUseCaseImpl implements IFacturaUseCase {
 	private final IServicioSri sri;
 	private final IEnviadorCorreo correo;
 	private final IGeneradorRide ride;
-	private final Duration pausaEntreConsultas;
+	private final EnvioSri envio;
 
 	public FacturaUseCaseImpl(ICuentaRepositorio cuentaRepositorio, IPedidoRepositorio pedidoRepositorio,
 			IPagoRepositorio pagoRepositorio, INegocioRepositorio negocioRepositorio,
@@ -67,7 +66,7 @@ public class FacturaUseCaseImpl implements IFacturaUseCase {
 		this.sri = sri;
 		this.correo = correo;
 		this.ride = ride;
-		this.pausaEntreConsultas = pausaEntreConsultas;
+		this.envio = new EnvioSri(sri, pausaEntreConsultas);
 	}
 
 	@Override
@@ -103,7 +102,7 @@ public class FacturaUseCaseImpl implements IFacturaUseCase {
 		List<PagoFactura> pagos = pagos(idcuenta, calculo.importeTotal());
 
 		int ambiente = negocio.getAmbiente();
-		int secuencial = facturaRepositorio.siguienteSecuencial(ambiente, negocio.getEstablecimiento(),
+		int secuencial = facturaRepositorio.siguienteSecuencial("01", ambiente, negocio.getEstablecimiento(),
 				negocio.getPuntoEmision());
 		LocalDate hoy = LocalDate.now();
 		String clave = ClaveAcceso.generar(hoy, negocio.getRuc(), ambiente, negocio.getEstablecimiento(),
@@ -218,56 +217,25 @@ public class FacturaUseCaseImpl implements IFacturaUseCase {
 
 	/** Envia al SRI y consulta la autorizacion. Un fallo de comunicacion deja la factura en ERROR para reintentar. */
 	private Factura procesar(Factura f) {
-		try {
-			var recepcion = sri.enviar(f.xml(), f.ambiente());
-			boolean yaRegistrada = recepcion.mensajes().stream().anyMatch(m -> "43".equals(m.identificador()));
-			if (!recepcion.recibida() && !yaRegistrada)
-				return facturaRepositorio.guardar(f.conResultado(Factura.RECHAZADA, null, null,
-						textoMensajes(recepcion.mensajes(), "El SRI devolvió el comprobante")));
-			f = facturaRepositorio.guardar(f.conResultado(Factura.ENVIADA, null, null, null));
-			return consultar(f);
-		} catch (SriNoDisponibleException e) {
-			return facturaRepositorio.guardar(f.conResultado(Factura.ERROR, null, null, e.getMessage()));
-		}
+		Factura[] actual = { f };
+		var r = envio.enviar(f.xml(), f.claveAcceso(), f.ambiente(), "la factura",
+				() -> actual[0] = facturaRepositorio.guardar(actual[0].conResultado(Factura.ENVIADA, null, null, null)));
+		return aplicar(actual[0], r);
 	}
 
 	private Factura consultar(Factura f) {
-		try {
-			for (int intento = 1; intento <= INTENTOS_AUTORIZACION; intento++) {
-				var aut = sri.consultarAutorizacion(f.claveAcceso(), f.ambiente());
-				if (aut.autorizado())
-					return enviarAutomatico(facturaRepositorio.guardar(f.conResultado(Factura.AUTORIZADA,
-							aut.numeroAutorizacion(), aut.fechaAutorizacion(), null)));
-				if (aut.estado() != null && aut.estado().toUpperCase().contains("NO AUTORIZADO"))
-					return facturaRepositorio.guardar(f.conResultado(Factura.RECHAZADA, null, null,
-							textoMensajes(aut.mensajes(), "El SRI no autorizó la factura")));
-				if (intento < INTENTOS_AUTORIZACION) pausar();
-			}
-			// el SRI aun la esta procesando: queda ENVIADA y se consulta luego
-			return facturaRepositorio.guardar(f.conResultado(Factura.ENVIADA, null, null,
-					"El SRI aún está procesando la factura. Consulta de nuevo en unos minutos."));
-		} catch (SriNoDisponibleException e) {
-			return facturaRepositorio.guardar(f.conResultado(Factura.ENVIADA, null, null,
-					"No se pudo consultar la autorización: " + e.getMessage()));
-		}
+		return aplicar(f, envio.consultar(f.claveAcceso(), f.ambiente(), "la factura"));
 	}
 
-	private void pausar() {
-		try {
-			Thread.sleep(pausaEntreConsultas.toMillis());
-		} catch (InterruptedException e) {
-			Thread.currentThread().interrupt();
-		}
-	}
-
-	private static String textoMensajes(List<MensajeSri> mensajes, String porDefecto) {
-		if (mensajes == null || mensajes.isEmpty()) return porDefecto;
-		return mensajes.stream().map(MensajeSri::comoTexto).collect(Collectors.joining(" | "));
+	private Factura aplicar(Factura f, EnvioSri.Resultado r) {
+		Factura guardada = facturaRepositorio
+				.guardar(f.conResultado(r.estado(), r.numeroAutorizacion(), r.fecha(), r.mensajes()));
+		return r.autorizada() ? enviarAutomatico(guardada) : guardada;
 	}
 
 	// ───────────── Armado de la factura ─────────────
 
-	private static void validarEmisor(Negocio n) {
+	static void validarEmisor(Negocio n) {
 		if (n.getRuc() == null || !com.lachozag4.pisip.dominio.servicios.IdentificacionEcuador.rucValido(n.getRuc())
 				|| n.getRazonSocial() == null || n.getRazonSocial().isBlank() || n.getDireccionMatriz() == null
 				|| n.getDireccionMatriz().isBlank())

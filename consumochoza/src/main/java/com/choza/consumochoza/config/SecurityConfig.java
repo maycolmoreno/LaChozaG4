@@ -44,7 +44,7 @@ public class SecurityConfig {
 				.requestMatchers("/api/pos/bar/**").hasAnyRole("BAR", "ADMIN")
 
 				// Facturacion electronica: solo ADMIN y CAJERO
-				.requestMatchers("/facturas/**", "/api/facturas/**").hasAnyRole("ADMIN", "CAJERO")
+				.requestMatchers("/facturas/**", "/api/facturas/**", "/notas-credito/**").hasAnyRole("ADMIN", "CAJERO")
 
 				// Cobro desde el mapa de mesas: solo ADMIN y CAJERO
 				.requestMatchers("/api/pos/cuentas/*/resumen", "/api/pos/cuentas/*/items", "/api/pos/cuentas/*/cobrar")

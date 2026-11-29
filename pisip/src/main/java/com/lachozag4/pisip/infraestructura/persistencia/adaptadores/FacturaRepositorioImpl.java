@@ -63,8 +63,8 @@ public class FacturaRepositorioImpl implements IFacturaRepositorio {
 	}
 
 	@Override
-	public int siguienteSecuencial(int ambiente, String establecimiento, String puntoEmision) {
-		return jpa.siguienteSecuencial(ambiente, establecimiento, puntoEmision);
+	public int siguienteSecuencial(String tipoComprobante, int ambiente, String establecimiento, String puntoEmision) {
+		return jpa.siguienteSecuencial(tipoComprobante, ambiente, establecimiento, puntoEmision);
 	}
 
 	private Factura aDominio(FacturaJpa e) {

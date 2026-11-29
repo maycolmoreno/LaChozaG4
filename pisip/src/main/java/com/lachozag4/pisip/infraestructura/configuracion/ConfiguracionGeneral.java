@@ -32,6 +32,12 @@ import com.lachozag4.pisip.infraestructura.sri.RidePdfGenerador;
 import com.lachozag4.pisip.infraestructura.correo.CorreoSmtp;
 import com.lachozag4.pisip.dominio.servicios.IEnviadorCorreo;
 import com.lachozag4.pisip.dominio.servicios.IGeneradorRide;
+import com.lachozag4.pisip.dominio.servicios.IGeneradorRideNotaCredito;
+import com.lachozag4.pisip.dominio.repositorios.INotaCreditoRepositorio;
+import com.lachozag4.pisip.aplicacion.casosuso.entradas.INotaCreditoUseCase;
+import com.lachozag4.pisip.aplicacion.casosuso.impl.NotaCreditoUseCaseImpl;
+import com.lachozag4.pisip.infraestructura.persistencia.adaptadores.NotaCreditoRepositorioImpl;
+import com.lachozag4.pisip.infraestructura.repositorios.INotaCreditoJpaRepositorio;
 import com.lachozag4.pisip.aplicacion.casosuso.impl.DesgloseIvaUseCaseImpl;
 import com.lachozag4.pisip.aplicacion.casosuso.entradas.IDesgloseIvaUseCase;
 import com.lachozag4.pisip.aplicacion.casosuso.impl.NegocioUseCaseImpl;
@@ -188,8 +194,21 @@ facturaRepositorio, servicioSri, enviadorCorreo, generadorRide, java.time.Durati
 }
 
 @Bean
-IGeneradorRide generadorRide() {
+RidePdfGenerador generadorRide() {
 return new RidePdfGenerador();
+}
+
+@Bean
+INotaCreditoRepositorio notaCreditoRepositorio(INotaCreditoJpaRepositorio jpaRepository) {
+return new NotaCreditoRepositorioImpl(jpaRepository);
+}
+
+@Bean
+INotaCreditoUseCase notaCreditoUseCase(IFacturaRepositorio facturaRepositorio, INotaCreditoRepositorio notaRepositorio,
+INegocioRepositorio negocioRepositorio, IServicioSri servicioSri, IEnviadorCorreo enviadorCorreo,
+IGeneradorRideNotaCredito generadorRideNc) {
+return new NotaCreditoUseCaseImpl(facturaRepositorio, notaRepositorio, negocioRepositorio, servicioSri, enviadorCorreo,
+generadorRideNc, java.time.Duration.ofSeconds(2));
 }
 
 @Bean

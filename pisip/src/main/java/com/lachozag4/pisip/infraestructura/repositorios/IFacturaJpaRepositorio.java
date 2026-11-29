@@ -18,10 +18,10 @@ public interface IFacturaJpaRepositorio extends JpaRepository<FacturaJpa, Intege
 
 	/** Incrementa y devuelve el secuencial en una sola sentencia: dos cajeros nunca obtienen el mismo numero. */
 	@Transactional
-	@Query(value = "INSERT INTO secuencial_factura (ambiente, establecimiento, punto_emision, ultimo) "
-			+ "VALUES (:ambiente, :establecimiento, :puntoEmision, 1) "
-			+ "ON CONFLICT (ambiente, establecimiento, punto_emision) "
+	@Query(value = "INSERT INTO secuencial_factura (tipo, ambiente, establecimiento, punto_emision, ultimo) "
+			+ "VALUES (:tipo, :ambiente, :establecimiento, :puntoEmision, 1) "
+			+ "ON CONFLICT (tipo, ambiente, establecimiento, punto_emision) "
 			+ "DO UPDATE SET ultimo = secuencial_factura.ultimo + 1 RETURNING ultimo", nativeQuery = true)
-	Integer siguienteSecuencial(@Param("ambiente") int ambiente, @Param("establecimiento") String establecimiento,
-			@Param("puntoEmision") String puntoEmision);
+	Integer siguienteSecuencial(@Param("tipo") String tipo, @Param("ambiente") int ambiente,
+			@Param("establecimiento") String establecimiento, @Param("puntoEmision") String puntoEmision);
 }

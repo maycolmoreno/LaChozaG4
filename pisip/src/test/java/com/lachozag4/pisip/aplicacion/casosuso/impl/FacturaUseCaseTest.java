@@ -75,7 +75,7 @@ class FacturaUseCaseTest {
 		}
 
 		@Override
-		public int siguienteSecuencial(int ambiente, String estab, String pto) {
+		public int siguienteSecuencial(String tipo, int ambiente, String estab, String pto) {
 			return ++ultimo;
 		}
 	}

@@ -31,7 +31,8 @@
             </div>
             <div>
                 <h3 class="mb-0 fw-bold">Facturas electrónicas</h3>
-                <small class="text-muted">Para emitir una factura, abre <a th:href="@{/cuentas(estado='PAGADA')}">Cuentas pagadas</a> y toca Facturar.</small>
+                <small class="text-muted">Para emitir una factura, abre <a th:href="@{/cuentas(estado='PAGADA')}">Cuentas pagadas</a> y toca Facturar.
+                    Las devoluciones y anulaciones están en <a th:href="@{/notas-credito}">Notas de crédito</a>.</small>
             </div>
         </div>
         <form th:action="@{/facturas}" method="get" class="d-flex align-items-center gap-2">
@@ -105,6 +106,12 @@
                             <a th:href="@{'/facturas/' + ${f.idfactura} + '/xml'}"
                                class="btn btn-sm btn-outline-secondary" title="Descargar XML"><i class="bi bi-filetype-xml"></i></a>
                             <button type="button" th:if="${f.enviable}"
+                                    th:attr="data-id=${f.idfactura},data-numero=${f.numero}"
+                                    onclick="abrirNotaCredito(this.dataset.id, this.dataset.numero)"
+                                    class="btn btn-sm btn-outline-dark" title="Nota de crédito (devolución o anulación)">
+                                <i class="bi bi-arrow-return-left"></i>
+                            </button>
+                            <button type="button" th:if="${f.enviable}"
                                     th:attr="data-id=${f.idfactura},data-numero=${f.numero},data-correo=${f.email}"
                                     onclick="abrirCorreo(this.dataset.id, this.dataset.numero, this.dataset.correo)"
                                     class="btn btn-sm btn-outline-success"
@@ -131,6 +138,9 @@
             </table>
         </div>
     </div>
+
+    <!-- Ventana para emitir la nota de crédito de una factura autorizada -->
+    <div th:replace="~{Fragmentos/NotaCreditoModal :: notaCreditoModal}"></div>
 
     <!-- Enviar la factura por correo -->
     <div class="modal fade" id="correoModal" tabindex="-1" aria-hidden="true">

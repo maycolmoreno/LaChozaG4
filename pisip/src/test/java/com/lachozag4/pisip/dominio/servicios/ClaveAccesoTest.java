@@ -26,6 +26,18 @@ class ClaveAccesoTest {
 	}
 
 	@Test
+	void laNotaDeCreditoUsaElTipo04YSuPropioVerificador() {
+		String clave = ClaveAcceso.generar(ClaveAcceso.COD_NOTA_CREDITO, LocalDate.of(2026, 11, 29), "1105750077001", 1,
+				"001", "001", 3, "12345678");
+		assertThat(clave).hasSize(49);
+		assertThat(clave.substring(8, 10)).isEqualTo("04");
+		assertThat(ClaveAcceso.esValida(clave)).isTrue();
+		// la misma numeracion como factura da otra clave
+		assertThat(clave).isNotEqualTo(ClaveAcceso.generar(LocalDate.of(2026, 11, 29), "1105750077001", 1, "001", "001", 3,
+				"12345678"));
+	}
+
+	@Test
 	void detectaUnaClaveAlterada() {
 		String clave = "2110201101179214673900110020010000000011234567813";
 		assertThat(ClaveAcceso.esValida(clave)).isTrue();

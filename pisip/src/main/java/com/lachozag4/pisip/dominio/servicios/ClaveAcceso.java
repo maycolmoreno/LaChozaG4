@@ -12,6 +12,7 @@ import java.time.format.DateTimeFormatter;
 public final class ClaveAcceso {
 
 	public static final String COD_FACTURA = "01";
+	public static final String COD_NOTA_CREDITO = "04";
 	private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("ddMMyyyy");
 	private static final SecureRandom ALEATORIO = new SecureRandom();
 
@@ -20,6 +21,14 @@ public final class ClaveAcceso {
 
 	public static String generar(LocalDate fecha, String ruc, int ambiente, String establecimiento,
 			String puntoEmision, int secuencial, String codigoNumerico) {
+		return generar(COD_FACTURA, fecha, ruc, ambiente, establecimiento, puntoEmision, secuencial, codigoNumerico);
+	}
+
+	/** codDoc: 01 factura, 04 nota de credito. */
+	public static String generar(String codDoc, LocalDate fecha, String ruc, int ambiente, String establecimiento,
+			String puntoEmision, int secuencial, String codigoNumerico) {
+		if (codDoc == null || !codDoc.matches("\\d{2}"))
+			throw new IllegalArgumentException("El tipo de comprobante debe tener 2 dígitos");
 		if (ruc == null || !ruc.matches("\\d{13}"))
 			throw new IllegalArgumentException("El RUC debe tener 13 dígitos");
 		if (ambiente != 1 && ambiente != 2)
@@ -32,7 +41,7 @@ public final class ClaveAcceso {
 		if (codigoNumerico == null || !codigoNumerico.matches("\\d{8}"))
 			throw new IllegalArgumentException("El código numérico debe tener 8 dígitos");
 
-		String base = fecha.format(FECHA) + COD_FACTURA + ruc + ambiente + establecimiento + puntoEmision
+		String base = fecha.format(FECHA) + codDoc + ruc + ambiente + establecimiento + puntoEmision
 				+ String.format("%09d", secuencial) + codigoNumerico + "1";
 		return base + digitoVerificador(base);
 	}

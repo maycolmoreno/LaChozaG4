@@ -16,7 +16,9 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 
 import com.lachozag4.pisip.dominio.entidades.Factura;
+import com.lachozag4.pisip.dominio.entidades.NotaCredito;
 import com.lachozag4.pisip.dominio.servicios.IGeneradorRide;
+import com.lachozag4.pisip.dominio.servicios.IGeneradorRideNotaCredito;
 import com.lowagie.text.Font;
 import com.lowagie.text.FontFactory;
 import com.lowagie.text.PageSize;
@@ -28,7 +30,7 @@ import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
 
 /** Dibuja la factura imprimible (RIDE) en PDF a partir del XML firmado que se envio al SRI. */
-public class RidePdfGenerador implements IGeneradorRide {
+public class RidePdfGenerador implements IGeneradorRide, IGeneradorRideNotaCredito {
 
 	private static final Map<String, String> TARIFAS = Map.of("0", "0%", "2", "12%", "3", "14%", "4", "15%", "5", "5%",
 			"6", "NO OBJETO", "7", "EXENTO", "10", "13%");
@@ -54,7 +56,7 @@ public class RidePdfGenerador implements IGeneradorRide {
 			PdfWriter.getInstance(pdf, out);
 			pdf.open();
 
-			pdf.add(cabecera(f, trib));
+			pdf.add(cabecera("FACTURA No. ", f.numeroAutorizacion(), f.fechaAutorizacion(), trib));
 			if (f.ambiente() != 2) {
 				PdfPTable aviso = tabla(1, 100);
 				aviso.setSpacingBefore(6);
@@ -64,8 +66,8 @@ public class RidePdfGenerador implements IGeneradorRide {
 				pdf.add(aviso);
 			}
 			pdf.add(comprador(info));
-			pdf.add(detalle(xml.getDocumentElement()));
-			pdf.add(totales(info));
+			pdf.add(detalle(xml.getDocumentElement(), "codigoPrincipal"));
+			pdf.add(totales(info, "importeTotal"));
 			pdf.add(pagos(info));
 			Element adicional = hijo(xml.getDocumentElement(), "infoAdicional");
 			if (adicional != null) {
@@ -82,7 +84,56 @@ public class RidePdfGenerador implements IGeneradorRide {
 		}
 	}
 
-	private PdfPTable cabecera(Factura f, Element trib) {
+	@Override
+	public byte[] generarPdf(NotaCredito n) {
+		try {
+			Document xml = leer(n.xml());
+			Element trib = hijo(xml.getDocumentElement(), "infoTributaria");
+			Element info = hijo(xml.getDocumentElement(), "infoNotaCredito");
+
+			ByteArrayOutputStream out = new ByteArrayOutputStream();
+			com.lowagie.text.Document pdf = new com.lowagie.text.Document(PageSize.A4, 32, 32, 32, 32);
+			PdfWriter.getInstance(pdf, out);
+			pdf.open();
+
+			pdf.add(cabecera("NOTA DE CRÉDITO No. ", n.numeroAutorizacion(), n.fechaAutorizacion(), trib));
+			if (n.ambiente() != 2) {
+				PdfPTable aviso = tabla(1, 100);
+				aviso.setSpacingBefore(6);
+				PdfPCell c = celda(new Phrase("Comprobante emitido en el ambiente de PRUEBAS: no tiene validez tributaria.", NEGRITA), 1);
+				c.setBackgroundColor(new Color(255, 243, 205));
+				aviso.addCell(c);
+				pdf.add(aviso);
+			}
+			pdf.add(comprador(info));
+
+			PdfPTable sustento = tabla(2, 100);
+			sustento.setSpacingBefore(6);
+			sustento.addCell(celda(par("Comprobante que se modifica: ", "FACTURA " + texto(info, "numDocModificado")), 1));
+			sustento.addCell(celda(par("Fecha de emisión (comprobante a modificar): ", texto(info, "fechaEmisionDocSustento")), 1));
+			PdfPCell razon = celda(par("Razón de modificación: ", texto(info, "motivo")), 2);
+			sustento.addCell(razon);
+			pdf.add(sustento);
+
+			pdf.add(detalle(xml.getDocumentElement(), "codigoInterno"));
+			pdf.add(totales(info, "valorModificacion"));
+			Element adicional = hijo(xml.getDocumentElement(), "infoAdicional");
+			if (adicional != null) {
+				Paragraph p = new Paragraph("Información adicional", NEGRITA);
+				p.setSpacingBefore(8);
+				pdf.add(p);
+				for (Element c : hijos(adicional, "campoAdicional"))
+					pdf.add(new Paragraph(c.getAttribute("nombre") + ": " + c.getTextContent(), NORMAL));
+			}
+			pdf.close();
+			return out.toByteArray();
+		} catch (Exception e) {
+			throw new IllegalStateException("No se pudo generar el PDF de la nota de crédito: " + e.getMessage(), e);
+		}
+	}
+
+	private PdfPTable cabecera(String titulo, String numeroAutorizacion, java.time.LocalDateTime fechaAutorizacion,
+			Element trib) {
 		PdfPTable t = tabla(2, 100);
 		t.setSpacingAfter(4);
 
@@ -99,12 +150,12 @@ public class RidePdfGenerador implements IGeneradorRide {
 
 		PdfPCell der = celda(new Phrase(), 1);
 		der.addElement(new Paragraph("R.U.C.: " + texto(trib, "ruc"), TITULO));
-		der.addElement(new Paragraph("FACTURA No. " + texto(trib, "estab") + "-" + texto(trib, "ptoEmi") + "-"
+		der.addElement(new Paragraph(titulo + texto(trib, "estab") + "-" + texto(trib, "ptoEmi") + "-"
 				+ texto(trib, "secuencial"), TITULO));
 		der.addElement(new Paragraph("Número de autorización:", NEGRITA));
-		der.addElement(new Paragraph(f.numeroAutorizacion() != null ? f.numeroAutorizacion() : "PENDIENTE DE AUTORIZACIÓN", CLAVE));
-		if (f.fechaAutorizacion() != null)
-			der.addElement(new Paragraph("Fecha y hora de autorización: " + f.fechaAutorizacion().format(FECHA_HORA), NORMAL));
+		der.addElement(new Paragraph(numeroAutorizacion != null ? numeroAutorizacion : "PENDIENTE DE AUTORIZACIÓN", CLAVE));
+		if (fechaAutorizacion != null)
+			der.addElement(new Paragraph("Fecha y hora de autorización: " + fechaAutorizacion.format(FECHA_HORA), NORMAL));
 		der.addElement(new Paragraph("Ambiente: " + ("2".equals(texto(trib, "ambiente")) ? "PRODUCCIÓN" : "PRUEBAS"), NORMAL));
 		der.addElement(new Paragraph("Emisión: NORMAL", NORMAL));
 		der.addElement(new Paragraph("Clave de acceso:", NEGRITA));
@@ -123,14 +174,14 @@ public class RidePdfGenerador implements IGeneradorRide {
 		return t;
 	}
 
-	private PdfPTable detalle(Element raiz) throws Exception {
+	private PdfPTable detalle(Element raiz, String claveCodigo) throws Exception {
 		PdfPTable t = tabla(6, 100);
 		t.setWidths(new float[] { 12, 8, 42, 14, 12, 12 });
 		t.setSpacingBefore(8);
 		for (String h : new String[] { "Código", "Cant.", "Descripción", "P. unitario", "Descuento", "Total" })
 			t.addCell(encabezado(h));
 		for (Element d : hijos(hijo(raiz, "detalles"), "detalle")) {
-			t.addCell(celda(new Phrase(texto(d, "codigoPrincipal"), NORMAL), 1));
+			t.addCell(celda(new Phrase(texto(d, claveCodigo), NORMAL), 1));
 			t.addCell(derecha(texto(d, "cantidad")));
 			t.addCell(celda(new Phrase(texto(d, "descripcion"), NORMAL), 1));
 			t.addCell(derecha(texto(d, "precioUnitario")));
@@ -140,7 +191,7 @@ public class RidePdfGenerador implements IGeneradorRide {
 		return t;
 	}
 
-	private PdfPTable totales(Element info) throws Exception {
+	private PdfPTable totales(Element info, String claveTotal) throws Exception {
 		PdfPTable t = tabla(2, 48);
 		t.setHorizontalAlignment(com.lowagie.text.Element.ALIGN_RIGHT);
 		t.setSpacingBefore(8);
@@ -156,8 +207,8 @@ public class RidePdfGenerador implements IGeneradorRide {
 			t.addCell(derecha(fila[1]));
 		}
 		t.addCell(celda(new Phrase("VALOR TOTAL", NEGRITA), 1));
-		PdfPCell total = derecha(texto(info, "importeTotal"));
-		total.setPhrase(new Phrase(texto(info, "importeTotal"), NEGRITA));
+		PdfPCell total = derecha(texto(info, claveTotal));
+		total.setPhrase(new Phrase(texto(info, claveTotal), NEGRITA));
 		t.addCell(total);
 		return t;
 	}

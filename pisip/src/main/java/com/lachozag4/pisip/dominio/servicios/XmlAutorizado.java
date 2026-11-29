@@ -17,13 +17,18 @@ public final class XmlAutorizado {
 	}
 
 	public static String armar(Factura f) {
-		String fecha = f.fechaAutorizacion() != null
-				? f.fechaAutorizacion().atZone(ZoneId.of("America/Guayaquil")).format(FECHA) : "";
+		return armar(f.numeroAutorizacion(), f.fechaAutorizacion(), f.ambiente(), f.xml());
+	}
+
+	/** Sirve para cualquier comprobante autorizado (factura o nota de credito). */
+	public static String armar(String numeroAutorizacion, java.time.LocalDateTime fechaAutorizacion, int ambiente, String xml) {
+		String fecha = fechaAutorizacion != null
+				? fechaAutorizacion.atZone(ZoneId.of("America/Guayaquil")).format(FECHA) : "";
 		return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><autorizacion><estado>AUTORIZADO</estado>"
-				+ "<numeroAutorizacion>" + nvl(f.numeroAutorizacion()) + "</numeroAutorizacion>"
+				+ "<numeroAutorizacion>" + nvl(numeroAutorizacion) + "</numeroAutorizacion>"
 				+ "<fechaAutorizacion>" + fecha + "</fechaAutorizacion>"
-				+ "<ambiente>" + (f.ambiente() == 2 ? "PRODUCCION" : "PRUEBAS") + "</ambiente>"
-				+ "<comprobante><![CDATA[" + nvl(f.xml()) + "]]></comprobante></autorizacion>";
+				+ "<ambiente>" + (ambiente == 2 ? "PRODUCCION" : "PRUEBAS") + "</ambiente>"
+				+ "<comprobante><![CDATA[" + nvl(xml) + "]]></comprobante></autorizacion>";
 	}
 
 	private static String nvl(String s) {

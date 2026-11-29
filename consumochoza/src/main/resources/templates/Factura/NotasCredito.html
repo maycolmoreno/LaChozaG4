@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{Masterplantilla/Master}">
+
+<head>
+    <title>Notas de crédito</title>
+</head>
+
+<body>
+<div layout:fragment="contenidopaginas">
+    <div th:if="${mensajeOk}" class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i><span th:text="${mensajeOk}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+    <div th:if="${mensajeError}" class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${mensajeError}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+
+    <div th:if="${negocio.ambiente == 1}" class="alert alert-warning d-flex align-items-center gap-2 mb-3" role="alert">
+        <i class="bi bi-flask"></i>
+        <span><strong>Modo pruebas.</strong> Las notas de crédito se envían al ambiente de pruebas del SRI y no tienen validez tributaria.</span>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="d-flex align-items-center gap-3">
+            <div style="width:48px;height:48px;border-radius:14px;background:var(--selva,#12372D);display:flex;align-items:center;justify-content:center;">
+                <i class="bi bi-arrow-return-left" style="font-size:1.4rem;color:#fff"></i>
+            </div>
+            <div>
+                <h3 class="mb-0 fw-bold">Notas de crédito</h3>
+                <small class="text-muted">Para acreditar una venta, abre <a th:href="@{/facturas}">Facturas</a> y toca el botón de nota de crédito.</small>
+            </div>
+        </div>
+        <form th:action="@{/notas-credito}" method="get" class="d-flex align-items-center gap-2">
+            <input type="date" name="fecha" class="form-control" th:value="${fecha}" />
+            <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i> Ver</button>
+        </form>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm"><div class="card-body py-2 text-center">
+            <div class="fs-3 fw-bold text-success" th:text="${autorizadas}">0</div><small class="text-muted">Autorizadas</small></div></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm"><div class="card-body py-2 text-center">
+            <div class="fs-3 fw-bold text-warning" th:text="${pendientes}">0</div><small class="text-muted">Por reintentar</small></div></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm"><div class="card-body py-2 text-center">
+            <div class="fs-3 fw-bold text-danger" th:text="${rechazadas}">0</div><small class="text-muted">Rechazadas</small></div></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm"><div class="card-body py-2 text-center">
+            <div class="fs-3 fw-bold" th:text="'$' + ${#numbers.formatDecimal(totalAcreditado, 1, 'COMMA', 2, 'POINT')}">$0.00</div><small class="text-muted">Acreditado (autorizadas)</small></div></div></div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead style="background:#f8f9fa">
+                <tr>
+                    <th class="ps-3">Número</th>
+                    <th>Factura</th>
+                    <th>Hora</th>
+                    <th>Motivo</th>
+                    <th class="text-end">Total</th>
+                    <th class="text-center">Estado</th>
+                    <th>Detalle</th>
+                    <th class="text-end pe-3">Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="n : ${notas}">
+                    <td class="ps-3 fw-semibold">
+                        <span th:text="${n.numero}"></span>
+                        <span th:if="${n.ambiente == 1}" class="badge bg-light text-dark border ms-1" title="Ambiente de pruebas">PRUEBAS</span>
+                    </td>
+                    <td th:text="${n.numeroFactura}"></td>
+                    <td th:text="${n.fechaEmision != null} ? ${#temporals.format(n.fechaEmision, 'HH:mm')} : '-'"></td>
+                    <td style="max-width:220px"><span class="d-block text-truncate" th:text="${n.motivo}" th:title="${n.motivo}"></span></td>
+                    <td class="text-end fw-bold" th:text="'$' + ${#numbers.formatDecimal(n.total, 1, 'COMMA', 2, 'POINT')}"></td>
+                    <td class="text-center">
+                        <span th:if="${n.estado == 'AUTORIZADA'}" class="badge bg-success">Autorizada</span>
+                        <span th:if="${n.estado == 'ENVIADA'}" class="badge bg-info text-dark">En proceso</span>
+                        <span th:if="${n.estado == 'PENDIENTE'}" class="badge bg-secondary">Pendiente</span>
+                        <span th:if="${n.estado == 'ERROR'}" class="badge bg-warning text-dark">Sin enviar</span>
+                        <span th:if="${n.estado == 'RECHAZADA'}" class="badge bg-danger">Rechazada</span>
+                    </td>
+                    <td style="max-width:300px">
+                        <small class="text-muted d-block text-truncate" th:if="${n.mensajes != null}"
+                               th:text="${n.mensajes}" th:title="${n.mensajes}"></small>
+                        <small class="text-success d-block" th:if="${n.correoEnviado != null}">
+                            <i class="bi bi-envelope-check"></i>
+                            <span th:text="'Enviada el ' + ${#temporals.format(n.correoEnviado, 'dd/MM HH:mm')}"></span>
+                        </small>
+                        <small class="text-danger d-block text-truncate" th:if="${n.correoError != null and n.correoEnviado == null}"
+                               th:title="${n.correoError}">
+                            <i class="bi bi-envelope-exclamation"></i> <span th:text="${n.correoError}"></span>
+                        </small>
+                    </td>
+                    <td class="text-end pe-3">
+                        <div class="d-flex gap-1 justify-content-end">
+                            <a th:if="${n.enviable}" th:href="@{'/notas-credito/' + ${n.idnota} + '/pdf'}" target="_blank"
+                               class="btn btn-sm btn-outline-danger" title="PDF"><i class="bi bi-filetype-pdf"></i></a>
+                            <a th:href="@{'/notas-credito/' + ${n.idnota} + '/xml'}"
+                               class="btn btn-sm btn-outline-secondary" title="Descargar XML"><i class="bi bi-filetype-xml"></i></a>
+                            <button type="button" th:if="${n.enviable}"
+                                    th:attr="data-id=${n.idnota},data-numero=${n.numero}"
+                                    onclick="abrirCorreoNc(this.dataset.id, this.dataset.numero)"
+                                    class="btn btn-sm btn-outline-success"
+                                    th:title="${n.correoEnviado != null} ? 'Reenviar por correo' : 'Enviar por correo'">
+                                <i class="bi bi-envelope"></i>
+                            </button>
+                            <form th:if="${n.reintentable}" th:action="@{'/notas-credito/' + ${n.idnota} + '/reintentar'}" method="post"
+                                  style="display:inline" onsubmit="this.querySelector('button').disabled = true;">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                <button type="submit" class="btn btn-sm btn-warning" title="Reintentar con el SRI">
+                                    <i class="bi bi-arrow-repeat"></i> Reintentar
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(notas)}">
+                    <td colspan="8" class="text-center text-muted py-4">
+                        <i class="bi bi-arrow-return-left" style="font-size:2rem;display:block;margin-bottom:8px;opacity:.4"></i>
+                        No hay notas de crédito emitidas en esta fecha.
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Enviar la nota de crédito por correo -->
+    <div class="modal fade" id="correoNcModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form id="correoNcForm" method="post" class="modal-content" onsubmit="this.querySelector('button[type=submit]').disabled = true;">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-envelope me-2"></i>Enviar nota de crédito <span id="correoNcNumero"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label" for="correoNcDestino">Correo del cliente</label>
+                    <input type="email" id="correoNcDestino" name="correo" class="form-control" maxlength="150" />
+                    <small class="text-muted">Si lo dejas vacío se usa el correo de la factura. Se envía el PDF y el XML autorizado por el SRI.</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success"><i class="bi bi-send"></i> Enviar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        function abrirCorreoNc(id, numero) {
+            document.getElementById('correoNcForm').setAttribute('action', '/notas-credito/' + id + '/correo');
+            document.getElementById('correoNcNumero').textContent = numero;
+            document.getElementById('correoNcDestino').value = '';
+            var el = document.getElementById('correoNcModal');
+            (bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el)).show();
+        }
+    </script>
+</div>
+</body>
+</html>
