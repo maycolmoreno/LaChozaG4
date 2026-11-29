@@ -182,6 +182,18 @@ public class PosApiControlador {
      * Cobra el saldo pendiente de la cuenta en efectivo. Si se informa lo recibido, calcula el cambio.
      * Las transferencias requieren comprobante y se registran en la pantalla de pagos de la cuenta.
      */
+    /** Lineas de la cuenta con unidades por pagar (division por productos). Solo se devuelven las pendientes. */
+    @GetMapping("/cuentas/{id}/items")
+    public ResponseEntity<?> itemsDeCuenta(@PathVariable int id) {
+        try {
+            return ResponseEntity.ok(pagoService.listarItemsPendientes(id).stream()
+                    .filter(i -> i.getPendiente() > 0)
+                    .toList());
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", mensajeDe(e)));
+        }
+    }
+
     @PostMapping("/cuentas/{id}/cobrar")
     public ResponseEntity<Map<String, Object>> cobrarCuenta(@PathVariable int id,
                                                            @RequestBody Map<String, Object> body) {
@@ -204,8 +216,40 @@ public class PosApiControlador {
                 return ResponseEntity.badRequest().body(Map.of("error", "La cuenta ya no tiene saldo pendiente."));
             }
 
-            // Monto a cobrar: todo el saldo por defecto; menos si se divide la cuenta o se abona.
-            double monto = redondear(numero(body.get("monto"), saldo));
+            // Cuenta dividida por productos: se cobran unidades concretas y el monto es la suma de sus precios.
+            java.util.List<Map<String, Integer>> items = null;
+            String resumenItems = null;
+            double monto;
+            Object itemsRaw = body.get("items");
+            if (itemsRaw instanceof java.util.List<?> lista && !lista.isEmpty()) {
+                Map<Integer, com.choza.consumochoza.modelo.dto.ItemPendienteDTO> pendientes = new HashMap<>();
+                pagoService.listarItemsPendientes(id).forEach(i -> pendientes.put(i.getIddetalle(), i));
+                items = new java.util.ArrayList<>();
+                java.util.List<String> nombres = new java.util.ArrayList<>();
+                double suma = 0.0;
+                for (Object fila : lista) {
+                    Map<?, ?> m = (Map<?, ?>) fila;
+                    int idDetalle = ((Number) m.get("iddetalle")).intValue();
+                    int cantidad = ((Number) m.get("cantidad")).intValue();
+                    var linea = pendientes.get(idDetalle);
+                    if (linea == null) {
+                        return ResponseEntity.badRequest().body(Map.of("error",
+                                "Uno de los productos no pertenece a esta cuenta."));
+                    }
+                    if (cantidad <= 0 || cantidad > linea.getPendiente()) {
+                        return ResponseEntity.badRequest().body(Map.of("error",
+                                "De '" + linea.getProducto() + "' solo quedan " + linea.getPendiente() + " por pagar."));
+                    }
+                    items.add(Map.of("iddetalle", idDetalle, "cantidad", cantidad));
+                    nombres.add(cantidad + "x " + linea.getProducto());
+                    suma += cantidad * linea.getPrecioUnitario();
+                }
+                monto = redondear(suma);
+                resumenItems = String.join(", ", nombres);
+            } else {
+                // Monto a cobrar: todo el saldo por defecto; menos si se divide la cuenta o se abona.
+                monto = redondear(numero(body.get("monto"), saldo));
+            }
             if (monto <= 0) {
                 return ResponseEntity.badRequest().body(Map.of("error", "El monto a cobrar debe ser mayor a 0."));
             }
@@ -240,13 +284,20 @@ public class PosApiControlador {
             if (parte != null) {
                 referencia += " | PARTE " + parte;
             }
+            if (resumenItems != null) {
+                referencia += " | ITEMS: " + resumenItems;
+            }
             if (referencia.length() > 120) {
                 referencia = referencia.substring(0, 120);
             }
 
             var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
             String usuario = auth != null ? auth.getName() : "sistema";
-            pagoService.registrarPago(id, monto, propina, "EFECTIVO", referencia, usuario);
+            if (items != null) {
+                pagoService.registrarPagoPorItems(id, items, monto, propina, "EFECTIVO", referencia, usuario);
+            } else {
+                pagoService.registrarPago(id, monto, propina, "EFECTIVO", referencia, usuario);
+            }
 
             Map<String, Object> resp = new HashMap<>();
             resp.put("cobrado", monto);

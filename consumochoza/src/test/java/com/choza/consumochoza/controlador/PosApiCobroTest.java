@@ -2,6 +2,7 @@ package com.choza.consumochoza.controlador;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -154,5 +155,62 @@ class PosApiCobroTest {
                 .isEqualTo(HttpStatus.BAD_REQUEST); // saldo real: 6.00
         assertThat(controlador.cobrarCuenta(7, Map.of("metodo", "EFECTIVO", "propina", -1.0)).getStatusCode())
                 .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    // ───────── Division por productos ─────────
+
+    private static com.choza.consumochoza.modelo.dto.ItemPendienteDTO linea(int id, String producto, int pendiente,
+            double precio) {
+        var i = new com.choza.consumochoza.modelo.dto.ItemPendienteDTO();
+        i.setIddetalle(id);
+        i.setProducto(producto);
+        i.setCantidad(pendiente);
+        i.setPendiente(pendiente);
+        i.setPrecioUnitario(precio);
+        return i;
+    }
+
+    @Test
+    void cobraSoloLosProductosElegidosYElMontoLoCalculaElServidor() {
+        when(cuentaService.obtenerPorId(7)).thenReturn(cuenta(13.5, "ABIERTA"));
+        when(pagoService.listarPorCuenta(7)).thenReturn(List.of());
+        when(pagoService.listarItemsPendientes(7)).thenReturn(List.of(linea(101, "Seco", 2, 6.0), linea(102, "Cola", 3, 0.5)));
+
+        // un comensal: 1 seco y 2 colas = 7.00 (el monto que mande el navegador se ignora)
+        var resp = controlador.cobrarCuenta(7, Map.of("metodo", "EFECTIVO", "monto", 999.0, "items", List.of(
+                Map.of("iddetalle", 101, "cantidad", 1), Map.of("iddetalle", 102, "cantidad", 2))));
+
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(resp.getBody()).containsEntry("cobrado", 7.0).containsEntry("saldoRestante", 6.5);
+        verify(pagoService).registrarPagoPorItems(eq(7), org.mockito.ArgumentMatchers.anyList(), eq(7.0), eq(0.0),
+                eq("EFECTIVO"), org.mockito.ArgumentMatchers.contains("ITEMS: 1x Seco, 2x Cola"), anyString());
+    }
+
+    @Test
+    void noCobraMasUnidadesDeLasQueQuedanPorPagar() {
+        when(cuentaService.obtenerPorId(7)).thenReturn(cuenta(13.5, "ABIERTA"));
+        when(pagoService.listarPorCuenta(7)).thenReturn(List.of());
+        when(pagoService.listarItemsPendientes(7)).thenReturn(List.of(linea(101, "Seco", 1, 6.0)));
+
+        var resp = controlador.cobrarCuenta(7, Map.of("metodo", "EFECTIVO", "items",
+                List.of(Map.of("iddetalle", 101, "cantidad", 2))));
+
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(resp.getBody().get("error").toString()).contains("solo quedan 1");
+        verify(pagoService, never()).registrarPagoPorItems(anyInt(), org.mockito.ArgumentMatchers.anyList(),
+                anyDouble(), anyDouble(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void unProductoQueNoEsDeLaCuentaSeRechaza() {
+        when(cuentaService.obtenerPorId(7)).thenReturn(cuenta(13.5, "ABIERTA"));
+        when(pagoService.listarPorCuenta(7)).thenReturn(List.of());
+        when(pagoService.listarItemsPendientes(7)).thenReturn(List.of(linea(101, "Seco", 1, 6.0)));
+
+        var resp = controlador.cobrarCuenta(7, Map.of("metodo", "EFECTIVO", "items",
+                List.of(Map.of("iddetalle", 555, "cantidad", 1))));
+
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(resp.getBody().get("error").toString()).contains("no pertenece");
     }
 }

@@ -14,7 +14,8 @@
     <style>
         .cobro-fila { display: flex; justify-content: space-between; padding: 4px 0; }
         .cobro-saldo { font-size: 1.5rem; font-weight: 700; color: #16a34a; }
-        .cobro-chip.active { background: #16a34a; color: #fff; border-color: #16a34a; }
+        .cobro-chip.active, .cobro-modo.active { background: #16a34a; color: #fff; border-color: #16a34a; }
+        .cobro-item { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; border-bottom: 1px solid #eee; }
     </style>
     <input type="hidden" id="cobroCsrf" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
@@ -34,13 +35,19 @@
                         <div class="cobro-fila border-top mt-1 pt-2"><span>Saldo</span><span class="cobro-saldo" id="cobroSaldo"></span></div>
                         <div class="alert alert-warning py-1 px-2 small mt-2 mb-2" id="cobroAviso" style="display:none;"></div>
 
-                        <!-- Monto y division de la cuenta -->
+                        <!-- Modo de cobro: por monto (todo o en partes iguales) o por productos (cada quien lo suyo) -->
+                        <div class="btn-group btn-group-sm w-100 mt-2" role="group" id="cobroModos">
+                            <button type="button" class="btn btn-outline-secondary cobro-modo active" data-modo="monto">Por monto</button>
+                            <button type="button" class="btn btn-outline-secondary cobro-modo" data-modo="items">Por productos</button>
+                        </div>
+                        <div id="cobroItems" class="mt-2" style="display:none; max-height:180px; overflow-y:auto;"></div>
+
                         <label class="form-label small mt-2 mb-1" for="cobroMonto">Monto a cobrar</label>
                         <div class="input-group input-group-sm">
                             <span class="input-group-text">$</span>
                             <input type="number" step="0.01" min="0.01" class="form-control" id="cobroMonto" />
                         </div>
-                        <div class="small mt-1 d-flex align-items-center gap-1 flex-wrap">
+                        <div class="small mt-1 d-flex align-items-center gap-1 flex-wrap" id="cobroDivision">
                             <span class="text-muted">Dividir entre:</span>
                             <button type="button" class="btn btn-outline-secondary btn-sm py-0 cobro-chip" data-n="1">Todo</button>
                             <button type="button" class="btn btn-outline-secondary btn-sm py-0 cobro-chip" data-n="2">2</button>
@@ -89,6 +96,8 @@
             var partesTotal = 0;   // 0 = sin dividir
             var parteNum = 1;      // parte que se esta cobrando
             var pctPropina = null; // porcentaje elegido (null = valor escrito a mano)
+            var modo = 'monto';    // 'monto' (todo o partes iguales) o 'items' (cada quien paga lo suyo)
+            var lineas = [];       // unidades pendientes por linea de pedido (modo items)
 
             function $c(id) { return document.getElementById(id); }
             function r2(v) { return Math.round(v * 100) / 100; }
@@ -139,8 +148,80 @@
                 marcarChips();
             }
 
+            /** Suma de las unidades elegidas en el modo "por productos". */
+            function montoDeItems() {
+                var suma = 0;
+                document.querySelectorAll('#cobroItems .cobro-qty').forEach(function (s) {
+                    suma += parseInt(s.value) * parseFloat(s.getAttribute('data-precio'));
+                });
+                return r2(suma);
+            }
+
+            function itemsElegidos() {
+                var elegidos = [];
+                document.querySelectorAll('#cobroItems .cobro-qty').forEach(function (s) {
+                    var n = parseInt(s.value);
+                    if (n > 0) { elegidos.push({ iddetalle: parseInt(s.getAttribute('data-id')), cantidad: n }); }
+                });
+                return elegidos;
+            }
+
+            function dibujarItems() {
+                var cont = $c('cobroItems');
+                if (lineas.length === 0) {
+                    cont.innerHTML = '<div class="text-muted">No quedan productos por pagar.</div>';
+                    return;
+                }
+                cont.innerHTML = lineas.map(function (l) {
+                    var opciones = '';
+                    for (var i = 0; i <= l.pendiente; i++) { opciones += '<option value="' + i + '">' + i + '</option>'; }
+                    return '<div class="cobro-item"><span>' + l.producto + ' <span class="text-muted">$' + l.precioUnitario.toFixed(2)
+                        + '</span></span><select class="form-select form-select-sm w-auto cobro-qty" data-id="' + l.iddetalle
+                        + '" data-precio="' + l.precioUnitario + '">' + opciones + '</select></div>';
+                }).join('');
+                cont.querySelectorAll('.cobro-qty').forEach(function (s) {
+                    s.addEventListener('change', function () {
+                        $c('cobroMonto').value = montoDeItems().toFixed(2);
+                        actualizarTotales();
+                    });
+                });
+            }
+
+            function cargarItems() {
+                if (!cuentaId) { return Promise.resolve(); }
+                return fetch('/api/pos/cuentas/' + cuentaId + '/items')
+                    .then(function (r) { return r.json(); })
+                    .then(function (datos) {
+                        if (datos && datos.error) { mostrarError(datos.error); lineas = []; }
+                        else { lineas = datos || []; }
+                        dibujarItems();
+                        $c('cobroMonto').value = montoDeItems().toFixed(2);
+                        actualizarTotales();
+                    })
+                    .catch(function () { mostrarError('No se pudieron cargar los productos de la cuenta.'); });
+            }
+
+            /** Cambia entre cobrar por monto o por productos. */
+            function cambiarModo(nuevo) {
+                modo = nuevo;
+                partesTotal = 0; parteNum = 1;
+                document.querySelectorAll('#modalCobroMesa .cobro-modo').forEach(function (b) {
+                    b.classList.toggle('active', b.getAttribute('data-modo') === modo);
+                });
+                var porItems = modo === 'items';
+                $c('cobroItems').style.display = porItems ? 'block' : 'none';
+                $c('cobroDivision').classList.toggle('d-none', porItems); // d-flex de Bootstrap pisa display:none
+                $c('cobroMonto').readOnly = porItems;
+                if (porItems) { cargarItems(); } else { aplicarMontoSugerido(); }
+            }
+
             /** Monto sugerido segun la division: saldo repartido entre las partes que faltan. */
             function aplicarMontoSugerido() {
+                if (modo === 'items') {
+                    // En "por productos" el monto lo dan las unidades elegidas, no el saldo.
+                    cargarItems();
+                    return;
+                }
                 var restantes = partesTotal > 0 ? (partesTotal - parteNum + 1) : 1;
                 var monto = restantes <= 1 ? saldo : r2(saldo / restantes);
                 $c('cobroMonto').value = monto.toFixed(2);
@@ -148,7 +229,13 @@
             }
 
             function prepararModal(titulo) {
-                partesTotal = 0; parteNum = 1; pctPropina = null;
+                partesTotal = 0; parteNum = 1; pctPropina = null; modo = 'monto'; lineas = [];
+                $c('cobroItems').style.display = 'none';
+                $c('cobroDivision').classList.remove('d-none');
+                $c('cobroMonto').readOnly = false;
+                document.querySelectorAll('#modalCobroMesa .cobro-modo').forEach(function (b) {
+                    b.classList.toggle('active', b.getAttribute('data-modo') === 'monto');
+                });
                 $c('cobroMesaNum').textContent = titulo || '';
                 $c('cobroCargando').style.display = 'block';
                 $c('cobroCargando').textContent = 'Cargando cuenta...';
@@ -231,6 +318,7 @@
                     body: JSON.stringify({
                         metodo: 'EFECTIVO',
                         monto: num('cobroMonto'),
+                        items: modo === 'items' ? itemsElegidos() : null,
                         propina: num('cobroPropina'),
                         montoRecibido: recibido === '' ? null : recibido,
                         parte: partesTotal > 0 ? (parteNum + '/' + partesTotal) : null
@@ -279,6 +367,9 @@
                     pctPropina = parseInt(b.getAttribute('data-pct'));
                     actualizarTotales();
                 });
+            });
+            document.querySelectorAll('#modalCobroMesa .cobro-modo').forEach(function (b) {
+                b.addEventListener('click', function () { cambiarModo(b.getAttribute('data-modo')); });
             });
             $c('cobroMonto').addEventListener('input', function () {
                 partesTotal = 0; // un monto escrito a mano ya no es una parte igual

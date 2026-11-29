@@ -62,6 +62,46 @@ public class PagoServiceImpl implements IPagoService {
     }
 
     @Override
+    public List<com.choza.consumochoza.modelo.dto.ItemPendienteDTO> listarItemsPendientes(int idCuenta) {
+        try {
+            return webClient.get()
+                    .uri("/cuentas/{idCuenta}/pagos/items-pendientes", idCuenta)
+                    .retrieve()
+                    .bodyToMono(new org.springframework.core.ParameterizedTypeReference<
+                            List<com.choza.consumochoza.modelo.dto.ItemPendienteDTO>>() {})
+                    .block(TIMEOUT);
+        } catch (Exception e) {
+            log.warn("No se pudieron cargar los productos de la cuenta {}: {}", idCuenta, e.getMessage());
+            throw ApiErrorUtil.toApiException("No se pudieron cargar los productos de la cuenta.", e);
+        }
+    }
+
+    @Override
+    public PagoDTO registrarPagoPorItems(int idCuenta, List<Map<String, Integer>> items, double monto, double propina,
+            String metodo, String referencia, String usuario) {
+        Map<String, Object> body = Map.of(
+                "monto", monto,
+                "propina", propina,
+                "metodo", metodo,
+                "referencia", referencia == null ? "" : referencia,
+                "usuario", usuario,
+                "items", items
+        );
+
+        try {
+            return webClient.post()
+                    .uri("/cuentas/{idCuenta}/pagos", idCuenta)
+                    .bodyValue(body)
+                    .retrieve()
+                    .bodyToMono(PagoDTO.class)
+                    .block(TIMEOUT);
+        } catch (Exception e) {
+            log.warn("No se pudo registrar el pago por productos de la cuenta {}: {}", idCuenta, e.getMessage());
+            throw ApiErrorUtil.toApiException("No se pudo registrar el pago.", e);
+        }
+    }
+
+    @Override
     public List<PagoDTO> listarPorCuenta(int idCuenta) {
         try {
             return webClient.get()
