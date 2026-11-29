@@ -6,7 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace ChozaMaui.ViewModels;
 
-/// <summary>Una tarifa de piscina con su contador de personas.</summary>
+/// <summary>Un producto del mostrador con su contador de unidades.</summary>
 public partial class TarifaItemViewModel : ObservableObject
 {
     private readonly Action _cambio;
@@ -35,6 +35,22 @@ public partial class TarifaItemViewModel : ObservableObject
     [RelayCommand] private void Restar() { if (Cantidad > 0) Cantidad--; }
 }
 
+/// <summary>Una seccion del mostrador (categoria): Piscina, Heladeria...</summary>
+public partial class SeccionViewModel : ObservableObject
+{
+    public SeccionViewModel(int idcategoria, string nombre)
+    {
+        Idcategoria = idcategoria;
+        Nombre = nombre;
+    }
+
+    public int Idcategoria { get; }
+    public string Nombre { get; }
+
+    [ObservableProperty] private bool seleccionada;
+}
+
+/// <summary>Venta de mostrador: servicios sin inventario cobrados en caja, agrupados por seccion.</summary>
 public partial class VentaPiscinaViewModel : ObservableObject
 {
     private readonly VentaApiService _api;
@@ -53,7 +69,18 @@ public partial class VentaPiscinaViewModel : ObservableObject
         _session = session;
     }
 
+    /// <summary>Todos los productos (los totales cuentan lo elegido en cualquier seccion).</summary>
     public ObservableCollection<TarifaItemViewModel> Tarifas { get; } = [];
+
+    /// <summary>Los de la seccion elegida.</summary>
+    public ObservableCollection<TarifaItemViewModel> TarifasVisibles { get; } = [];
+
+    public ObservableCollection<SeccionViewModel> Secciones { get; } = [];
+
+    /// <summary>Con una sola seccion no hace falta mostrar el selector.</summary>
+    public bool HaySecciones => Secciones.Count > 1;
+
+    private int? _seccionActual;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PuedeCobrar))]
@@ -81,12 +108,12 @@ public partial class VentaPiscinaViewModel : ObservableObject
 
     public string NombreUsuario => _session.NombreCompleto ?? _session.Username ?? "Cajero";
 
-    public int TotalPersonas => Tarifas.Sum(t => t.Cantidad);
+    public int TotalArticulos => Tarifas.Sum(t => t.Cantidad);
     public double Total => Tarifas.Sum(t => t.Subtotal);
     public string TotalTexto => $"${Total:0.00}";
-    public string ResumenTexto => TotalPersonas == 0
-        ? "Selecciona las entradas"
-        : $"{TotalPersonas} {(TotalPersonas == 1 ? "persona" : "personas")}";
+    public string ResumenTexto => TotalArticulos == 0
+        ? "Selecciona los productos"
+        : $"{TotalArticulos} {(TotalArticulos == 1 ? "artículo" : "artículos")}";
 
     public bool EsEfectivo => MetodoPago == "EFECTIVO";
     public bool EsTarjeta => MetodoPago == "TARJETA";
@@ -132,10 +159,12 @@ public partial class VentaPiscinaViewModel : ObservableObject
                 if (previas.TryGetValue(p.Idproducto, out var cant)) item.Cantidad = cant;
                 Tarifas.Add(item);
             }
+
+            await ArmarSeccionesAsync();
             NotificarTotales();
 
             if (Tarifas.Count == 0)
-                Informar("No hay tarifas de piscina configuradas. Crea productos de la categoría Piscina sin control de stock.", true);
+                Informar("No hay productos de mostrador. Crea productos sin control de inventario en una categoría (Piscina, Heladería…).", true);
             else
                 Mensaje = string.Empty;
 
@@ -149,6 +178,49 @@ public partial class VentaPiscinaViewModel : ObservableObject
         {
             IsBusy = false;
         }
+    }
+
+    /// <summary>Una seccion por categoria que tenga productos; conserva la elegida al refrescar.</summary>
+    private async Task ArmarSeccionesAsync()
+    {
+        var nombres = new Dictionary<int, string>();
+        try
+        {
+            foreach (var c in await _api.GetCategoriasAsync()) nombres[c.Idcategoria] = c.Nombre;
+        }
+        catch
+        {
+            // sin nombres de categoria se muestran todos los productos juntos
+        }
+
+        Secciones.Clear();
+        foreach (var grupo in Tarifas.GroupBy(t => t.Producto.CategoriaId)
+                     .OrderBy(g => nombres.GetValueOrDefault(g.Key, string.Empty), StringComparer.CurrentCultureIgnoreCase))
+        {
+            Secciones.Add(new SeccionViewModel(grupo.Key, nombres.GetValueOrDefault(grupo.Key, "Otros")));
+        }
+
+        if (_seccionActual is null || Secciones.All(s => s.Idcategoria != _seccionActual))
+            _seccionActual = Secciones.FirstOrDefault()?.Idcategoria;
+
+        AplicarSeccion();
+        OnPropertyChanged(nameof(HaySecciones));
+    }
+
+    private void AplicarSeccion()
+    {
+        foreach (var s in Secciones) s.Seleccionada = s.Idcategoria == _seccionActual;
+
+        TarifasVisibles.Clear();
+        foreach (var t in Tarifas.Where(t => _seccionActual is null || t.Producto.CategoriaId == _seccionActual))
+            TarifasVisibles.Add(t);
+    }
+
+    [RelayCommand]
+    private void SeleccionarSeccion(SeccionViewModel seccion)
+    {
+        _seccionActual = seccion.Idcategoria;
+        AplicarSeccion();
     }
 
     [RelayCommand]
@@ -208,7 +280,7 @@ public partial class VentaPiscinaViewModel : ObservableObject
             var ruta = await _receipt.GenerarReciboPedidoAsync(pedido, _session.NombreCompleto ?? _session.Username ?? "");
             await Share.Default.RequestAsync(new ShareFileRequest
             {
-                Title = $"Ticket piscina #{pedido.Idpedido}",
+                Title = $"Ticket de venta #{pedido.Idpedido}",
                 File = new ShareFile(ruta, "application/pdf")
             });
         }
@@ -220,7 +292,7 @@ public partial class VentaPiscinaViewModel : ObservableObject
 
     private void NotificarTotales()
     {
-        OnPropertyChanged(nameof(TotalPersonas));
+        OnPropertyChanged(nameof(TotalArticulos));
         OnPropertyChanged(nameof(Total));
         OnPropertyChanged(nameof(TotalTexto));
         OnPropertyChanged(nameof(ResumenTexto));

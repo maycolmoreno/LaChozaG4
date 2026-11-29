@@ -28,8 +28,8 @@
             <ShellContent ContentTemplate="{DataTemplate views:PedidosPage}" Route="pedidos" />
         </Tab>
 
-        <!-- 3: Venta de piscina -->
-        <Tab Title="Piscina">
+        <!-- 3: Venta de mostrador (piscina, heladería...) -->
+        <Tab Title="Mostrador">
             <ShellContent ContentTemplate="{DataTemplate views:VentaPiscinaPage}" Route="piscina" />
         </Tab>
 

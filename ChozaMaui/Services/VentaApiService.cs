@@ -5,7 +5,7 @@ using ChozaMaui.Models;
 namespace ChozaMaui.Services;
 
 /// <summary>
-/// Venta directa de servicios cobrada en caja (ingreso a la piscina).
+/// Venta directa de mostrador cobrada en caja (ingreso a la piscina, heladeria, etc.).
 /// </summary>
 public class VentaApiService
 {
@@ -30,7 +30,7 @@ public class VentaApiService
         return client;
     }
 
-    /// <summary>Productos de tipo servicio (sin inventario) activos: tarifas de piscina.</summary>
+    /// <summary>Productos de tipo servicio (sin inventario) activos: lo que se vende en el mostrador.</summary>
     public async Task<List<ProductoResponse>> GetTarifasAsync()
     {
         var client = CreateClient();
@@ -39,6 +39,13 @@ public class VentaApiService
             .Where(p => !p.ControlaStock && p.Estado)
             .OrderByDescending(p => p.Precio)
             .ToList();
+    }
+
+    /// <summary>Categorias (secciones del mostrador: Piscina, Heladeria...) para agrupar los productos.</summary>
+    public async Task<List<CategoriaResponse>> GetCategoriasAsync()
+    {
+        var client = CreateClient();
+        return await client.GetFromJsonAsync<List<CategoriaResponse>>("/api/categorias") ?? [];
     }
 
     public async Task<PedidoResponse> RegistrarVentaAsync(VentaDirectaRequest request)

@@ -23,7 +23,7 @@
                    VerticalOptions="Center" Margin="0,0,10,0" />
 
             <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
-                <Label Text="Ingreso a piscina"
+                <Label Text="Venta de mostrador"
                        FontSize="17" FontAttributes="Bold" TextColor="White" />
                 <Label Text="{Binding NombreUsuario}"
                        FontSize="12" TextColor="#FFE3D0" />
@@ -47,9 +47,31 @@
                            FontSize="13" TextColor="#B91C1C" />
                 </Border>
 
-                <!-- Tarifas -->
+                <!-- Secciones: Piscina, Heladería... (solo si hay más de una) -->
+                <ScrollView Orientation="Horizontal"
+                            HorizontalScrollBarVisibility="Never"
+                            IsVisible="{Binding HaySecciones}">
+                    <HorizontalStackLayout Spacing="8"
+                                           BindableLayout.ItemsSource="{Binding Secciones}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SeccionViewModel">
+                                <Button Text="{Binding Nombre}"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.SeleccionarSeccionCommand}"
+                                        CommandParameter="{Binding .}"
+                                        HeightRequest="42"
+                                        CornerRadius="21"
+                                        Padding="18,0"
+                                        FontAttributes="Bold"
+                                        BackgroundColor="{Binding Seleccionada, Converter={StaticResource BoolToColorConverter}, ConverterParameter='#F97316|#E2E8F0'}"
+                                        TextColor="{Binding Seleccionada, Converter={StaticResource BoolToColorConverter}, ConverterParameter='#FFFFFF|#0F172A'}" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </HorizontalStackLayout>
+                </ScrollView>
+
+                <!-- Productos de la sección elegida -->
                 <VerticalStackLayout Spacing="10"
-                                     BindableLayout.ItemsSource="{Binding Tarifas}">
+                                     BindableLayout.ItemsSource="{Binding TarifasVisibles}">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="vm:TarifaItemViewModel">
                             <Border BackgroundColor="White" Stroke="#E2E8F0" StrokeThickness="1"
