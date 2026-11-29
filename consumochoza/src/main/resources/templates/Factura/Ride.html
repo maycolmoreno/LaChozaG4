@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title th:text="'Factura ' + ${ride.numero}">Factura</title>
+    <style>
+        body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; background: #eef1ef; font-size: 12px; }
+        .hoja { max-width: 800px; margin: 16px auto; background: #fff; padding: 22px 26px; border: 1px solid #ccc; }
+        .barra { max-width: 800px; margin: 12px auto 0; display: flex; gap: 8px; justify-content: flex-end; }
+        .barra a, .barra button { font: inherit; padding: 8px 14px; border: 1px solid #12372D; background: #12372D; color: #fff; border-radius: 6px; cursor: pointer; text-decoration: none; }
+        .barra a.sec { background: #fff; color: #12372D; }
+        .cabecera { display: flex; gap: 16px; }
+        .cabecera > div { flex: 1; border: 1px solid #333; border-radius: 6px; padding: 10px 12px; }
+        h1 { font-size: 16px; margin: 0 0 6px; }
+        h2 { font-size: 14px; margin: 0 0 8px; }
+        .fila { margin: 3px 0; }
+        .clave { font-family: "Courier New", monospace; font-size: 11px; word-break: break-all; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #333; padding: 4px 6px; }
+        th { background: #f0f0f0; text-align: left; }
+        td.n, th.n { text-align: right; }
+        .totales { width: 52%; margin-left: auto; }
+        .nota { margin-top: 12px; font-size: 11px; }
+        .prueba { margin-top: 10px; padding: 6px 10px; background: #fff3cd; border: 1px solid #e0c36a; border-radius: 4px; }
+        @media print {
+            body { background: #fff; }
+            .hoja { border: none; margin: 0; padding: 0; max-width: none; }
+            .barra { display: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="barra">
+    <a class="sec" th:href="@{/facturas}">Volver</a>
+    <button type="button" onclick="window.print()">Imprimir</button>
+</div>
+
+<div class="hoja">
+    <div class="cabecera">
+        <div>
+            <h1 th:text="${ride.razonSocial}"></h1>
+            <div class="fila" th:if="${ride.nombreComercial != null and ride.nombreComercial != ''}"><strong>Nombre comercial:</strong> <span th:text="${ride.nombreComercial}"></span></div>
+            <div class="fila"><strong>Dirección matriz:</strong> <span th:text="${ride.direccionMatriz}"></span></div>
+            <div class="fila"><strong>Obligado a llevar contabilidad:</strong> NO</div>
+            <div class="fila" th:if="${ride.contribuyenteRimpe != null and ride.contribuyenteRimpe != ''}"><strong th:text="${ride.contribuyenteRimpe}"></strong></div>
+        </div>
+        <div>
+            <h2>R.U.C.: <span th:text="${ride.ruc}"></span></h2>
+            <h1>FACTURA No. <span th:text="${ride.numero}"></span></h1>
+            <div class="fila"><strong>Número de autorización:</strong></div>
+            <div class="clave" th:text="${f.numeroAutorizacion != null} ? ${f.numeroAutorizacion} : 'PENDIENTE DE AUTORIZACIÓN'"></div>
+            <div class="fila" th:if="${f.fechaAutorizacion != null}"><strong>Fecha y hora de autorización:</strong>
+                <span th:text="${#temporals.format(f.fechaAutorizacion, 'dd/MM/yyyy HH:mm:ss')}"></span></div>
+            <div class="fila"><strong>Ambiente:</strong> <span th:text="${ride.ambiente}"></span></div>
+            <div class="fila"><strong>Emisión:</strong> NORMAL</div>
+            <div class="fila"><strong>Clave de acceso:</strong></div>
+            <div class="clave" th:text="${ride.claveAcceso}"></div>
+        </div>
+    </div>
+
+    <div th:if="${ride.ambiente == 'PRUEBAS'}" class="prueba">Comprobante emitido en el ambiente de <strong>PRUEBAS</strong>: no tiene validez tributaria.</div>
+
+    <table>
+        <tr><td><strong>Razón social / nombres:</strong> <span th:text="${ride.razonSocialComprador}"></span></td>
+            <td><strong>Identificación:</strong> <span th:text="${ride.identificacionComprador}"></span></td></tr>
+        <tr><td><strong>Fecha de emisión:</strong> <span th:text="${ride.fechaEmision}"></span></td>
+            <td><strong>Dirección:</strong> <span th:text="${ride.direccionComprador}"></span></td></tr>
+    </table>
+
+    <table>
+        <thead>
+        <tr><th>Código</th><th class="n">Cant.</th><th>Descripción</th><th class="n">P. unitario</th><th class="n">Descuento</th><th class="n">Total</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="l : ${ride.detalles}">
+            <td th:text="${l.codigo}"></td>
+            <td class="n" th:text="${l.cantidad}"></td>
+            <td th:text="${l.descripcion}"></td>
+            <td class="n" th:text="${l.precioUnitario}"></td>
+            <td class="n" th:text="${l.descuento}"></td>
+            <td class="n" th:text="${l.total}"></td>
+        </tr>
+        </tbody>
+    </table>
+
+    <table class="totales">
+        <tr th:each="s : ${ride.subtotales}"><td th:text="${s.etiqueta}"></td><td class="n" th:text="${s.valor}"></td></tr>
+        <tr><td>SUBTOTAL SIN IMPUESTOS</td><td class="n" th:text="${ride.totalSinImpuestos}"></td></tr>
+        <tr th:each="i : ${ride.impuestos}"><td th:text="${i.etiqueta}"></td><td class="n" th:text="${i.valor}"></td></tr>
+        <tr><td><strong>VALOR TOTAL</strong></td><td class="n"><strong th:text="${ride.importeTotal}"></strong></td></tr>
+    </table>
+
+    <table class="totales">
+        <thead><tr><th>Forma de pago</th><th class="n">Valor</th></tr></thead>
+        <tr th:each="p : ${ride.pagos}"><td th:text="${p.etiqueta}"></td><td class="n" th:text="${p.valor}"></td></tr>
+    </table>
+
+    <div class="nota" th:if="${!#lists.isEmpty(ride.adicional)}">
+        <strong>Información adicional</strong>
+        <div th:each="a : ${ride.adicional}"><span th:text="${a.etiqueta}"></span>: <span th:text="${a.valor}"></span></div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!--
+    Ventana para emitir la factura de una cuenta ya cobrada.
+    Uso: <div th:replace="~{Fragmentos/FacturaModal :: facturaModal}"></div>
+    Funcion global: abrirFactura(idCuenta, titulo, nombre, identificacion, email, direccion)
+    (los datos del cliente de la cuenta son opcionales y solo se usan si se toca "Usar datos del cliente").
+-->
+<th:block th:fragment="facturaModal">
+    <input type="hidden" id="facCsrf" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+    <div class="modal fade" id="facturaModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-receipt me-2"></i>Facturar <span id="facTitulo"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="facFormulario">
+                        <p class="text-muted small mb-3">Sin identificación se factura a <strong>consumidor final</strong> (hasta $50).
+                            Para una factura con datos, escribe la cédula, el RUC o el pasaporte del cliente.</p>
+
+                        <button type="button" class="btn btn-sm btn-outline-secondary mb-3" id="facUsarCliente" style="display:none;">
+                            <i class="bi bi-person-check"></i> Usar datos del cliente de la cuenta
+                        </button>
+
+                        <div class="mb-2">
+                            <label class="form-label mb-1" for="facIdent">Cédula, RUC o pasaporte</label>
+                            <input type="text" id="facIdent" class="form-control" maxlength="20" placeholder="Vacío = consumidor final" />
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label mb-1" for="facNombre">Nombre o razón social</label>
+                            <input type="text" id="facNombre" class="form-control" maxlength="300" />
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label mb-1" for="facEmail">Correo</label>
+                                <input type="email" id="facEmail" class="form-control" maxlength="150" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label mb-1" for="facTelefono">Teléfono</label>
+                                <input type="text" id="facTelefono" class="form-control" maxlength="20" />
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label mb-1" for="facDireccion">Dirección</label>
+                            <input type="text" id="facDireccion" class="form-control" maxlength="300" />
+                        </div>
+                    </div>
+
+                    <div id="facEnviando" class="text-center py-4" style="display:none;">
+                        <div class="spinner-border text-success mb-3" role="status"></div>
+                        <div class="fw-semibold">Enviando la factura al SRI…</div>
+                        <small class="text-muted">Puede tardar unos segundos. No cierres esta ventana.</small>
+                    </div>
+
+                    <div id="facResultado" style="display:none;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="facCerrar">Cerrar</button>
+                    <button type="button" class="btn btn-success" id="facEmitir"><i class="bi bi-send-check"></i> Emitir factura</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var cuentaActual = null;
+            var cliente = null;
+            function $f(id) { return document.getElementById(id); }
+            function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML; }
+
+            window.abrirFactura = function (idCuenta, titulo, nombre, identificacion, email, direccion) {
+                cuentaActual = idCuenta;
+                cliente = (identificacion ? { nombre: nombre, ident: identificacion, email: email, direccion: direccion } : null);
+                $f('facTitulo').textContent = titulo || ('cuenta #' + idCuenta);
+                ['facIdent', 'facNombre', 'facEmail', 'facTelefono', 'facDireccion'].forEach(function (i) { $f(i).value = ''; });
+                $f('facUsarCliente').style.display = cliente ? 'inline-block' : 'none';
+                $f('facFormulario').style.display = 'block';
+                $f('facEnviando').style.display = 'none';
+                $f('facResultado').style.display = 'none';
+                $f('facEmitir').style.display = 'inline-block';
+                $f('facEmitir').disabled = false;
+                $f('facCerrar').textContent = 'Cerrar';
+                var el = $f('facturaModal');
+                (bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el)).show();
+            };
+
+            $f('facUsarCliente').addEventListener('click', function () {
+                if (!cliente) return;
+                $f('facIdent').value = cliente.ident || '';
+                $f('facNombre').value = cliente.nombre || '';
+                $f('facEmail').value = cliente.email || '';
+                $f('facDireccion').value = cliente.direccion || '';
+            });
+
+            function mostrar(clase, icono, html) {
+                var r = $f('facResultado');
+                r.className = 'alert alert-' + clase;
+                r.innerHTML = '<i class="bi ' + icono + ' me-2"></i>' + html;
+                r.style.display = 'block';
+            }
+
+            $f('facEmitir').addEventListener('click', function () {
+                var cuerpo = {
+                    identificacion: $f('facIdent').value.trim(),
+                    razonSocial: $f('facNombre').value.trim(),
+                    email: $f('facEmail').value.trim(),
+                    telefono: $f('facTelefono').value.trim(),
+                    direccion: $f('facDireccion').value.trim()
+                };
+                $f('facFormulario').style.display = 'none';
+                $f('facResultado').style.display = 'none';
+                $f('facEnviando').style.display = 'block';
+                $f('facEmitir').disabled = true;
+
+                fetch('/api/facturas/cuenta/' + cuentaActual, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': $f('facCsrf').value },
+                    body: JSON.stringify(cuerpo)
+                }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, datos: j }; }); })
+                  .then(function (res) {
+                    $f('facEnviando').style.display = 'none';
+                    if (!res.ok || res.datos.error) {
+                        $f('facFormulario').style.display = 'block';
+                        $f('facEmitir').disabled = false;
+                        mostrar('danger', 'bi-x-circle-fill', esc(res.datos.error || 'No se pudo emitir la factura.'));
+                        return;
+                    }
+                    var f = res.datos;
+                    var enlace = ' <a href="/facturas/' + f.idfactura + '/ride" target="_blank" class="alert-link">Ver e imprimir</a>';
+                    $f('facEmitir').style.display = 'none';
+                    $f('facCerrar').textContent = 'Listo';
+                    if (f.estado === 'AUTORIZADA') {
+                        mostrar('success', 'bi-check-circle-fill', 'Factura <strong>' + esc(f.numero) + '</strong> autorizada por el SRI.' + enlace);
+                    } else if (f.estado === 'RECHAZADA') {
+                        mostrar('danger', 'bi-x-circle-fill', 'El SRI rechazó la factura <strong>' + esc(f.numero) + '</strong>: ' + esc(f.mensajes) +
+                            '<br><small>Corrige el motivo y emite una nueva.</small>');
+                    } else {
+                        mostrar('warning', 'bi-hourglass-split', 'La factura <strong>' + esc(f.numero) + '</strong> quedó guardada pero el SRI aún no la autoriza. ' +
+                            'Puedes reintentar desde <a href="/facturas" class="alert-link">Facturas</a>.' + enlace);
+                    }
+                  })
+                  .catch(function () {
+                    $f('facEnviando').style.display = 'none';
+                    $f('facFormulario').style.display = 'block';
+                    $f('facEmitir').disabled = false;
+                    mostrar('danger', 'bi-x-circle-fill', 'No se pudo comunicar con el servidor. Revisa la conexión e inténtalo de nuevo.');
+                  });
+            });
+        })();
+    </script>
+</th:block>

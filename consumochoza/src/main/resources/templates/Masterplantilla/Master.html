@@ -129,6 +129,11 @@
 						</a></li>
 
 						<li class="sidebar-item" sec:authorize="hasAnyRole('ADMIN','CAJERO')"><a
+							th:href="@{/facturas}" class="sidebar-link"> <i
+								class="bi bi-receipt"></i> <span class="hide-menu">Facturas</span>
+						</a></li>
+
+						<li class="sidebar-item" sec:authorize="hasAnyRole('ADMIN','CAJERO')"><a
 							th:href="@{/caja}" class="sidebar-link"> <i
 								class="bi bi-safe2-fill"></i> <span class="hide-menu">Caja</span>
 						</a></li>

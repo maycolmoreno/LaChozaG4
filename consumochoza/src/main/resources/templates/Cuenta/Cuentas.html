@@ -125,6 +125,12 @@
                                         class="btn btn-success btn-sm" title="Cobrar">
                                     <i class="bi bi-cash"></i> Cobrar
                                 </button>
+                                <button type="button" th:if="${c.estado == 'PAGADA'}"
+                                        th:attr="data-id=${c.idcuenta},data-titulo=${c.mesa != null ? 'Mesa ' + c.mesa.numero : 'Cuenta #' + c.idcuenta},data-nombre=${c.cliente != null ? c.cliente.nombre : ''},data-ident=${c.cliente != null ? c.cliente.cedula : ''},data-email=${c.cliente != null ? c.cliente.email : ''},data-dir=${c.cliente != null ? c.cliente.direccion : ''}"
+                                        onclick="abrirFactura(this.dataset.id, this.dataset.titulo, this.dataset.nombre, this.dataset.ident, this.dataset.email, this.dataset.dir)"
+                                        class="btn btn-outline-success btn-sm" title="Emitir factura electrónica">
+                                    <i class="bi bi-receipt"></i> Facturar
+                                </button>
                                 <form th:action="@{'/cuentas/anular/' + ${c.idcuenta}}" method="post" style="display:inline" th:if="${c.estado == 'ABIERTA'}">                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />                                    <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('¿Anular esta cuenta?');" title="Anular">
                                         <i class="bi bi-x-circle"></i>
                                     </button>
@@ -147,6 +153,8 @@
 
     <!-- Ventana de cobro compartida con el mapa de mesas -->
     <div th:replace="~{Fragmentos/CobroModal :: cobroModal}"></div>
+    <!-- Ventana para emitir la factura electrónica de una cuenta pagada -->
+    <div th:replace="~{Fragmentos/FacturaModal :: facturaModal}"></div>
 </div>
 </body>
 </html>

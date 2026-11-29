@@ -95,6 +95,11 @@ class SeguridadPorRolTest {
                 rutaGet("/cliente", "ADMIN"),
                 rutaGet("/mesa", "ADMIN"),
                 rutaGet("/comedor", "ADMIN"),
+                rutaGet("/facturas", "ADMIN", "CAJERO"),
+                rutaGet("/facturas/1/ride", "ADMIN", "CAJERO"),
+                rutaGet("/facturas/1/xml", "ADMIN", "CAJERO"),
+                rutaPost("/facturas/1/reintentar", "ADMIN", "CAJERO"),
+                rutaPost("/api/facturas/cuenta/1", "ADMIN", "CAJERO"),
                 rutaGet("/negocio", "ADMIN"),
                 rutaPost("/negocio/guardar", "ADMIN"),
                 rutaGet("/reportes", "ADMIN"));
