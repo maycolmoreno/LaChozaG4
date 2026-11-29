@@ -45,8 +45,14 @@ public class NegocioServiceImpl implements INegocioService {
 
     @Override
     public NegocioDTO actualizar(NegocioDTO negocio) {
-        var guardado = webClient.put().uri(ENDPOINT).bodyValue(negocio).retrieve()
-                .bodyToMono(NegocioDTO.class).block(TIMEOUT);
+        NegocioDTO guardado;
+        try {
+            guardado = webClient.put().uri(ENDPOINT).bodyValue(negocio).retrieve()
+                    .bodyToMono(NegocioDTO.class).block(TIMEOUT);
+        } catch (Exception e) {
+            log.warn("No se pudieron guardar los ajustes del negocio: {}", e.getMessage());
+            throw ApiErrorUtil.toApiException("No se pudieron guardar los ajustes del negocio.", e);
+        }
         if (guardado != null) {
             guardarEnCache(guardado);
         }

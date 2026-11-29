@@ -15,4 +15,7 @@ public class ProductoDTO {
     private int categoriaId;
     /** false = servicio sin inventario ni preparacion (p. ej. entrada a la piscina). */
     private boolean controlaStock = true;
+
+    /** Porcentaje de IVA que ya incluye el precio. */
+    private double tarifaIva = 15.0;
 }

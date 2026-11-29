@@ -172,6 +172,15 @@ public class PosApiControlador {
             resp.put("mesa", cuenta.getMesa() != null ? cuenta.getMesa().getNumero() : null);
             resp.put("cliente", cuenta.getCliente() != null ? cuenta.getCliente().getNombre() : null);
             resp.put("pedidosEnProceso", pedidosEnProceso);
+            try {
+                var iva = cuentaService.obtenerDesgloseIva(id);
+                if (iva != null) {
+                    resp.put("iva", iva.getTotalIva());
+                    resp.put("subtotalSinIva", iva.getSubtotalSinIva());
+                }
+            } catch (Exception ignorado) {
+                // el desglose es informativo: si falla no impide cobrar
+            }
             return ResponseEntity.ok(resp);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", mensajeDe(e)));

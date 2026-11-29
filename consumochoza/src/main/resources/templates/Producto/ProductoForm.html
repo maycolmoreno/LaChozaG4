@@ -38,6 +38,12 @@
                             <input type="number" class="form-control" id="precio"
                                    th:field="*{precio}" step="0.01" min="0" required placeholder="0.00" />
                             <div class="invalid-feedback">El precio es obligatorio y debe ser válido.</div>
+                            <div class="mt-2">
+                                <label for="tarifaIva" class="form-label mb-1">IVA incluido en el precio (%)</label>
+                                <input type="number" class="form-control" id="tarifaIva" th:field="*{tarifaIva}"
+                                       step="0.01" min="0" max="100" required style="max-width: 140px;" />
+                                <small class="text-muted">El precio ya incluye el IVA. Pon 0 si el producto no lo lleva.</small>
+                            </div>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label for="stockActual" class="form-label">Stock Actual</label>

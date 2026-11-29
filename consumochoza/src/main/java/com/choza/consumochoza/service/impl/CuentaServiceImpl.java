@@ -61,6 +61,15 @@ public class CuentaServiceImpl implements ICuentaService {
     }
 
     @Override
+    public com.choza.consumochoza.modelo.dto.DesgloseIvaDTO obtenerDesgloseIva(int id) {
+        return webClient.get()
+                .uri(ENDPOINT + "/{id}/iva", id)
+                .retrieve()
+                .bodyToMono(com.choza.consumochoza.modelo.dto.DesgloseIvaDTO.class)
+                .block(TIMEOUT);
+    }
+
+    @Override
     public CuentaDTO crearCuenta(int idMesa, int idCliente) {
         Map<String, Object> body = Map.of(
                 "idMesa", idMesa,

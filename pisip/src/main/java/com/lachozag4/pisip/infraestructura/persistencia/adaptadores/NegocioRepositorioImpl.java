@@ -18,7 +18,8 @@ public class NegocioRepositorioImpl implements INegocioRepositorio {
 	@Override
 	public Negocio obtener() {
 		return jpaRepository.findById(ID).map(this::aDominio)
-				.orElseGet(() -> new Negocio("Mi negocio", "Restaurante", null, "$", null));
+				.orElseGet(() -> new Negocio("Mi negocio", "Restaurante", null, "$", null, null, null, null, "001", "001",
+						"Contribuyente Régimen RIMPE", 1));
 	}
 
 	@Override
@@ -30,10 +31,19 @@ public class NegocioRepositorioImpl implements INegocioRepositorio {
 		jpa.setLogoUrl(negocio.getLogoUrl());
 		jpa.setSimboloMoneda(negocio.getSimboloMoneda());
 		jpa.setPieComprobante(negocio.getPieComprobante());
+		jpa.setRuc(negocio.getRuc());
+		jpa.setRazonSocial(negocio.getRazonSocial());
+		jpa.setDireccionMatriz(negocio.getDireccionMatriz());
+		jpa.setEstablecimiento(negocio.getEstablecimiento());
+		jpa.setPuntoEmision(negocio.getPuntoEmision());
+		jpa.setLeyendaRegimen(negocio.getLeyendaRegimen());
+		jpa.setAmbiente((short) negocio.getAmbiente());
 		return aDominio(jpaRepository.save(jpa));
 	}
 
 	private Negocio aDominio(NegocioJpa j) {
-		return new Negocio(j.getNombre(), j.getTipo(), j.getLogoUrl(), j.getSimboloMoneda(), j.getPieComprobante());
+		return new Negocio(j.getNombre(), j.getTipo(), j.getLogoUrl(), j.getSimboloMoneda(), j.getPieComprobante(),
+				j.getRuc(), j.getRazonSocial(), j.getDireccionMatriz(), j.getEstablecimiento(), j.getPuntoEmision(),
+				j.getLeyendaRegimen(), j.getAmbiente());
 	}
 }

@@ -23,4 +23,25 @@ public class NegocioRequestDTO {
 
 	@Size(max = 200, message = "El pie del comprobante debe tener como máximo 200 caracteres")
 	private String pieComprobante;
+
+	@Size(max = 13, message = "El RUC debe tener 13 dígitos")
+	private String ruc;
+
+	@Size(max = 200, message = "La razón social debe tener como máximo 200 caracteres")
+	private String razonSocial;
+
+	@Size(max = 300, message = "La dirección debe tener como máximo 300 caracteres")
+	private String direccionMatriz;
+
+	@Size(max = 3, message = "El establecimiento debe tener 3 dígitos")
+	private String establecimiento;
+
+	@Size(max = 3, message = "El punto de emisión debe tener 3 dígitos")
+	private String puntoEmision;
+
+	@Size(max = 100, message = "La leyenda debe tener como máximo 100 caracteres")
+	private String leyendaRegimen;
+
+	/** 1 = pruebas, 2 = producción. */
+	private int ambiente = 1;
 }

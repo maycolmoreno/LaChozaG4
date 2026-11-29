@@ -59,6 +59,48 @@
                         <input type="text" class="form-control" id="pieComprobante" th:field="*{pieComprobante}"
                                maxlength="200" placeholder="Ej: Gracias por su visita" />
                     </div>
+                    <hr class="my-4" />
+                    <h5 class="mb-1">Datos para facturar</h5>
+                    <p class="text-muted small">Los usa la factura electrónica del SRI. Puedes dejarlos vacíos hasta que empieces a facturar.</p>
+                    <div class="row">
+                        <div class="col-md-5 mb-3">
+                            <label for="ruc" class="form-label">RUC</label>
+                            <input type="text" class="form-control" id="ruc" th:field="*{ruc}"
+                                   maxlength="13" inputmode="numeric" placeholder="13 dígitos" />
+                        </div>
+                        <div class="col-md-7 mb-3">
+                            <label for="razonSocial" class="form-label">Razón social</label>
+                            <input type="text" class="form-control" id="razonSocial" th:field="*{razonSocial}" maxlength="200" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="direccionMatriz" class="form-label">Dirección de la matriz</label>
+                        <input type="text" class="form-control" id="direccionMatriz" th:field="*{direccionMatriz}" maxlength="300" />
+                    </div>
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label for="establecimiento" class="form-label">Establecimiento</label>
+                            <input type="text" class="form-control" id="establecimiento" th:field="*{establecimiento}"
+                                   maxlength="3" inputmode="numeric" placeholder="001" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="puntoEmision" class="form-label">Punto de emisión</label>
+                            <input type="text" class="form-control" id="puntoEmision" th:field="*{puntoEmision}"
+                                   maxlength="3" inputmode="numeric" placeholder="001" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="ambiente" class="form-label">Ambiente</label>
+                            <select class="form-select" id="ambiente" th:field="*{ambiente}">
+                                <option value="1">Pruebas</option>
+                                <option value="2">Producción</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="leyendaRegimen" class="form-label">Leyenda del régimen</label>
+                        <input type="text" class="form-control" id="leyendaRegimen" th:field="*{leyendaRegimen}" maxlength="100" />
+                        <div class="form-text">Sale impresa en cada comprobante (ej. Contribuyente Régimen RIMPE).</div>
+                    </div>
                 </div>
                 <div class="form-modern-footer">
                     <a th:href="@{/}" class="btn btn-outline-secondary">

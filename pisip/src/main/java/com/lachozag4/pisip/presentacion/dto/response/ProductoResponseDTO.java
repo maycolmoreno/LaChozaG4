@@ -14,6 +14,7 @@ public class ProductoResponseDTO {
 	private String thumbnailUrl;
 	private boolean estado;
 	private boolean controlaStock;
+	private double tarifaIva;
 	private int categoriaId;
 
 }

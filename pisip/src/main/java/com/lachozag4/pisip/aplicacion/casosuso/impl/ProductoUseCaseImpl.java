@@ -40,6 +40,7 @@ public class ProductoUseCaseImpl implements IProductoUseCase {
                 producto.getThumbnailUrl(),
                 producto.isEstado(),
                 producto.isControlaStock(),
+                producto.getTarifaIva(),
                 categoria
         );
 
@@ -91,6 +92,7 @@ public class ProductoUseCaseImpl implements IProductoUseCase {
                 producto.getThumbnailUrl(),
                 producto.isEstado(),
                 producto.isControlaStock(),
+                producto.getTarifaIva(),
                 categoria
         );
 
@@ -119,6 +121,7 @@ public class ProductoUseCaseImpl implements IProductoUseCase {
                 producto.getThumbnailUrl(),
                 false, // estado = false (dado de baja)
                 producto.isControlaStock(),
+                producto.getTarifaIva(),
                 producto.getFkCategoria()
         );
         productoRepositorio.guardar(desactivado);

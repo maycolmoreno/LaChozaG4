@@ -31,6 +31,7 @@ public class ProductoRequestMapper {
                 dto.getThumbnailUrl(),
                 dto.isEstado(),
                 dto.isControlaStock(),
+                dto.getTarifaIva(),
                 null // La categoría se resuelve en el caso de uso
         );
     }

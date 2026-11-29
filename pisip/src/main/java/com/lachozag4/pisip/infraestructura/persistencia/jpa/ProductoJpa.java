@@ -52,6 +52,9 @@ public class ProductoJpa implements Serializable {
 	@Column(name = "controla_stock", nullable = false)
 	private boolean controlaStock = true;
 
+	@Column(name = "tarifa_iva", nullable = false)
+	private double tarifaIva = 15.0;
+
 	@ManyToOne
 	@JoinColumn(name = "fkCategoriaId", nullable = false)
 	private CategoriaJpa fkCategoriaId;

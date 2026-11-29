@@ -31,6 +31,11 @@ public class ProductoRequestDTO {
 	/** false = servicio sin inventario (ej. ingreso a piscina). Por defecto true. */
 	private boolean controlaStock = true;
 
+	/** Porcentaje de IVA que ya incluye el precio. */
+	@jakarta.validation.constraints.DecimalMin(value = "0", message = "La tarifa de IVA no puede ser negativa")
+	@jakarta.validation.constraints.DecimalMax(value = "100", message = "La tarifa de IVA no puede superar 100")
+	private double tarifaIva = 15.0;
+
 	@Min(value = 1, message = "La categoría es obligatoria")
 	private int categoriaId;
 

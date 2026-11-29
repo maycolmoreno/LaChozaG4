@@ -13,4 +13,11 @@ public class NegocioResponseDTO {
 	private String logoUrl;
 	private String simboloMoneda;
 	private String pieComprobante;
+	private String ruc;
+	private String razonSocial;
+	private String direccionMatriz;
+	private String establecimiento;
+	private String puntoEmision;
+	private String leyendaRegimen;
+	private int ambiente;
 }

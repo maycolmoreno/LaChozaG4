@@ -15,6 +15,7 @@ public class Producto implements Serializable {
 	private final String thumbnailUrl;
     private final boolean estado;
     private final boolean controlaStock;
+    private final double tarifaIva;
 	private Categoria fkCategoria;
 
 	
@@ -25,9 +26,17 @@ public class Producto implements Serializable {
 		this(idproducto, nombre, precio, stockActual, descripcion, imagenUrl, thumbnailUrl, estado, true, fkCategoria);
 	}
 
-	@Default
+	/** Constructor de compatibilidad: tarifa general de IVA. */
 	public Producto(int idproducto, String nombre, double precio, int stockActual, String descripcion, String imagenUrl,
 			String thumbnailUrl, boolean estado, boolean controlaStock, Categoria fkCategoria) {
+		this(idproducto, nombre, precio, stockActual, descripcion, imagenUrl, thumbnailUrl, estado, controlaStock,
+				com.lachozag4.pisip.dominio.servicios.CalculoIva.TARIFA_GENERAL, fkCategoria);
+	}
+
+	@Default
+	public Producto(int idproducto, String nombre, double precio, int stockActual, String descripcion, String imagenUrl,
+			String thumbnailUrl, boolean estado, boolean controlaStock, double tarifaIva, Categoria fkCategoria) {
+		this.tarifaIva = tarifaIva;
 		this.idproducto = idproducto;
 		this.nombre = nombre;
 		this.precio = precio;
@@ -38,6 +47,11 @@ public class Producto implements Serializable {
 		this.estado = estado;
 		this.controlaStock = controlaStock;
 		this.fkCategoria = fkCategoria;
+	}
+
+	/** Porcentaje de IVA que ya incluye el precio (15, 5, 0...). */
+	public double getTarifaIva() {
+		return tarifaIva;
 	}
 
 	public int getIdproducto() {
@@ -119,7 +133,7 @@ public class Producto implements Serializable {
                 "Stock insuficiente para " + nombre + ". Disponible: " + stockActual + ", Solicitado: " + cantidad);
         }
         return new Producto(idproducto, nombre, precio, stockActual - cantidad, 
-                descripcion, imagenUrl, thumbnailUrl, estado, controlaStock, fkCategoria);
+                descripcion, imagenUrl, thumbnailUrl, estado, controlaStock, tarifaIva, fkCategoria);
     }
 
     /**
@@ -127,7 +141,7 @@ public class Producto implements Serializable {
      */
     public Producto restaurarStock(int cantidad) {
         return new Producto(idproducto, nombre, precio, stockActual + cantidad, 
-                descripcion, imagenUrl, thumbnailUrl, estado, controlaStock, fkCategoria);
+                descripcion, imagenUrl, thumbnailUrl, estado, controlaStock, tarifaIva, fkCategoria);
     }
 
     @Override

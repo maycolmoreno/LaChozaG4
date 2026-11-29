@@ -31,11 +31,15 @@ public class NegocioControlador {
 	@PutMapping
 	public ResponseEntity<NegocioResponseDTO> actualizar(@Valid @RequestBody NegocioRequestDTO r) {
 		var negocio = negocioUseCase.actualizar(
-				new Negocio(r.getNombre(), r.getTipo(), r.getLogoUrl(), r.getSimboloMoneda(), r.getPieComprobante()));
+				new Negocio(r.getNombre(), r.getTipo(), r.getLogoUrl(), r.getSimboloMoneda(), r.getPieComprobante(),
+						r.getRuc(), r.getRazonSocial(), r.getDireccionMatriz(), r.getEstablecimiento(),
+						r.getPuntoEmision(), r.getLeyendaRegimen(), r.getAmbiente()));
 		return ResponseEntity.ok(aDto(negocio));
 	}
 
 	private static NegocioResponseDTO aDto(Negocio n) {
-		return new NegocioResponseDTO(n.getNombre(), n.getTipo(), n.getLogoUrl(), n.getSimboloMoneda(), n.getPieComprobante());
+		return new NegocioResponseDTO(n.getNombre(), n.getTipo(), n.getLogoUrl(), n.getSimboloMoneda(),
+				n.getPieComprobante(), n.getRuc(), n.getRazonSocial(), n.getDireccionMatriz(), n.getEstablecimiento(),
+				n.getPuntoEmision(), n.getLeyendaRegimen(), n.getAmbiente());
 	}
 }

@@ -38,6 +38,7 @@
                             <span>Total <strong id="cobroTotal"></strong></span>
                             <span>Pagado <strong id="cobroPagado"></strong></span>
                         </div>
+                        <div class="text-muted small mb-2" id="cobroIvaLinea" style="display:none;"></div>
                         <div class="alert alert-warning py-1 px-2 small mt-2 mb-2" id="cobroAviso" style="display:none;"></div>
 
                         <!-- Modo de cobro: por monto (todo o en partes iguales) o por productos (cada quien lo suyo) -->
@@ -272,6 +273,13 @@
                         $c('cobroCliente').textContent = res.cliente ? ('Cliente: ' + res.cliente) : '';
                         $c('cobroTotal').textContent = dinero(res.total);
                         $c('cobroPagado').textContent = dinero(res.pagado);
+                        var ivaLinea = $c('cobroIvaLinea');
+                        if (res.iva != null) {
+                            ivaLinea.textContent = 'El total incluye IVA ' + dinero(res.iva) + ' (subtotal ' + dinero(res.subtotalSinIva) + ')';
+                            ivaLinea.style.display = 'block';
+                        } else {
+                            ivaLinea.style.display = 'none';
+                        }
                         $c('cobroSaldo').textContent = dinero(res.saldo);
                         $c('cobroOtroMetodo').setAttribute('href', '/cuentas/' + res.idcuenta + '/pagos?origen=pedidos');
                         var aviso = $c('cobroAviso');

@@ -10,6 +10,14 @@ import com.lachozag4.pisip.dominio.repositorios.IClienteRepositorio;
 
 public class ClienteUseCaseImpl implements IClienteUseCase {
 
+    /** Para facturar al SRI la identificación debe ser válida (cédula, RUC, pasaporte o consumidor final). */
+    private static void validarIdentificacion(String identificacion) {
+        if (com.lachozag4.pisip.dominio.servicios.IdentificacionEcuador.clasificar(identificacion) == null) {
+            throw new BusinessException(
+                    "La identificación no es válida: usa una cédula o RUC correctos, o un pasaporte (letras y números).");
+        }
+    }
+
     private final IClienteRepositorio repositorio;
 
     public ClienteUseCaseImpl(IClienteRepositorio repositorio) {
@@ -22,6 +30,8 @@ public class ClienteUseCaseImpl implements IClienteUseCase {
         if (cliente.getNombre() == null || cliente.getNombre().isBlank()) {
             throw new IllegalArgumentException("El nombre es obligatorio");
         }
+
+        validarIdentificacion(cliente.getCedula());
 
         // Validar cédula única
         repositorio.buscarPorCedula(cliente.getCedula()).ifPresent(existente -> {
@@ -88,6 +98,8 @@ public class ClienteUseCaseImpl implements IClienteUseCase {
                 }
             });
         }
+
+        validarIdentificacion(cliente.getCedula());
 
         Cliente actualizado = new Cliente(
                 existente.getIdcliente(),

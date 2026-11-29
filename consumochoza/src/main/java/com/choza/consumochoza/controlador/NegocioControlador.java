@@ -33,7 +33,8 @@ public class NegocioControlador {
             redirect.addFlashAttribute("mensajeOk", "Ajustes del negocio guardados.");
             return "redirect:/negocio";
         } catch (Exception e) {
-            model.addAttribute("mensajeError", "No se pudieron guardar los ajustes. Revisa el nombre y el símbolo de la moneda.");
+            model.addAttribute("mensajeError", e.getMessage() != null && !e.getMessage().isBlank()
+                    ? e.getMessage() : "No se pudieron guardar los ajustes del negocio.");
             model.addAttribute("ajustes", ajustes);
             return "Negocio/NegocioForm";
         }

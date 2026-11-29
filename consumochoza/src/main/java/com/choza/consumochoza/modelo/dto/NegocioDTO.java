@@ -13,6 +13,14 @@ public class NegocioDTO {
     private String logoUrl;
     private String simboloMoneda = "$";
     private String pieComprobante;
+    private String ruc;
+    private String razonSocial;
+    private String direccionMatriz;
+    private String establecimiento = "001";
+    private String puntoEmision = "001";
+    private String leyendaRegimen = "Contribuyente Régimen RIMPE";
+    /** 1 = pruebas, 2 = producción (códigos del SRI). */
+    private int ambiente = 1;
 
     /** Logo a mostrar: el configurado o uno neutro si no hay. */
     public String getLogo() {
