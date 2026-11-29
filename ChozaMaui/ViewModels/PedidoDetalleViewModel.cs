@@ -98,7 +98,11 @@ public partial class PedidoDetalleViewModel : ObservableObject
     }
 
     [RelayCommand]
-    public async Task CambiarEstadoRapidoAsync(string nuevoEstado, string? motivo = null)
+    public Task CambiarEstadoRapidoAsync(string nuevoEstado)
+        => CambiarEstadoConMotivoAsync(nuevoEstado, null);
+
+    // Un [RelayCommand] admite un solo parametro: la version con motivo (cancelar) es un metodo aparte.
+    private async Task CambiarEstadoConMotivoAsync(string nuevoEstado, string? motivo)
     {
         if (string.IsNullOrWhiteSpace(nuevoEstado) || nuevoEstado == Estado)
             return;
@@ -147,7 +151,7 @@ public partial class PedidoDetalleViewModel : ObservableObject
             MensajeCambio = "Indica el motivo para cancelar el pedido.";
             return;
         }
-        await CambiarEstadoRapidoAsync("CANCELADO", motivo.Trim());
+        await CambiarEstadoConMotivoAsync("CANCELADO", motivo.Trim());
     }
 
     // Cocina o barra devuelven el pedido al camarero (ej. se acabo un ingrediente): vuelve a PENDIENTE.
