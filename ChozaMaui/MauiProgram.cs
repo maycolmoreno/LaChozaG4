@@ -73,8 +73,8 @@ public static class MauiProgram
         builder.Services.AddTransient(sp =>
         {
             var settings = sp.GetRequiredService<SettingsService>();
-            if (!settings.TryGetBaseUri(out var baseUri, out var errorMessage))
-                throw new InvalidOperationException(errorMessage);
+            if (!settings.TryGetBaseUri(out var baseUri, out _))
+                baseUri = SettingsService.DireccionDeRelleno;
 
             var client = sp.GetRequiredService<IHttpClientFactory>().CreateClient("ChozaApi");
             client.BaseAddress = baseUri;
@@ -85,8 +85,8 @@ public static class MauiProgram
         builder.Services.AddTransient(sp =>
         {
             var settings = sp.GetRequiredService<SettingsService>();
-            if (!settings.TryGetBaseUri(out var baseUri, out var errorMessage))
-                throw new InvalidOperationException(errorMessage);
+            if (!settings.TryGetBaseUri(out var baseUri, out _))
+                baseUri = SettingsService.DireccionDeRelleno;
 
             var client = sp.GetRequiredService<IHttpClientFactory>().CreateClient("ChozaApi");
             client.BaseAddress = baseUri;
@@ -95,8 +95,8 @@ public static class MauiProgram
         builder.Services.AddTransient(sp =>
         {
             var settings = sp.GetRequiredService<SettingsService>();
-            if (!settings.TryGetBaseUri(out var baseUri, out var errorMessage))
-                throw new InvalidOperationException(errorMessage);
+            if (!settings.TryGetBaseUri(out var baseUri, out _))
+                baseUri = SettingsService.DireccionDeRelleno;
 
             var client = sp.GetRequiredService<IHttpClientFactory>().CreateClient("ChozaApi");
             client.BaseAddress = baseUri;
@@ -105,8 +105,8 @@ public static class MauiProgram
         builder.Services.AddTransient(sp =>
         {
             var settings = sp.GetRequiredService<SettingsService>();
-            if (!settings.TryGetBaseUri(out var baseUri, out var errorMessage))
-                throw new InvalidOperationException(errorMessage);
+            if (!settings.TryGetBaseUri(out var baseUri, out _))
+                baseUri = SettingsService.DireccionDeRelleno;
 
             var client = sp.GetRequiredService<IHttpClientFactory>().CreateClient("ChozaApi");
             client.BaseAddress = baseUri;
@@ -115,8 +115,8 @@ public static class MauiProgram
         builder.Services.AddTransient(sp =>
         {
             var settings = sp.GetRequiredService<SettingsService>();
-            if (!settings.TryGetBaseUri(out var baseUri, out var errorMessage))
-                throw new InvalidOperationException(errorMessage);
+            if (!settings.TryGetBaseUri(out var baseUri, out _))
+                baseUri = SettingsService.DireccionDeRelleno;
 
             var client = sp.GetRequiredService<IHttpClientFactory>().CreateClient("ChozaApi");
             client.BaseAddress = baseUri;
@@ -125,8 +125,8 @@ public static class MauiProgram
         builder.Services.AddTransient(sp =>
         {
             var settings = sp.GetRequiredService<SettingsService>();
-            if (!settings.TryGetBaseUri(out var baseUri, out var errorMessage))
-                throw new InvalidOperationException(errorMessage);
+            if (!settings.TryGetBaseUri(out var baseUri, out _))
+                baseUri = SettingsService.DireccionDeRelleno;
 
             var client = sp.GetRequiredService<IHttpClientFactory>().CreateClient("ChozaApi");
             client.BaseAddress = baseUri;
@@ -135,8 +135,8 @@ public static class MauiProgram
         builder.Services.AddTransient(sp =>
         {
             var settings = sp.GetRequiredService<SettingsService>();
-            if (!settings.TryGetBaseUri(out var baseUri, out var errorMessage))
-                throw new InvalidOperationException(errorMessage);
+            if (!settings.TryGetBaseUri(out var baseUri, out _))
+                baseUri = SettingsService.DireccionDeRelleno;
 
             var client = sp.GetRequiredService<IHttpClientFactory>().CreateClient("ChozaApi");
             client.BaseAddress = baseUri;

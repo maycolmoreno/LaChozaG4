@@ -64,6 +64,17 @@
                     FontAttributes="Bold"
                     Margin="0,8,0,0" />
 
+            <!-- Aviso: servidor sin configurar -->
+            <Border IsVisible="{Binding ServidorSinConfigurar}"
+                    BackgroundColor="#FFF7ED"
+                    Stroke="#FDBA74"
+                    StrokeShape="RoundRectangle 12"
+                    Padding="14,12">
+                <Label Text="{Binding AvisoSinServidor}"
+                       FontSize="14"
+                       TextColor="#9A3412" />
+            </Border>
+
             <!-- Spinner -->
             <ActivityIndicator IsRunning="{Binding IsBusy}"
                                IsVisible="{Binding IsBusy}"
@@ -101,7 +112,7 @@
                         <Border Grid.Column="0"
                                 BackgroundColor="#f3f4f6"
                                 StrokeShape="RoundRectangle 8" Stroke="#e5e7eb" Padding="10,6">
-                            <Entry Placeholder="192.168.1.x"
+                            <Entry Placeholder="IP del PC, ej. 192.168.0.151"
                                    Text="{Binding ServidorHost}"
                                    Keyboard="Url"
                                    TextColor="#111827"

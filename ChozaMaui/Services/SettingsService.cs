@@ -9,8 +9,8 @@ public class SettingsService
     private const string HostKey = "server_host";
     private const string PortKey = "server_port";
 
-    // Valores por defecto: emulador Android → 10.0.2.2 (localhost del PC)
-    private const string DefaultHost = "192.168.0.1";
+    // El servidor NO tiene valor por defecto: cada instalación debe configurar la IP del PC donde corre el sistema.
+    private const string DefaultHost = "";
     private const string DefaultPort = "8081";
 
     public string Host
@@ -24,6 +24,14 @@ public class SettingsService
         get => Preferences.Default.Get(PortKey, DefaultPort);
         set => Preferences.Default.Set(PortKey, NormalizePort(value));
     }
+
+    /// <summary>Dirección de relleno para los servicios que se crean antes de configurar el servidor (nunca se conecta).</summary>
+    public static readonly Uri DireccionDeRelleno = new("http://servidor-no-configurado.invalid:8081/");
+
+    public const string AvisoSinServidor =
+        "Falta configurar el servidor. Escribe la IP del PC donde corre el sistema (por ejemplo 192.168.0.151) y toca Probar conexión.";
+
+    public bool ServidorConfigurado => !string.IsNullOrWhiteSpace(Host);
 
     public string BaseUrl => BuildBaseUrl(Host, Port);
 
@@ -47,6 +55,13 @@ public class SettingsService
 
     public bool TryGetBaseUri(out Uri baseUri, out string errorMessage)
     {
+        if (!ServidorConfigurado)
+        {
+            baseUri = null!;
+            errorMessage = AvisoSinServidor;
+            return false;
+        }
+
         return TryBuildBaseUri(Host, Port, out baseUri, out errorMessage);
     }
 

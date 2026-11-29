@@ -31,6 +31,9 @@ public partial class LoginViewModel : ObservableObject
     [ObservableProperty] private string estadoServidorColor = "#9ca3af";
     [ObservableProperty] private bool   probandoConexion;
     [ObservableProperty] private bool   panelServidorVisible;
+    [ObservableProperty] private bool   servidorSinConfigurar;
+
+    public string AvisoSinServidor => SettingsService.AvisoSinServidor;
 
     public string UrlPreview =>
         SettingsService.TryNormalizeServer(ServidorHost, ServidorPuerto, out var host, out var port, out _)
@@ -50,6 +53,9 @@ public partial class LoginViewModel : ObservableObject
         // Cargar valores actuales de Preferences
         ServidorHost   = _settings.Host;
         ServidorPuerto = _settings.Port;
+
+        ServidorSinConfigurar = !_settings.ServidorConfigurado;
+        PanelServidorVisible  = ServidorSinConfigurar;   // abierto para que se vea dónde escribirlo
     }
 
     // ── Servidor: guardar y actualizar ────────────────────────────
@@ -79,6 +85,7 @@ public partial class LoginViewModel : ObservableObject
         ServidorHost = _settings.Host;
         ServidorPuerto = _settings.Port;
 
+        ServidorSinConfigurar = false;
         EstadoServidor      = $"URL guardada: {_settings.BaseUrl}";
         EstadoServidorColor = "#6b7280";
         return true;
@@ -118,6 +125,14 @@ public partial class LoginViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(Username) || string.IsNullOrWhiteSpace(Password))
         {
             ErrorMessage = "Ingresa usuario y contraseña.";
+            return;
+        }
+
+        if (!_settings.ServidorConfigurado)
+        {
+            ServidorSinConfigurar = true;
+            PanelServidorVisible  = true;
+            ErrorMessage = SettingsService.AvisoSinServidor;
             return;
         }
 

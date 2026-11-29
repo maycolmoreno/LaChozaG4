@@ -15,6 +15,9 @@ public class ServerAddressHandler : DelegatingHandler
     protected override Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        if (!_settings.ServidorConfigurado)
+            throw new InvalidOperationException(SettingsService.AvisoSinServidor);
+
         if (request.RequestUri is { IsAbsoluteUri: true } actual
             && _settings.TryGetBaseUri(out var servidor, out _))
         {
