@@ -327,47 +327,15 @@
             </div>
         </form>
 
-        <!-- ===== MODAL COBRAR MESA ===== -->
         <style>
             .tp-mesa-card { position: relative; }
             .tp-mesa-cobrar { position: absolute; top: 4px; right: 4px; border: 0; border-radius: 50%;
                               width: 26px; height: 26px; line-height: 1; padding: 0; background: #16a34a; color: #fff;
                               font-size: 14px; cursor: pointer; }
             .tp-mesa-cobrar:hover { background: #15803d; }
-            .cobro-fila { display: flex; justify-content: space-between; padding: 4px 0; }
-            .cobro-saldo { font-size: 1.6rem; font-weight: 700; color: #16a34a; }
         </style>
-        <div class="modal fade" id="modalCobroMesa" tabindex="-1">
-            <div class="modal-dialog modal-sm">
-                <div class="modal-content">
-                    <div class="modal-header" style="background: #16a34a; color: #fff;">
-                        <h5 class="modal-title"><i class="bi bi-cash-coin"></i> Cobrar <span id="cobroMesaNum"></span></h5>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div id="cobroCargando" class="text-center text-muted">Cargando cuenta...</div>
-                        <div id="cobroDetalle" style="display:none;">
-                            <div class="text-muted small mb-2" id="cobroCliente"></div>
-                            <div class="cobro-fila"><span>Total</span><strong id="cobroTotal"></strong></div>
-                            <div class="cobro-fila"><span>Pagado</span><strong id="cobroPagado"></strong></div>
-                            <div class="cobro-fila border-top mt-1 pt-2"><span>Saldo</span><span class="cobro-saldo" id="cobroSaldo"></span></div>
-                            <div class="alert alert-warning py-1 px-2 small mt-2 mb-2" id="cobroAviso" style="display:none;"></div>
-                            <label class="form-label small mt-2 mb-1" for="cobroRecibido">Efectivo recibido (opcional)</label>
-                            <input type="number" step="0.01" min="0" class="form-control form-control-sm" id="cobroRecibido" placeholder="0.00" />
-                            <div class="small mt-1" id="cobroCambio"></div>
-                            <a class="small d-block mt-2" id="cobroOtroMetodo" href="#">Pagar por transferencia / dividir pago</a>
-                        </div>
-                        <div class="alert alert-danger py-1 px-2 small mt-2 mb-0" id="cobroError" style="display:none;"></div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
-                        <button type="button" class="btn btn-success btn-sm" id="btnConfirmarCobro" disabled onclick="confirmarCobroMesa()">
-                            <i class="bi bi-check-lg"></i> Cobrar
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <!-- Ventana de cobro compartida con la pantalla de Cuentas -->
+        <div th:replace="~{Fragmentos/CobroModal :: cobroModal}"></div>
 
         <!-- ===== MODAL NUEVO CLIENTE ===== -->
         <div class="modal fade" id="modalNuevoCliente" tabindex="-1">
@@ -1153,106 +1121,11 @@
                 refrescarStock();
             });
 
-            // ── Cobrar desde el mapa de mesas ──
-            var cobroCuentaId = null;
-            var cobroSaldo = 0;
-
-            function $c(id) { return document.getElementById(id); }
-
+            // ── Cobrar desde el mapa de mesas (ventana compartida: Fragmentos/CobroModal) ──
             function abrirCobroMesa(ev, btn) {
                 ev.stopPropagation(); // no seleccionar la mesa para un pedido
                 var card = btn.closest('.tp-mesa-card');
-                var idMesa = parseInt(card.getAttribute('data-idmesa'));
-                $c('cobroMesaNum').textContent = 'Mesa ' + card.getAttribute('data-numero');
-                $c('cobroCargando').style.display = 'block';
-                $c('cobroCargando').textContent = 'Cargando cuenta...';
-                $c('cobroDetalle').style.display = 'none';
-                $c('cobroError').style.display = 'none';
-                $c('btnConfirmarCobro').disabled = true;
-                $c('cobroRecibido').value = '';
-                $c('cobroCambio').textContent = '';
-                new bootstrap.Modal($c('modalCobroMesa')).show();
-
-                // Cuenta abierta de la mesa (datos frescos)
-                fetch('/api/pos/cuentas/abiertas')
-                    .then(function(r) { return r.json(); })
-                    .then(function(cuentas) {
-                        var cuenta = (cuentas || []).find(function(c) { return c.mesa && c.mesa.idmesa === idMesa; });
-                        if (!cuenta) {
-                            $c('cobroCargando').textContent = 'Esta mesa no tiene una cuenta por cobrar.';
-                            return null;
-                        }
-                        cobroCuentaId = cuenta.idcuenta;
-                        return fetch('/api/pos/cuentas/' + cuenta.idcuenta + '/resumen').then(function(r) { return r.json(); });
-                    })
-                    .then(function(res) {
-                        if (!res) return;
-                        if (res.error) { mostrarErrorCobro(res.error); $c('cobroCargando').style.display = 'none'; return; }
-                        cobroSaldo = res.saldo;
-                        $c('cobroCliente').textContent = res.cliente ? ('Cliente: ' + res.cliente) : '';
-                        $c('cobroTotal').textContent = '$' + res.total.toFixed(2);
-                        $c('cobroPagado').textContent = '$' + res.pagado.toFixed(2);
-                        $c('cobroSaldo').textContent = '$' + res.saldo.toFixed(2);
-                        $c('cobroOtroMetodo').setAttribute('href', '/cuentas/' + res.idcuenta + '/pagos?origen=pedidos');
-                        var aviso = $c('cobroAviso');
-                        if (res.pedidosEnProceso > 0) {
-                            aviso.textContent = res.pedidosEnProceso + ' pedido(s) aun en proceso o por entregar. Se puede cobrar igual.';
-                            aviso.style.display = 'block';
-                        } else { aviso.style.display = 'none'; }
-                        $c('cobroCargando').style.display = 'none';
-                        $c('cobroDetalle').style.display = 'block';
-                        $c('btnConfirmarCobro').disabled = !(res.saldo > 0);
-                        $c('btnConfirmarCobro').innerHTML = '<i class="bi bi-check-lg"></i> Cobrar $' + res.saldo.toFixed(2);
-                        if (!(res.saldo > 0)) mostrarErrorCobro('La cuenta no tiene saldo pendiente.');
-                    })
-                    .catch(function() { $c('cobroCargando').style.display = 'none'; mostrarErrorCobro('No se pudo cargar la cuenta.'); });
-            }
-
-            function mostrarErrorCobro(texto) {
-                var e = $c('cobroError');
-                e.textContent = texto;
-                e.style.display = texto ? 'block' : 'none';
-            }
-
-            document.addEventListener('DOMContentLoaded', function() {
-                var recibido = $c('cobroRecibido');
-                if (recibido) {
-                    recibido.addEventListener('input', function() {
-                        var v = parseFloat(recibido.value);
-                        var out = $c('cobroCambio');
-                        if (isNaN(v)) { out.textContent = ''; return; }
-                        out.textContent = v >= cobroSaldo
-                            ? 'Cambio: $' + (v - cobroSaldo).toFixed(2)
-                            : 'Falta: $' + (cobroSaldo - v).toFixed(2);
-                    });
-                }
-            });
-
-            function confirmarCobroMesa() {
-                if (!cobroCuentaId) return;
-                var btn = $c('btnConfirmarCobro');
-                btn.disabled = true;
-                mostrarErrorCobro('');
-                var headers = { 'Content-Type': 'application/json' };
-                headers['X-CSRF-TOKEN'] = csrfToken;
-                var recibido = $c('cobroRecibido').value;
-                fetch('/api/pos/cuentas/' + cobroCuentaId + '/cobrar', {
-                    method: 'POST',
-                    headers: headers,
-                    body: JSON.stringify({ metodo: 'EFECTIVO', montoRecibido: recibido === '' ? null : recibido })
-                })
-                .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, d: d }; }); })
-                .then(function(res) {
-                    if (!res.ok || res.d.error) {
-                        mostrarErrorCobro(res.d.error || 'No se pudo cobrar.');
-                        btn.disabled = false;
-                        return;
-                    }
-                    var msg = 'Cobrado $' + res.d.cobrado.toFixed(2) + (res.d.cambio > 0 ? ' · Cambio $' + res.d.cambio.toFixed(2) : '');
-                    if (window.showToast) window.showToast(msg, 'success'); else alert(msg);
-                    setTimeout(function() { window.location.href = '/pedidos/nuevo'; }, 900);
-                })
-                .catch(function() { mostrarErrorCobro('Error de conexion al cobrar.'); btn.disabled = false; });
+                abrirCobroDeMesa(parseInt(card.getAttribute('data-idmesa')), 'Mesa ' + card.getAttribute('data-numero'));
             }
 
             // Auto-refresh

@@ -529,15 +529,15 @@ public class PedidosControlador {
         
         // Bloquear edicion si ya esta en cocina, listo para entrega o en estado final
         if ("EN_COCINA".equals(pedido.getEstado())) {
-            redirectAttributes.addFlashAttribute("mensajeError", "No se puede editar el pedido porque ya estÃƒÂ¡ en cocina");
+            redirectAttributes.addFlashAttribute("mensajeError", "No se puede editar el pedido porque ya está¡ en cocina");
             return "redirect:/pedidos";
         }
         if ("EN_BAR".equals(pedido.getEstado())) {
-            redirectAttributes.addFlashAttribute("mensajeError", "No se puede editar el pedido porque ya estÃ¡ en bar");
+            redirectAttributes.addFlashAttribute("mensajeError", "No se puede editar el pedido porque ya está en bar");
             return "redirect:/pedidos";
         }
         if ("LISTO_PARA_ENTREGA".equals(pedido.getEstado())) {
-            redirectAttributes.addFlashAttribute("mensajeError", "No se puede editar el pedido porque ya estÃƒÂ¡ listo para entrega");
+            redirectAttributes.addFlashAttribute("mensajeError", "No se puede editar el pedido porque ya está listo para entrega");
             return "redirect:/pedidos";
         }
         if ("COMPLETADO".equals(pedido.getEstado()) || "CANCELADO".equals(pedido.getEstado())) {

@@ -27,52 +27,59 @@
                 <i class="bi bi-cash-stack" style="font-size:1.3rem;color:var(--naranja-choza)"></i>
             </div>
             <div>
-                <h3 class="mb-0 fw-bold" th:text="${filtroEstado == 'ABIERTA'} ? 'Cuentas Pendientes' : 'Historial de Cuentas'">Cuentas Pendientes</h3>
-                <small class="text-muted">
-                    <span th:text="${#lists.size(cuentas)}"></span> cuenta(s) encontrada(s)
+                <h3 class="mb-0 fw-bold" th:text="${filtroEstado == 'ABIERTA'} ? 'Cuentas por cobrar' : 'Historial de cuentas'">Cuentas por cobrar</h3>
+                <small class="text-muted" th:if="${filtroEstado == 'ABIERTA'}">
+                    <span th:text="${cuentasAbiertas}"></span> abierta(s) &middot;
+                    $<span th:text="${#numbers.formatDecimal(totalAbiertas, 1, 2)}"></span> en cuentas abiertas
+                </small>
+                <small class="text-muted" th:unless="${filtroEstado == 'ABIERTA'}">
+                    <span th:text="${#lists.size(cuentas)}"></span> cuenta(s)
+                    <span th:if="${soloHoy}">de hoy &middot; <a th:href="@{/cuentas(estado=${filtroEstado}, todo='1')}">ver todo el historial</a></span>
                 </small>
             </div>
         </div>
     </div>
 
-    <!-- Filtros -->
-    <div class="card border-0 shadow-sm mb-3">
-        <div class="card-body">
-            <form th:action="@{/cuentas}" method="get" class="row g-2 align-items-end">
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold" style="font-size:.85rem">Desde</label>
-                    <input type="date" name="fechaDesde" class="form-control" th:value="${fechaDesde}" style="border-radius:10px">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold" style="font-size:.85rem">Hasta</label>
-                    <input type="date" name="fechaHasta" class="form-control" th:value="${fechaHasta}" style="border-radius:10px">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold d-block" style="font-size:.85rem">Estado</label>
-                    <div class="btn-group w-100" role="group" aria-label="Filtro estado cuentas">
-                        <a th:href="@{/cuentas(fechaDesde=${fechaDesde}, fechaHasta=${fechaHasta})}"
-                           class="btn btn-outline-secondary btn-sm"
-                           th:classappend="${filtroEstado} == 'TODAS' ? ' active' : ''">Todas</a>
-                        <a th:href="@{/cuentas(estado='ABIERTA', fechaDesde=${fechaDesde}, fechaHasta=${fechaHasta})}"
-                           class="btn btn-outline-warning btn-sm"
-                           th:classappend="${filtroEstado} == 'ABIERTA' ? ' active' : ''">Abiertas</a>
-                        <a th:href="@{/cuentas(estado='PAGADA', fechaDesde=${fechaDesde}, fechaHasta=${fechaHasta})}"
-                           class="btn btn-outline-success btn-sm"
-                           th:classappend="${filtroEstado} == 'PAGADA' ? ' active' : ''">Pagadas</a>
-                        <a th:href="@{/cuentas(estado='ANULADA', fechaDesde=${fechaDesde}, fechaHasta=${fechaHasta})}"
-                           class="btn btn-outline-secondary btn-sm"
-                           th:classappend="${filtroEstado} == 'ANULADA' ? ' active' : ''">Anuladas</a>
-                    </div>
-                </div>
-                <div class="col-md-3 text-end mt-2 mt-md-0">
-                    <button type="submit" class="btn btn-outline-primary btn-sm">
-                        <i class="bi bi-search"></i> Aplicar filtros
-                    </button>
-                    <a th:href="@{/cuentas}" class="btn btn-outline-secondary btn-sm">Limpiar</a>
-                </div>
-            </form>
-        </div>
-    </div>
+    <!-- Pestañas: lo pendiente primero; el historial abre en hoy -->
+    <ul class="nav nav-pills mb-3 gap-1">
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${filtroEstado == 'ABIERTA'} ? 'active' : ''" th:href="@{/cuentas}">
+                Por cobrar <span class="badge bg-warning text-dark ms-1" th:text="${cuentasAbiertas}">0</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${filtroEstado == 'PAGADA'} ? 'active' : ''" th:href="@{/cuentas(estado='PAGADA')}">
+                Pagadas hoy <span class="badge bg-success ms-1" th:text="${cuentasPagadasHoy}">0</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${filtroEstado == 'ANULADA'} ? 'active' : ''" th:href="@{/cuentas(estado='ANULADA')}">
+                Anuladas hoy <span class="badge bg-secondary ms-1" th:text="${cuentasAnuladasHoy}">0</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${filtroEstado == 'TODAS'} ? 'active' : ''" th:href="@{/cuentas(estado='TODAS')}">Todas</a>
+        </li>
+    </ul>
+
+    <!-- Otras fechas: oculto hasta que se necesita -->
+    <details class="mb-3" th:attr="open=${fechaDesde != null or fechaHasta != null} ? 'open' : null">
+        <summary class="text-muted" style="cursor:pointer;font-size:.9rem"><i class="bi bi-calendar3"></i> Buscar en otras fechas</summary>
+        <form th:action="@{/cuentas}" method="get" class="row g-2 align-items-end mt-1">
+            <input type="hidden" name="estado" th:value="${filtroEstado}" />
+            <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold" style="font-size:.85rem">Desde</label>
+                <input type="date" name="fechaDesde" class="form-control" th:value="${fechaDesde}" style="border-radius:10px">
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold" style="font-size:.85rem">Hasta</label>
+                <input type="date" name="fechaHasta" class="form-control" th:value="${fechaHasta}" style="border-radius:10px">
+            </div>
+            <div class="col-12 col-md-3">
+                <button type="submit" class="btn btn-outline-primary btn-sm"><i class="bi bi-search"></i> Buscar</button>
+            </div>
+        </form>
+    </details>
 
     <div class="card border-0 shadow-sm">
         <div class="card-body p-0">
@@ -112,11 +119,12 @@
                                 <a th:href="@{'/cuentas/' + ${c.idcuenta} + '/pagos'}" class="btn btn-sm btn-outline-primary" title="Ver pagos">
                                     <i class="bi bi-wallet2"></i>
                                 </a>
-                                <a th:if="${c.estado == 'ABIERTA'}"
-                                   th:href="@{'/cuentas/' + ${c.idcuenta} + '/pagos'}"
-                                   class="btn btn-success btn-sm" title="Cobrar">
+                                <button type="button" th:if="${c.estado == 'ABIERTA'}"
+                                        th:attr="data-id=${c.idcuenta},data-titulo=${c.mesa != null ? 'Mesa ' + c.mesa.numero : 'Cuenta #' + c.idcuenta}"
+                                        onclick="abrirCobroCuenta(this.dataset.id, this.dataset.titulo)"
+                                        class="btn btn-success btn-sm" title="Cobrar">
                                     <i class="bi bi-cash"></i> Cobrar
-                                </a>
+                                </button>
                                 <form th:action="@{'/cuentas/anular/' + ${c.idcuenta}}" method="post" style="display:inline" th:if="${c.estado == 'ABIERTA'}">                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />                                    <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('¿Anular esta cuenta?');" title="Anular">
                                         <i class="bi bi-x-circle"></i>
                                     </button>
@@ -127,7 +135,8 @@
                     <tr th:if="${#lists.isEmpty(cuentas)}">
                         <td colspan="7" class="text-center text-muted py-4">
                             <i class="bi bi-inbox" style="font-size:2rem;display:block;margin-bottom:8px;opacity:.4"></i>
-                            No hay cuentas para los criterios seleccionados
+                            <span th:if="${filtroEstado == 'ABIERTA'}">No hay cuentas por cobrar. Todo al d&iacute;a.</span>
+                            <span th:unless="${filtroEstado == 'ABIERTA'}">No hay cuentas para los criterios seleccionados</span>
                         </td>
                     </tr>
                     </tbody>
@@ -135,6 +144,9 @@
             </div>
         </div>
     </div>
+
+    <!-- Ventana de cobro compartida con el mapa de mesas -->
+    <div th:replace="~{Fragmentos/CobroModal :: cobroModal}"></div>
 </div>
 </body>
 </html>

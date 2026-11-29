@@ -43,12 +43,19 @@ public class CuentasControlador {
             @org.springframework.web.bind.annotation.RequestParam(name = "estado", required = false) String estado,
             @org.springframework.web.bind.annotation.RequestParam(name = "fechaDesde", required = false) String fechaDesde,
             @org.springframework.web.bind.annotation.RequestParam(name = "fechaHasta", required = false) String fechaHasta,
+            @org.springframework.web.bind.annotation.RequestParam(name = "todo", required = false) String todo,
             Model model) {
 
         // Por defecto mostrar solo cuentas ABIERTAS (pendientes de pago)
         if (estado == null || estado.isBlank()) {
             estado = "ABIERTA";
         }
+
+        model.addAttribute("cuentasAbiertas", 0L);
+        model.addAttribute("totalAbiertas", 0.0);
+        model.addAttribute("cuentasPagadasHoy", 0L);
+        model.addAttribute("cuentasAnuladasHoy", 0L);
+        model.addAttribute("soloHoy", false);
 
         List<CuentaDTO> cuentas;
         try {
@@ -61,6 +68,19 @@ public class CuentasControlador {
             model.addAttribute("mensajeError", ex.getMessage());
             return "Cuenta/Cuentas";
         }
+
+        // Resumen para las pestañas: lo pendiente de cobro y lo ocurrido hoy
+        LocalDate hoy = LocalDate.now();
+        List<CuentaDTO> todas = cuentas;
+        long abiertas = todas.stream().filter(c -> "ABIERTA".equalsIgnoreCase(c.getEstado())).count();
+        double totalAbiertas = todas.stream().filter(c -> "ABIERTA".equalsIgnoreCase(c.getEstado()))
+                .mapToDouble(CuentaDTO::getTotal).sum();
+        long pagadasHoy = todas.stream().filter(c -> "PAGADA".equalsIgnoreCase(c.getEstado()) && esDelDia(c, hoy)).count();
+        long anuladasHoy = todas.stream().filter(c -> "ANULADA".equalsIgnoreCase(c.getEstado()) && esDelDia(c, hoy)).count();
+        model.addAttribute("cuentasAbiertas", abiertas);
+        model.addAttribute("totalAbiertas", totalAbiertas);
+        model.addAttribute("cuentasPagadasHoy", pagadasHoy);
+        model.addAttribute("cuentasAnuladasHoy", anuladasHoy);
 
         // Filtro por estado (ABIERTA, PAGADA, ANULADA)
         if (estado != null && !estado.isBlank() && !"TODAS".equalsIgnoreCase(estado)) {
@@ -79,19 +99,28 @@ public class CuentasControlador {
         if (fechaHasta != null && !fechaHasta.isBlank()) {
             hasta = LocalDate.parse(fechaHasta);
         }
+        // Las cuentas por cobrar se muestran todas. El historial (pagadas, anuladas, todas) abre en "hoy" para no
+        // listar toda la historia; con fechas o con todo=1 se ve el resto.
+        boolean soloHoy = false;
+        if (desde == null && hasta == null && todo == null && !"ABIERTA".equalsIgnoreCase(estado)) {
+            desde = hoy;
+            hasta = hoy;
+            soloHoy = true;
+        }
         if (desde != null || hasta != null) {
             LocalDate finalDesde = desde;
             LocalDate finalHasta = hasta;
             cuentas = cuentas.stream()
                     .filter(c -> {
-                        if (c.getFechaApertura() == null) return false;
-                        LocalDate f = c.getFechaApertura().toLocalDate();
+                        LocalDate f = fechaReferencia(c);
+                        if (f == null) return false;
                         boolean okDesde = finalDesde == null || !f.isBefore(finalDesde);
                         boolean okHasta = finalHasta == null || !f.isAfter(finalHasta);
                         return okDesde && okHasta;
                     })
                     .toList();
         }
+        model.addAttribute("soloHoy", soloHoy);
 
         cuentas = cuentas.stream()
                 .sorted(Comparator
@@ -106,6 +135,18 @@ public class CuentasControlador {
         model.addAttribute("fechaHasta", fechaHasta);
 
         return "Cuenta/Cuentas";
+    }
+
+    /** Fecha que ubica la cuenta en el tiempo: la de cierre si ya se cerro, o la de apertura. */
+    private static LocalDate fechaReferencia(CuentaDTO c) {
+        if (!"ABIERTA".equalsIgnoreCase(c.getEstado()) && c.getFechaCierre() != null) {
+            return c.getFechaCierre().toLocalDate();
+        }
+        return c.getFechaApertura() != null ? c.getFechaApertura().toLocalDate() : null;
+    }
+
+    private static boolean esDelDia(CuentaDTO c, LocalDate dia) {
+        return dia.equals(fechaReferencia(c));
     }
 
     @PostMapping("/cobrar/{id}")
