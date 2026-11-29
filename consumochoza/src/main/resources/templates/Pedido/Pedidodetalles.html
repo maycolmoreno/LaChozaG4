@@ -95,10 +95,10 @@
                 <div class="card-body py-3 px-4">
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2" id="pedido-timeline">
                         <div class="text-center flex-fill" th:each="paso : ${ {
-                            new String[]{'PENDIENTE','bi-clock-fill','Pendiente'},
-                            new String[]{'EN_COCINA','bi-fire','En Cocina'},
-                            new String[]{'LISTO_PARA_ENTREGA','bi-check2-circle','Listo'},
-                            new String[]{'COMPLETADO','bi-check-circle-fill','Completado'}
+                            {'PENDIENTE','bi-clock-fill','Pendiente'},
+                            {'EN_COCINA','bi-fire','En Cocina'},
+                            {'LISTO_PARA_ENTREGA','bi-check2-circle','Listo'},
+                            {'COMPLETADO','bi-check-circle-fill','Completado'}
                         } }">
                             <div th:with="estadoActual=${pedido.estado}"
                                  th:classappend="${paso[0] == estadoActual} ? 'timeline-step-active' : 'timeline-step-inactive'"
@@ -108,7 +108,7 @@
                                     <i th:class="${paso[1]}"></i>
                                 </div>
                                 <small th:text="${paso[2]}" th:styleappend="${paso[0] == estadoActual} ? 'color:var(--naranja-choza);font-weight:700' : 'color:#aaa'"
-                                       style="font-size:.75rem"></small>
+                                       style="font-size:.75rem;"></small>
                             </div>
                         </div>
                     </div>
