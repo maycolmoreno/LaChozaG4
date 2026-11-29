@@ -13,17 +13,17 @@
 
 <!-- PWA -->
 <link rel="manifest" th:href="@{/manifest.json}" />
-<meta name="theme-color" content="#F26522" />
+<meta name="theme-color" content="#12372D" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="La Choza" />
 <link rel="apple-touch-icon" th:href="@{/assets/images/icons/icon-192x192.png}" />
 
-<!-- Google Fonts: Inter -->
+<!-- Tipografia: Atkinson Hyperlegible Next (interfaz) y Bricolage Grotesque (titulos y numeros) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap" rel="stylesheet">
 
 <!-- CSS principal del template: href directo + th:href para context-path -->
 <link rel="stylesheet" href="/dist/css/style.min.css" th:href="@{/dist/css/style.min.css}" />
@@ -32,6 +32,9 @@
 	href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
 <link rel="stylesheet" href="/css/custom-modern.css" th:href="@{/css/custom-modern.css}" />
+<!-- Sistema de diseno "Selva y fuego": va despues para sobrescribir el CSS anterior -->
+<link rel="stylesheet" href="/css/choza-ui.css" th:href="@{/css/choza-ui.css}" />
+<link rel="stylesheet" href="/css/choza-operacion.css" th:href="@{/css/choza-operacion.css}" />
 </head>
 
 <body>

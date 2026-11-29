@@ -59,7 +59,7 @@
                 <!-- Toggle vista -->
                 <div class="btn-group" role="group">
                     <button type="button" class="btn btn-outline-secondary btn-sm active" id="btnVistaKanban" onclick="toggleVista('kanban')">
-                        <i class="bi bi-kanban"></i> Kanban
+                        <i class="bi bi-kanban"></i> Tablero
                     </button>
                     <button type="button" class="btn btn-outline-secondary btn-sm" id="btnVistaTabla" onclick="toggleVista('tabla')">
                         <i class="bi bi-table"></i> Tabla
@@ -75,7 +75,7 @@
         <div id="vistaKanban" class="kb-board">
 
             <!-- COLUMNA: PENDIENTE -->
-            <div class="kb-column">
+            <div class="kb-column kb-lane-pendiente">
                 <div class="kb-column-header kb-header-pendiente">
                     <div class="d-flex align-items-center gap-2">
                         <i class="bi bi-clock-history"></i>
@@ -91,9 +91,9 @@
                     <div th:each="ped : ${pedidosPorEstado['PENDIENTE']}" class="kb-card kb-card-pendiente">
                         <div class="kb-card-top">
                             <span class="kb-card-id">#<span th:text="${ped.idpedido}"></span></span>
-                            <span class="kb-card-time">
+                            <span class="kb-card-time" th:attr="data-fecha=${#temporals.format(ped.fecha, 'yyyy-MM-dd''T''HH:mm:ss')}">
                                 <i class="bi bi-clock"></i>
-                                <span th:text="${#temporals.format(ped.fecha, 'HH:mm')}"></span>
+                                <span class="kb-tiempo" th:attr="data-hora=${#temporals.format(ped.fecha, 'HH:mm')}" th:text="${#temporals.format(ped.fecha, 'HH:mm')}"></span>
                             </span>
                         </div>
                         <div class="kb-card-mesa">
@@ -107,14 +107,14 @@
                         <div class="kb-card-total">
                             $<span th:text="${#numbers.formatDecimal(ped.total, 1, 2)}"></span>
                         </div>
-                        <div th:if="${ped.destino == 'MIXTO' and (ped.estado == 'EN_COCINA' or ped.estado == 'EN_BAR')}"
-                             class="small mt-1">
-                            <span th:class="${ped.cocinaLista} ? 'text-success' : 'text-warning'">
-                                <i class="bi bi-fire"></i> Cocina <span th:text="${ped.cocinaLista} ? '&#10004;' : '&#8230;'"></span>
+                        <div th:if="${ped.destino == 'COCINA' or ped.destino == 'BAR' or ped.destino == 'MIXTO'}" class="kb-areas">
+                            <span th:if="${ped.destino == 'COCINA' or ped.destino == 'MIXTO'}" class="kb-area kb-area-cocina"
+                                  th:classappend="${ped.cocinaLista} ? 'is-listo' : ''">
+                                <i class="bi bi-fire"></i> Cocina <i th:if="${ped.cocinaLista}" class="bi bi-check-lg"></i>
                             </span>
-                            &nbsp;
-                            <span th:class="${ped.barLista} ? 'text-success' : 'text-warning'">
-                                <i class="bi bi-cup-straw"></i> Barra <span th:text="${ped.barLista} ? '&#10004;' : '&#8230;'"></span>
+                            <span th:if="${ped.destino == 'BAR' or ped.destino == 'MIXTO'}" class="kb-area kb-area-bar"
+                                  th:classappend="${ped.barLista} ? 'is-listo' : ''">
+                                <i class="bi bi-cup-straw"></i> Barra <i th:if="${ped.barLista}" class="bi bi-check-lg"></i>
                             </span>
                         </div>
                         <div th:if="${ped.observaciones != null and !ped.observaciones.isEmpty()}" class="kb-card-obs">
@@ -130,15 +130,13 @@
                             </a>
                             <form th:if="${pedidosSoloBarIds != null and pedidosSoloBarIds.contains(ped.idpedido)}"
                                   th:action="@{'/pedidos/enviar-bar/' + ${ped.idpedido}}" method="post" style="display:inline">
-                                <button type="submit" class="kb-btn kb-btn-cocina" title="Enviar a Bar"
-                                        onclick="return confirm('Enviar este pedido a bar?')">
+                                <button type="submit" class="kb-btn kb-btn-cocina" title="Enviar a Bar">
                                     <i class="bi bi-cup-straw"></i>
                                 </button>
                             </form>
                             <form th:if="${pedidosSoloBarIds == null or !pedidosSoloBarIds.contains(ped.idpedido)}"
                                   th:action="@{'/pedidos/enviar-cocina/' + ${ped.idpedido}}" method="post" style="display:inline">
-                                <button type="submit" class="kb-btn kb-btn-cocina" title="Enviar a Cocina"
-                                        onclick="return confirm('Enviar este pedido a cocina?')">
+                                <button type="submit" class="kb-btn kb-btn-cocina" title="Enviar a Cocina">
                                     <i class="bi bi-fire"></i>
                                 </button>
                             </form>
@@ -152,7 +150,7 @@
             </div>
 
             <!-- COLUMNA: EN COCINA -->
-            <div class="kb-column">
+            <div class="kb-column kb-lane-cocina">
                 <div class="kb-column-header kb-header-cocina">
                     <div class="d-flex align-items-center gap-2">
                         <i class="bi bi-fire"></i>
@@ -168,9 +166,9 @@
                     <div th:each="ped : ${pedidosPorEstado['EN_COCINA']}" class="kb-card kb-card-cocina">
                         <div class="kb-card-top">
                             <span class="kb-card-id">#<span th:text="${ped.idpedido}"></span></span>
-                            <span class="kb-card-time">
+                            <span class="kb-card-time" th:attr="data-fecha=${#temporals.format(ped.fecha, 'yyyy-MM-dd''T''HH:mm:ss')}">
                                 <i class="bi bi-clock"></i>
-                                <span th:text="${#temporals.format(ped.fecha, 'HH:mm')}"></span>
+                                <span class="kb-tiempo" th:attr="data-hora=${#temporals.format(ped.fecha, 'HH:mm')}" th:text="${#temporals.format(ped.fecha, 'HH:mm')}"></span>
                             </span>
                         </div>
                         <div class="kb-card-mesa">
@@ -184,14 +182,14 @@
                         <div class="kb-card-total">
                             $<span th:text="${#numbers.formatDecimal(ped.total, 1, 2)}"></span>
                         </div>
-                        <div th:if="${ped.destino == 'MIXTO' and (ped.estado == 'EN_COCINA' or ped.estado == 'EN_BAR')}"
-                             class="small mt-1">
-                            <span th:class="${ped.cocinaLista} ? 'text-success' : 'text-warning'">
-                                <i class="bi bi-fire"></i> Cocina <span th:text="${ped.cocinaLista} ? '&#10004;' : '&#8230;'"></span>
+                        <div th:if="${ped.destino == 'COCINA' or ped.destino == 'BAR' or ped.destino == 'MIXTO'}" class="kb-areas">
+                            <span th:if="${ped.destino == 'COCINA' or ped.destino == 'MIXTO'}" class="kb-area kb-area-cocina"
+                                  th:classappend="${ped.cocinaLista} ? 'is-listo' : ''">
+                                <i class="bi bi-fire"></i> Cocina <i th:if="${ped.cocinaLista}" class="bi bi-check-lg"></i>
                             </span>
-                            &nbsp;
-                            <span th:class="${ped.barLista} ? 'text-success' : 'text-warning'">
-                                <i class="bi bi-cup-straw"></i> Barra <span th:text="${ped.barLista} ? '&#10004;' : '&#8230;'"></span>
+                            <span th:if="${ped.destino == 'BAR' or ped.destino == 'MIXTO'}" class="kb-area kb-area-bar"
+                                  th:classappend="${ped.barLista} ? 'is-listo' : ''">
+                                <i class="bi bi-cup-straw"></i> Barra <i th:if="${ped.barLista}" class="bi bi-check-lg"></i>
                             </span>
                         </div>
                         <div th:if="${ped.observaciones != null and !ped.observaciones.isEmpty()}" class="kb-card-obs">
@@ -203,8 +201,7 @@
                                 <i class="bi bi-eye"></i>
                             </a>
                             <form th:action="@{'/pedidos/finalizar/' + ${ped.idpedido}}" method="post" style="display:inline">
-                                <button type="submit" class="kb-btn kb-btn-listo" title="Marcar como Listo"
-                                        onclick="return confirm('Marcar pedido como listo para entrega?')">
+                                <button type="submit" class="kb-btn kb-btn-listo" title="Marcar como Listo">
                                     <i class="bi bi-check2-square"></i>
                                 </button>
                             </form>
@@ -219,7 +216,7 @@
 
 
             <!-- COLUMNA: EN BAR -->
-            <div class="kb-column">
+            <div class="kb-column kb-lane-bar">
                 <div class="kb-column-header kb-header-cocina">
                     <div class="d-flex align-items-center gap-2">
                         <i class="bi bi-cup-straw"></i>
@@ -235,9 +232,9 @@
                     <div th:each="ped : ${pedidosPorEstado['EN_BAR']}" class="kb-card kb-card-cocina">
                         <div class="kb-card-top">
                             <span class="kb-card-id">#<span th:text="${ped.idpedido}"></span></span>
-                            <span class="kb-card-time">
+                            <span class="kb-card-time" th:attr="data-fecha=${#temporals.format(ped.fecha, 'yyyy-MM-dd''T''HH:mm:ss')}">
                                 <i class="bi bi-clock"></i>
-                                <span th:text="${#temporals.format(ped.fecha, 'HH:mm')}"></span>
+                                <span class="kb-tiempo" th:attr="data-hora=${#temporals.format(ped.fecha, 'HH:mm')}" th:text="${#temporals.format(ped.fecha, 'HH:mm')}"></span>
                             </span>
                         </div>
                         <div class="kb-card-mesa">
@@ -251,14 +248,14 @@
                         <div class="kb-card-total">
                             $<span th:text="${#numbers.formatDecimal(ped.total, 1, 2)}"></span>
                         </div>
-                        <div th:if="${ped.destino == 'MIXTO' and (ped.estado == 'EN_COCINA' or ped.estado == 'EN_BAR')}"
-                             class="small mt-1">
-                            <span th:class="${ped.cocinaLista} ? 'text-success' : 'text-warning'">
-                                <i class="bi bi-fire"></i> Cocina <span th:text="${ped.cocinaLista} ? '&#10004;' : '&#8230;'"></span>
+                        <div th:if="${ped.destino == 'COCINA' or ped.destino == 'BAR' or ped.destino == 'MIXTO'}" class="kb-areas">
+                            <span th:if="${ped.destino == 'COCINA' or ped.destino == 'MIXTO'}" class="kb-area kb-area-cocina"
+                                  th:classappend="${ped.cocinaLista} ? 'is-listo' : ''">
+                                <i class="bi bi-fire"></i> Cocina <i th:if="${ped.cocinaLista}" class="bi bi-check-lg"></i>
                             </span>
-                            &nbsp;
-                            <span th:class="${ped.barLista} ? 'text-success' : 'text-warning'">
-                                <i class="bi bi-cup-straw"></i> Barra <span th:text="${ped.barLista} ? '&#10004;' : '&#8230;'"></span>
+                            <span th:if="${ped.destino == 'BAR' or ped.destino == 'MIXTO'}" class="kb-area kb-area-bar"
+                                  th:classappend="${ped.barLista} ? 'is-listo' : ''">
+                                <i class="bi bi-cup-straw"></i> Barra <i th:if="${ped.barLista}" class="bi bi-check-lg"></i>
                             </span>
                         </div>
                         <div class="kb-card-actions">
@@ -280,7 +277,7 @@
                 </div>
             </div>
             <!-- COLUMNA: LISTO PARA ENTREGA -->
-            <div class="kb-column">
+            <div class="kb-column kb-lane-listo">
                 <div class="kb-column-header kb-header-listo">
                     <div class="d-flex align-items-center gap-2">
                         <i class="bi bi-bell-fill"></i>
@@ -302,9 +299,9 @@
                     <div th:each="ped : ${pedidosPorEstado['LISTO_PARA_ENTREGA']}" class="kb-card kb-card-listo kb-pulse">
                         <div class="kb-card-top">
                             <span class="kb-card-id">#<span th:text="${ped.idpedido}"></span></span>
-                            <span class="kb-card-time">
+                            <span class="kb-card-time" th:attr="data-fecha=${#temporals.format(ped.fecha, 'yyyy-MM-dd''T''HH:mm:ss')}">
                                 <i class="bi bi-clock"></i>
-                                <span th:text="${#temporals.format(ped.fecha, 'HH:mm')}"></span>
+                                <span class="kb-tiempo" th:attr="data-hora=${#temporals.format(ped.fecha, 'HH:mm')}" th:text="${#temporals.format(ped.fecha, 'HH:mm')}"></span>
                             </span>
                         </div>
                         <div class="kb-card-mesa">
@@ -318,14 +315,14 @@
                         <div class="kb-card-total">
                             $<span th:text="${#numbers.formatDecimal(ped.total, 1, 2)}"></span>
                         </div>
-                        <div th:if="${ped.destino == 'MIXTO' and (ped.estado == 'EN_COCINA' or ped.estado == 'EN_BAR')}"
-                             class="small mt-1">
-                            <span th:class="${ped.cocinaLista} ? 'text-success' : 'text-warning'">
-                                <i class="bi bi-fire"></i> Cocina <span th:text="${ped.cocinaLista} ? '&#10004;' : '&#8230;'"></span>
+                        <div th:if="${ped.destino == 'COCINA' or ped.destino == 'BAR' or ped.destino == 'MIXTO'}" class="kb-areas">
+                            <span th:if="${ped.destino == 'COCINA' or ped.destino == 'MIXTO'}" class="kb-area kb-area-cocina"
+                                  th:classappend="${ped.cocinaLista} ? 'is-listo' : ''">
+                                <i class="bi bi-fire"></i> Cocina <i th:if="${ped.cocinaLista}" class="bi bi-check-lg"></i>
                             </span>
-                            &nbsp;
-                            <span th:class="${ped.barLista} ? 'text-success' : 'text-warning'">
-                                <i class="bi bi-cup-straw"></i> Barra <span th:text="${ped.barLista} ? '&#10004;' : '&#8230;'"></span>
+                            <span th:if="${ped.destino == 'BAR' or ped.destino == 'MIXTO'}" class="kb-area kb-area-bar"
+                                  th:classappend="${ped.barLista} ? 'is-listo' : ''">
+                                <i class="bi bi-cup-straw"></i> Barra <i th:if="${ped.barLista}" class="bi bi-check-lg"></i>
                             </span>
                         </div>
                         <div th:if="${ped.observaciones != null and !ped.observaciones.isEmpty()}" class="kb-card-obs">
@@ -343,7 +340,7 @@
                             </form>
                             <form th:if="${ped.mesa != null}" th:action="@{/pedidos/entregar-todo}" method="post" style="display:inline">
                                 <input type="hidden" name="idMesa" th:value="${ped.mesa.idmesa}" />
-                                <button type="submit" class="kb-btn kb-btn-entregar" title="Entregar todos los pedidos listos de esta mesa">
+                                <button type="submit" class="kb-btn kb-btn-entregar-mesa" title="Entregar todos los pedidos listos de esta mesa">
                                     <i class="bi bi-boxes"></i>
                                 </button>
                             </form>
@@ -357,7 +354,7 @@
             </div>
 
             <!-- COLUMNA: COMPLETADO -->
-            <div class="kb-column">
+            <div class="kb-column kb-lane-completado">
                 <div class="kb-column-header kb-header-completado">
                     <div class="d-flex align-items-center gap-2">
                         <i class="bi bi-check-circle-fill"></i>
@@ -373,9 +370,9 @@
                     <div th:each="ped : ${pedidosPorEstado['COMPLETADO']}" class="kb-card kb-card-completado">
                         <div class="kb-card-top">
                             <span class="kb-card-id">#<span th:text="${ped.idpedido}"></span></span>
-                            <span class="kb-card-time">
+                            <span class="kb-card-time" th:attr="data-fecha=${#temporals.format(ped.fecha, 'yyyy-MM-dd''T''HH:mm:ss')}">
                                 <i class="bi bi-clock"></i>
-                                <span th:text="${#temporals.format(ped.fecha, 'HH:mm')}"></span>
+                                <span class="kb-tiempo" th:attr="data-hora=${#temporals.format(ped.fecha, 'HH:mm')}" th:text="${#temporals.format(ped.fecha, 'HH:mm')}"></span>
                             </span>
                         </div>
                         <div class="kb-card-mesa">
@@ -389,14 +386,14 @@
                         <div class="kb-card-total">
                             $<span th:text="${#numbers.formatDecimal(ped.total, 1, 2)}"></span>
                         </div>
-                        <div th:if="${ped.destino == 'MIXTO' and (ped.estado == 'EN_COCINA' or ped.estado == 'EN_BAR')}"
-                             class="small mt-1">
-                            <span th:class="${ped.cocinaLista} ? 'text-success' : 'text-warning'">
-                                <i class="bi bi-fire"></i> Cocina <span th:text="${ped.cocinaLista} ? '&#10004;' : '&#8230;'"></span>
+                        <div th:if="${ped.destino == 'COCINA' or ped.destino == 'BAR' or ped.destino == 'MIXTO'}" class="kb-areas">
+                            <span th:if="${ped.destino == 'COCINA' or ped.destino == 'MIXTO'}" class="kb-area kb-area-cocina"
+                                  th:classappend="${ped.cocinaLista} ? 'is-listo' : ''">
+                                <i class="bi bi-fire"></i> Cocina <i th:if="${ped.cocinaLista}" class="bi bi-check-lg"></i>
                             </span>
-                            &nbsp;
-                            <span th:class="${ped.barLista} ? 'text-success' : 'text-warning'">
-                                <i class="bi bi-cup-straw"></i> Barra <span th:text="${ped.barLista} ? '&#10004;' : '&#8230;'"></span>
+                            <span th:if="${ped.destino == 'BAR' or ped.destino == 'MIXTO'}" class="kb-area kb-area-bar"
+                                  th:classappend="${ped.barLista} ? 'is-listo' : ''">
+                                <i class="bi bi-cup-straw"></i> Barra <i th:if="${ped.barLista}" class="bi bi-check-lg"></i>
                             </span>
                         </div>
                         <div th:if="${pedidosConCobrar != null
@@ -429,7 +426,7 @@
             </div>
 
             <!-- COLUMNA: CANCELADO -->
-            <div class="kb-column">
+            <div class="kb-column kb-lane-cancelado">
                 <div class="kb-column-header kb-header-cancelado">
                     <div class="d-flex align-items-center gap-2">
                         <i class="bi bi-x-circle-fill"></i>
@@ -445,9 +442,9 @@
                     <div th:each="ped : ${pedidosPorEstado['CANCELADO']}" class="kb-card kb-card-cancelado">
                         <div class="kb-card-top">
                             <span class="kb-card-id">#<span th:text="${ped.idpedido}"></span></span>
-                            <span class="kb-card-time">
+                            <span class="kb-card-time" th:attr="data-fecha=${#temporals.format(ped.fecha, 'yyyy-MM-dd''T''HH:mm:ss')}">
                                 <i class="bi bi-clock"></i>
-                                <span th:text="${#temporals.format(ped.fecha, 'HH:mm')}"></span>
+                                <span class="kb-tiempo" th:attr="data-hora=${#temporals.format(ped.fecha, 'HH:mm')}" th:text="${#temporals.format(ped.fecha, 'HH:mm')}"></span>
                             </span>
                         </div>
                         <div class="kb-card-mesa">
@@ -860,6 +857,31 @@
 
         <!-- JS toggle vista -->
         <script>
+            // Tiempo de espera de cada comanda: "hace 12 min", en ambar desde los 15 y en rojo desde los 25.
+            (function () {
+                function texto(min) {
+                    if (min < 1) { return 'ahora'; }
+                    if (min < 60) { return 'hace ' + min + ' min'; }
+                    var h = Math.floor(min / 60), m = min % 60;
+                    return 'hace ' + h + ' h' + (m ? ' ' + m + ' min' : '');
+                }
+                function actualizar() {
+                    document.querySelectorAll('.kb-card-time[data-fecha]').forEach(function (el) {
+                        var t = new Date(el.getAttribute('data-fecha'));
+                        if (isNaN(t.getTime())) { return; }
+                        var min = Math.max(0, Math.floor((Date.now() - t.getTime()) / 60000));
+                        var enCurso = !!el.closest('.kb-lane-pendiente, .kb-lane-cocina, .kb-lane-bar, .kb-lane-listo');
+                        var etiqueta = el.querySelector('.kb-tiempo');
+                        if (etiqueta) { etiqueta.textContent = enCurso ? texto(min) : etiqueta.getAttribute('data-hora'); }
+                        el.classList.toggle('es-demora', enCurso && min >= 15 && min < 25);
+                        el.classList.toggle('es-alerta', enCurso && min >= 25);
+                    });
+                }
+                actualizar();
+                setInterval(actualizar, 30000);
+            })();
+        </script>
+        <script>
             // Cancelar exige un motivo: queda en el historial del pedido.
             function cancelarConMotivo(enlace) {
                 var motivo = window.prompt('Motivo de la cancelación (obligatorio):');
@@ -885,7 +907,7 @@
                     btnTabla.classList.add('active');
                     localStorage.setItem('pedidosVista', 'tabla');
                 } else {
-                    kanban.style.display = 'flex';
+                    kanban.style.display = '';
                     tabla.style.display = 'none';
                     btnKanban.classList.add('active');
                     btnTabla.classList.remove('active');

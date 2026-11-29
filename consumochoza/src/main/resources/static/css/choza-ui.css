@@ -1,0 +1,255 @@
+/* =====================================================================
+   La Choza · sistema de diseño "Selva y fuego"
+   Se carga DESPUES de custom-modern.css y lo sobrescribe: el marco (menu y barra superior) en verde
+   profundo, el naranja de marca solo para la accion principal, y un color por area de trabajo:
+
+     cocina = fuego (naranja)        barra = agua (turquesa)        piscina = agua
+     listo / pagado = hoja (verde)   urgente = peligro (rojo)
+
+   Pensado para el personal en pleno servicio: celular y PC, texto legible al sol, objetivos tactiles
+   de 44 px o mas, dinero siempre con cifras de ancho fijo.
+   ===================================================================== */
+
+:root {
+    /* Selva: el marco de la aplicacion (menu y barra superior) */
+    --selva-900: #0c241d;
+    --selva-800: #12372d;
+    --selva-700: #1b4a3c;
+    --selva-100: #e3eee9;
+
+    /* Fuego: marca y accion principal. Cocina. */
+    --fuego: #f26522;
+    --fuego-oscuro: #d4521a;
+    --fuego-100: #ffe9dc;
+
+    /* Agua: barra y piscina */
+    --agua: #0b7f92;
+    --agua-100: #dcf1f4;
+
+    /* Estados */
+    --hoja: #1f8a4c;
+    --hoja-100: #dff3e7;
+    --ambar: #a86a00;
+    --ambar-100: #fdf0d2;
+    --peligro: #c93b2b;
+    --peligro-100: #fbe4e0;
+
+    /* Superficies y texto */
+    --papel: #f5f7f5;
+    --superficie: #ffffff;
+    --tinta: #1a2320;
+    --tinta-suave: #55615c;
+    --borde: #dde3e0;
+
+    /* Compatibilidad con el CSS anterior: sus botones usan --naranja (un pastel) y --verde/--rojo */
+    --naranja: var(--fuego);
+    --verde: var(--hoja);
+    --rojo: var(--peligro);
+    --naranja-choza: var(--fuego);
+    --naranja-oscuro: var(--fuego-oscuro);
+    --naranja-suave: var(--fuego-100);
+    --gris-fondo: var(--papel);
+    --gris-texto: var(--tinta);
+
+    --f-ui: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
+    --f-display: 'Bricolage Grotesque', 'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif;
+
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 2px rgba(12, 36, 29, .06), 0 4px 14px rgba(12, 36, 29, .05);
+    --ring: 0 0 0 3px rgba(11, 127, 146, .35);
+}
+
+/* ---------- Base ---------- */
+body {
+    background: var(--papel);
+    color: var(--tinta);
+    font-family: var(--f-ui);
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+h1, h2, h3, h4, .page-title {
+    font-family: var(--f-display);
+    color: var(--tinta);
+    letter-spacing: -0.01em;
+}
+
+#main-wrapper .page-wrapper { background: var(--papel); }
+
+/* El dinero y los contadores alinean sus cifras en columna */
+.tp-total-amount, .kb-card-total, td.text-end, th.text-end, .cobro-fila, .cobro-saldo,
+.rpt-kpi-value, .stat-value, strong[id^="cobro"] {
+    font-variant-numeric: tabular-nums;
+}
+
+a { color: var(--agua); }
+a:hover { color: var(--selva-700); }
+
+:focus-visible { outline: none; box-shadow: var(--ring) !important; }
+
+/* ---------- Marco: barra superior y menu lateral ---------- */
+#main-wrapper .topbar,
+#main-wrapper .topbar[data-navbarbg=skin5],
+#main-wrapper .topbar .navbar-header,
+#main-wrapper .topbar .navbar-header[data-logobg=skin5],
+#main-wrapper .topbar .navbar-collapse,
+#main-wrapper .topbar .navbar-collapse[data-navbarbg=skin5] {
+    background: var(--selva-800) !important;
+    box-shadow: none;
+}
+
+#main-wrapper .topbar { border-bottom: 1px solid var(--selva-900); }
+
+#main-wrapper .topbar .logo-text {
+    font-family: var(--f-display);
+    font-weight: 700;
+    letter-spacing: 0;
+    color: #fff;
+}
+
+#main-wrapper .topbar .logo-icon img {
+    border-radius: 50% !important;
+    border: 2px solid var(--fuego) !important;
+}
+
+#main-wrapper .left-sidebar,
+#main-wrapper .left-sidebar[data-sidebarbg=skin5],
+#main-wrapper .left-sidebar[data-sidebarbg=skin5] ul {
+    background: var(--selva-800) !important;
+    box-shadow: none;
+}
+
+#main-wrapper .sidebar-nav ul .sidebar-item { margin: 2px 10px; border-radius: var(--radius-sm); }
+
+#main-wrapper .sidebar-nav ul .sidebar-item .sidebar-link {
+    min-height: 46px;
+    padding: 10px 14px;
+    color: rgba(255, 255, 255, .82) !important;
+    font-size: 15px;
+    font-weight: 500;
+    border-left: 0;
+    border-radius: var(--radius-sm);
+    opacity: 1 !important;
+}
+
+#main-wrapper .sidebar-nav ul .sidebar-item .sidebar-link i {
+    color: rgba(255, 255, 255, .7) !important;
+    font-size: 19px;
+    width: 28px;
+}
+
+#main-wrapper .sidebar-nav ul .sidebar-item .sidebar-link:hover {
+    background: rgba(255, 255, 255, .08) !important;
+    color: #fff !important;
+}
+
+#main-wrapper .sidebar-nav ul .sidebar-item .sidebar-link:hover i { color: #fff !important; }
+
+/* Pantalla actual: barra de fuego a la izquierda, sin rellenar todo el boton de naranja */
+#main-wrapper .sidebar-nav ul .sidebar-item.selected > .sidebar-link,
+#main-wrapper .sidebar-nav ul .sidebar-item .sidebar-link.active {
+    background: var(--selva-700) !important;
+    color: #fff !important;
+    font-weight: 700;
+    box-shadow: inset 4px 0 0 var(--fuego);
+    border-left: 0 !important;
+}
+
+#main-wrapper .sidebar-nav ul .sidebar-item.selected > .sidebar-link i,
+#main-wrapper .sidebar-nav ul .sidebar-item .sidebar-link.active i { color: var(--fuego) !important; }
+
+/* Titulos de grupo: en minusculas, discretos */
+#main-wrapper .sidebar-nav ul .nav-small-cap {
+    color: rgba(255, 255, 255, .5) !important;
+    text-transform: none;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .02em;
+    margin-top: 14px;
+    opacity: 1;
+}
+#main-wrapper .sidebar-nav ul .nav-small-cap .nav-small-cap-icon { display: none; }
+
+/* ---------- Superficies ---------- */
+.card, #main-wrapper .card {
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+/* ---------- Botones ---------- */
+.btn { border-radius: var(--radius-sm); font-weight: 600; transition: background-color .15s, border-color .15s; }
+.btn-primary, .btn-warning.btn-fuego {
+    background: var(--fuego); border-color: var(--fuego); color: #fff;
+}
+.btn-primary:hover, .btn-primary:focus { background: var(--fuego-oscuro); border-color: var(--fuego-oscuro); color: #fff; }
+.btn-success { background: var(--hoja); border-color: var(--hoja); color: #fff; }
+.btn-success:hover, .btn-success:focus { background: #176c3b; border-color: #176c3b; color: #fff; }
+.btn-outline-primary { color: var(--agua); border-color: var(--agua); }
+.btn-outline-primary:hover { background: var(--agua); border-color: var(--agua); color: #fff; }
+.btn-outline-danger { color: var(--peligro); border-color: var(--peligro); }
+.btn-outline-danger:hover { background: var(--peligro); border-color: var(--peligro); color: #fff; }
+
+/* ---------- Formularios ---------- */
+.form-control, .form-select {
+    border: 1px solid var(--borde);
+    border-radius: var(--radius-sm);
+    color: var(--tinta);
+    background-color: var(--superficie);
+}
+.form-control:focus, .form-select:focus { border-color: var(--agua); box-shadow: var(--ring); }
+.form-label { color: var(--tinta); font-weight: 600; }
+
+/* ---------- Tablas ---------- */
+.table > :not(caption) > * > * { border-bottom-color: var(--borde); }
+.table thead th, .table thead tr th {
+    background: var(--selva-100) !important;
+    color: var(--selva-800) !important;
+    text-transform: none !important;
+    font-size: .85rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0;
+}
+.table-hover tbody tr:hover { background: rgba(11, 127, 146, .05); }
+
+/* ---------- Insignias y estados ---------- */
+.badge { font-weight: 700; border-radius: 6px; }
+.badge.bg-warning { background: var(--ambar-100) !important; color: var(--ambar) !important; }
+.badge.bg-success { background: var(--hoja-100) !important; color: var(--hoja) !important; }
+.badge.bg-secondary { background: #e7ebe9 !important; color: var(--tinta-suave) !important; }
+.badge.bg-primary, .badge.bg-info { background: var(--agua-100) !important; color: var(--agua) !important; }
+.badge.bg-danger { background: var(--peligro-100) !important; color: var(--peligro) !important; }
+
+/* ---------- Ventanas (modales): una sola cabecera para todas ---------- */
+#main-wrapper .modal-header {
+    background: var(--selva-800) !important;
+    color: #fff !important;
+    border-bottom: 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+}
+#main-wrapper .modal-header .modal-title { font-family: var(--f-display); font-weight: 700; }
+#main-wrapper .modal-content { border: 0; border-radius: var(--radius); box-shadow: 0 18px 50px rgba(12, 36, 29, .25); }
+
+/* ---------- Alertas ---------- */
+.alert { border: 0; border-left: 4px solid; border-radius: var(--radius-sm); }
+.alert-success { background: var(--hoja-100); color: #0f5b30; border-color: var(--hoja); }
+.alert-danger { background: var(--peligro-100); color: #8c2417; border-color: var(--peligro); }
+.alert-warning { background: var(--ambar-100); color: #6e4500; border-color: var(--ambar); }
+
+/* ---------- Tactil: celulares y tablets ---------- */
+@media (pointer: coarse), (max-width: 768px) {
+    .btn:not(.btn-sm), .form-control, .form-select { min-height: 46px; }
+    .btn-sm { min-height: 40px; padding-left: 12px; padding-right: 12px; }
+    #main-wrapper .sidebar-nav ul .sidebar-item .sidebar-link { min-height: 52px; }
+}
+
+@media (max-width: 768px) {
+    .container-fluid { padding-left: 12px; padding-right: 12px; }
+    h3, .page-title { font-size: 1.35rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}

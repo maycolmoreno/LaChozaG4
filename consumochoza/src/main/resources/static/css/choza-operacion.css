@@ -1,0 +1,194 @@
+/* =====================================================================
+   La Choza · pantallas operativas "Selva y fuego"
+   Tablero de pedidos (comandas), POS y cobro. Se carga despues de choza-ui.css.
+   La mesa es la unidad visual: su numero va grande en cada comanda.
+   ===================================================================== */
+
+/* ================== TABLERO DE PEDIDOS ================== */
+
+/* Una cuadricula que se adapta al ancho: sin desplazamiento horizontal */
+#main-wrapper .kb-board {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 16px;
+    overflow: visible;
+    min-height: 0;
+    align-items: start;
+}
+
+#main-wrapper .kb-column {
+    min-width: 0;
+    max-width: none;
+    background: transparent;
+    border-radius: 0;
+    max-height: none;
+}
+
+/* Lo que tiene pedidos va primero; lo vacio se reduce a una linea al final */
+#main-wrapper .kb-lane-listo { order: -2; }
+#main-wrapper .kb-lane-cocina { order: -1; }
+#main-wrapper .kb-lane-completado { order: 7; }
+#main-wrapper .kb-lane-cancelado { order: 8; }
+#main-wrapper .kb-column:has(.kb-empty) { order: 5; }
+#main-wrapper .kb-column:has(.kb-empty) .kb-column-body { display: none; }
+#main-wrapper .kb-column:has(.kb-empty) .kb-column-header { opacity: .55; padding-top: 6px; padding-bottom: 6px; }
+
+/* Sin pedidos en curso: lo dice con claridad y el historial queda debajo, sin competir */
+#main-wrapper .kb-board:not(:has(.kb-lane-pendiente .kb-card, .kb-lane-cocina .kb-card, .kb-lane-bar .kb-card, .kb-lane-listo .kb-card))::before {
+    content: "No hay pedidos en curso. Cuando se tome uno aparecerá aquí.";
+    order: -10;
+    grid-column: 1 / -1;
+    padding: 18px 20px;
+    border-radius: var(--radius);
+    background: var(--selva-100);
+    color: var(--selva-800);
+    font-weight: 600;
+}
+
+/* Encabezado de columna: un titulo con su color, no una franja de degradado */
+#main-wrapper .kb-column-header {
+    background: transparent !important;
+    color: var(--tinta);
+    border-radius: 0;
+    padding: 8px 4px;
+    border-bottom: 3px solid var(--borde);
+    font-family: var(--f-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+#main-wrapper .kb-column-header i { color: var(--tinta-suave); }
+#main-wrapper .kb-lane-pendiente .kb-column-header { border-bottom-color: var(--ambar); }
+#main-wrapper .kb-lane-cocina .kb-column-header { border-bottom-color: var(--fuego); }
+#main-wrapper .kb-lane-cocina .kb-column-header i { color: var(--fuego); }
+#main-wrapper .kb-lane-bar .kb-column-header { border-bottom-color: var(--agua); }
+#main-wrapper .kb-lane-bar .kb-column-header i { color: var(--agua); }
+#main-wrapper .kb-lane-listo .kb-column-header { border-bottom-color: var(--hoja); }
+#main-wrapper .kb-lane-listo .kb-column-header i { color: var(--hoja); }
+
+#main-wrapper .kb-count {
+    background: var(--tinta);
+    color: #fff;
+    min-width: 28px;
+    text-align: center;
+    font-family: var(--f-ui);
+}
+
+#main-wrapper .kb-column-body { padding: 12px 0 0; overflow: visible; }
+#main-wrapper .kb-lane-completado .kb-column-body,
+#main-wrapper .kb-lane-cancelado .kb-column-body { max-height: 60vh; overflow-y: auto; }
+
+/* ----- Comanda ----- */
+#main-wrapper .kb-card {
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-top: 5px solid var(--borde);
+    border-left: 1px solid var(--borde);
+    border-radius: var(--radius);
+    padding: 14px 14px 12px;
+    box-shadow: var(--shadow);
+}
+#main-wrapper .kb-card:hover { transform: none; box-shadow: var(--shadow); }
+
+#main-wrapper .kb-lane-pendiente .kb-card { border-top-color: var(--ambar); }
+#main-wrapper .kb-lane-cocina .kb-card { border-top-color: var(--fuego); }
+#main-wrapper .kb-lane-bar .kb-card { border-top-color: var(--agua); }
+#main-wrapper .kb-lane-listo .kb-card { border-top-color: var(--hoja); background: var(--hoja-100); border-color: #b9dfc8; animation: none; }
+#main-wrapper .kb-lane-completado .kb-card { opacity: .82; }
+#main-wrapper .kb-lane-cancelado .kb-card { opacity: .55; }
+
+#main-wrapper .kb-card-top { margin-bottom: 2px; }
+#main-wrapper .kb-card-id { font-size: .85rem; font-weight: 700; color: var(--tinta-suave); }
+
+/* La mesa, grande */
+#main-wrapper .kb-card-mesa {
+    font-family: var(--f-display);
+    font-size: 1.7rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--tinta);
+    margin: 0 0 2px;
+}
+#main-wrapper .kb-card-mesa i { display: none; }
+
+#main-wrapper .kb-card-cliente { font-size: .9rem; color: var(--tinta-suave); margin-bottom: 8px; }
+
+#main-wrapper .kb-card-total {
+    font-family: var(--f-display);
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--tinta);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Tiempo de espera */
+#main-wrapper .kb-card-time { font-size: .85rem; font-weight: 600; color: var(--tinta-suave); }
+#main-wrapper .kb-card-time i { display: none; }
+#main-wrapper .kb-card-time.es-demora { color: var(--ambar); background: var(--ambar-100); padding: 2px 8px; border-radius: 99px; }
+#main-wrapper .kb-card-time.es-alerta { color: #fff; background: var(--peligro); padding: 2px 8px; border-radius: 99px; }
+
+/* Donde esta cada parte del pedido: cocina en fuego, barra en agua */
+.kb-areas { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; }
+.kb-area {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: .8rem; font-weight: 700;
+    padding: 3px 9px; border-radius: 99px;
+}
+.kb-area-cocina { background: var(--fuego-100); color: #a8400f; }
+.kb-area-bar { background: var(--agua-100); color: #0a5e6d; }
+.kb-area.is-listo { background: var(--hoja-100); color: var(--hoja); }
+#main-wrapper .kb-lane-listo .kb-areas,
+#main-wrapper .kb-lane-completado .kb-areas,
+#main-wrapper .kb-lane-cancelado .kb-areas { display: none; }
+
+#main-wrapper .kb-card-obs { background: var(--ambar-100); color: #6e4500; }
+
+/* ----- Acciones: la principal con texto, el resto en discreto ----- */
+#main-wrapper .kb-card-actions { border-top: 2px dashed var(--borde); padding-top: 10px; gap: 8px; align-items: center; }
+
+#main-wrapper .kb-btn {
+    width: 44px; height: 44px; border-radius: 10px;
+    font-size: 1.05rem; color: var(--tinta-suave);
+    background: var(--papel); border: 1px solid var(--borde);
+}
+#main-wrapper .kb-btn:hover { transform: none; filter: none; background: #eaefec; color: var(--tinta); }
+
+#main-wrapper .kb-btn-cocina,
+#main-wrapper .kb-btn-listo,
+#main-wrapper .kb-btn-entregar,
+#main-wrapper .kb-btn-cobrar {
+    width: auto; min-width: 44px; padding: 0 14px; gap: 8px;
+    font-weight: 700; font-size: .95rem; border: 0; color: #fff;
+}
+#main-wrapper .kb-btn-cocina { background: var(--fuego); }
+#main-wrapper .kb-btn-cocina::after { content: "Enviar"; }
+#main-wrapper .kb-btn-cocina:hover { background: var(--fuego-oscuro); color: #fff; }
+#main-wrapper .kb-btn-listo { background: var(--hoja); }
+#main-wrapper .kb-btn-listo::after { content: "Listo"; }
+#main-wrapper .kb-btn-listo:hover { background: #176c3b; color: #fff; }
+#main-wrapper .kb-btn-entregar { background: var(--hoja); }
+#main-wrapper .kb-btn-entregar::after { content: "Entregar"; }
+#main-wrapper .kb-btn-entregar:hover { background: #176c3b; color: #fff; }
+#main-wrapper .kb-btn-entregar-mesa { background: var(--superficie); color: var(--hoja); border: 1px solid var(--hoja); }
+#main-wrapper .kb-btn-entregar-mesa:hover { background: var(--hoja-100); color: var(--hoja); }
+#main-wrapper .kb-btn-cancelar { margin-left: auto; color: var(--peligro); background: var(--superficie); border-color: #efc6c0; }
+#main-wrapper .kb-btn-cancelar:hover { background: var(--peligro-100); color: var(--peligro); }
+
+/* Aviso de pedidos listos: una franja verde, sin degradado ni campana vibrando */
+#alerta-por-entregar {
+    background: var(--hoja) !important;
+    border-radius: var(--radius) !important;
+    box-shadow: var(--shadow) !important;
+}
+#alerta-por-entregar .kb-bell-shake { animation: none; }
+
+#main-wrapper .kb-empty { color: var(--tinta-suave); }
+
+/* ----- Celulares: una sola columna, las acciones a todo el ancho ----- */
+@media (max-width: 640px) {
+    #main-wrapper .kb-board { grid-template-columns: 1fr; gap: 12px; }
+    #main-wrapper .kb-card-mesa { font-size: 1.9rem; }
+    #main-wrapper .kb-card-actions .kb-btn-cocina,
+    #main-wrapper .kb-card-actions .kb-btn-listo,
+    #main-wrapper .kb-card-actions .kb-btn-entregar { flex: 1 1 auto; justify-content: center; }
+}

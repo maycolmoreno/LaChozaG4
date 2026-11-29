@@ -4,13 +4,15 @@
  * Cachea los assets estáticos para arranque rápido y modo offline básico.
  */
 
-const CACHE_NAME = 'lachoza-v1';
+const CACHE_NAME = 'lachoza-v3'; // v2: sistema de diseno Selva y fuego (choza-ui.css)
 
 // Assets estáticos que se pre-cachean en la instalación
 const PRECACHE_URLS = [
   '/',
   '/login',
   '/css/custom-modern.css',
+  '/css/choza-ui.css',
+  '/css/choza-operacion.css',
   '/css/style-login.css',
   '/js/app.js',
   '/assets/images/favicon.svg',
