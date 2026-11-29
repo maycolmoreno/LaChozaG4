@@ -10,6 +10,7 @@ public partial class TurnoViewModel : ObservableObject
 {
     private readonly SessionService _session;
     private readonly TurnoWorkflowService _workflow;
+    private readonly NegocioService _negocio;
     private DateTimeOffset? _ultimaCargaUtc;
     private static readonly TimeSpan VentanaMinimaRecarga = TimeSpan.FromSeconds(10);
 
@@ -100,11 +101,15 @@ public partial class TurnoViewModel : ObservableObject
         ? "Sin pagos registrados hoy. Los montos en $0.00 ya corresponden al cierre real del dia hasta ahora."
         : "Los metodos que siguen en $0.00 no registran movimientos hoy.";
 
-    public TurnoViewModel(SessionService session, TurnoWorkflowService workflow)
+    public TurnoViewModel(SessionService session, TurnoWorkflowService workflow, NegocioService negocio)
     {
         _session = session;
         _workflow = workflow;
+        _negocio = negocio;
+        _negocio.PropertyChanged += (_, _) => OnPropertyChanged(nameof(TituloCajero));
     }
+
+    public string TituloCajero => $"{_negocio.Nombre} · Cajero";
 
     // ── Cargar datos ──────────────────────────────────────────────────
     [RelayCommand]

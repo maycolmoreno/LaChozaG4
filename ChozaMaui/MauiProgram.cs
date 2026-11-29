@@ -144,6 +144,7 @@ public static class MauiProgram
         });
         builder.Services.AddTransient<UsuarioApiService>();
         builder.Services.AddSingleton<ServerConnectionService>();
+        builder.Services.AddSingleton<NegocioService>();
 
         // ── ViewModels ────────────────────────────────────────────────
         builder.Services.AddTransient<LoginViewModel>();

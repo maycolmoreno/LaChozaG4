@@ -12,6 +12,7 @@ public partial class LoginViewModel : ObservableObject
     private readonly SessionService  _session;
     private readonly SettingsService _settings;
     private readonly INavigationService _navigation;
+    private readonly NegocioService _negocio;
 
     [ObservableProperty] private string username     = string.Empty;
     [ObservableProperty] private string password     = string.Empty;
@@ -35,14 +36,20 @@ public partial class LoginViewModel : ObservableObject
 
     public string AvisoSinServidor => SettingsService.AvisoSinServidor;
 
+    /// <summary>Nombre del negocio (se lee del servidor; antes de conectar se muestra el ultimo conocido).</summary>
+    public string NombreNegocio => _negocio.Nombre;
+
     public string UrlPreview =>
         SettingsService.TryNormalizeServer(ServidorHost, ServidorPuerto, out var host, out var port, out _)
             ? $"http://{host}:{port}"
             : $"http://{ServidorHost}:{ServidorPuerto}";
 
     public LoginViewModel(UsuarioApiService usuariosApi, CajaApiService cajaApi, ServerConnectionService serverConnection,
-                          SessionService session, SettingsService settings, INavigationService navigation)
+                          SessionService session, SettingsService settings, INavigationService navigation,
+                          NegocioService negocio)
     {
+        _negocio = negocio;
+        _negocio.PropertyChanged += (_, _) => OnPropertyChanged(nameof(NombreNegocio));
         _usuariosApi = usuariosApi;
         _cajaApi = cajaApi;
         _serverConnection = serverConnection;
@@ -56,6 +63,8 @@ public partial class LoginViewModel : ObservableObject
 
         ServidorSinConfigurar = !_settings.ServidorConfigurado;
         PanelServidorVisible  = ServidorSinConfigurar;   // abierto para que se vea dónde escribirlo
+
+        _ = _negocio.RefrescarAsync();
     }
 
     // ── Servidor: guardar y actualizar ────────────────────────────
@@ -106,6 +115,7 @@ public partial class LoginViewModel : ObservableObject
             var (ok, estado) = await _serverConnection.PingAsync();
             EstadoServidor      = estado;
             EstadoServidorColor = ok ? "#28b779" : "#ef4444";
+            if (ok) await _negocio.RefrescarAsync();
         }
         finally
         {

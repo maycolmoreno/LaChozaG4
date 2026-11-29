@@ -70,6 +70,20 @@ public class ProductoResponse
     public string EstadoColor => Estado ? "#28b779" : "#e94560";
 }
 
+/// <summary>Ajustes del negocio de esta instalacion (los configura el admin en la web: Mi negocio).</summary>
+public class NegocioResponse
+{
+    public string Nombre { get; set; } = "Sistema POS";
+    public string Tipo { get; set; } = "Restaurante";
+    public string? LogoUrl { get; set; }
+    public string SimboloMoneda { get; set; } = "$";
+    public string? PieComprobante { get; set; }
+    public string? Ruc { get; set; }
+    public string? RazonSocial { get; set; }
+    public string? DireccionMatriz { get; set; }
+    public string? LeyendaRegimen { get; set; }
+}
+
 public class VentaDirectaRequest
 {
     public int? IdCliente { get; set; }

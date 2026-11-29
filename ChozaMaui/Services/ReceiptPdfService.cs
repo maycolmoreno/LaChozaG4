@@ -11,13 +11,20 @@ namespace ChozaMaui.Services;
 
 public class ReceiptPdfService
 {
+    private readonly NegocioService _negocio;
+
+    public ReceiptPdfService(NegocioService negocio) => _negocio = negocio;
+
     public async Task<string> GenerarReciboPedidoAsync(PedidoResponse pedido, string mesero)
     {
         var nombre = $"recibo_pedido_{pedido.Idpedido}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
         var ruta = System.IO.Path.Combine(FileSystem.CacheDirectory, nombre);
 
 #if ANDROID
-        await Task.Run(() => GenerarPdfAndroid(pedido, mesero, ruta));
+        // Se toman los textos del negocio ahora: la generacion corre en otro hilo
+        var cabecera = new CabeceraRecibo(_negocio.Nombre, _negocio.Ruc, _negocio.LeyendaRegimen,
+            _negocio.PieComprobante, _negocio.SimboloMoneda);
+        await Task.Run(() => GenerarPdfAndroid(pedido, mesero, ruta, cabecera));
         return ruta;
 #else
         throw new PlatformNotSupportedException("La generación de PDF está implementada para Android.");
@@ -25,14 +32,16 @@ public class ReceiptPdfService
     }
 
 #if ANDROID
-    private static void GenerarPdfAndroid(PedidoResponse pedido, string mesero, string ruta)
+    private sealed record CabeceraRecibo(string Nombre, string? Ruc, string? Leyenda, string Pie, string Simbolo);
+
+    private static void GenerarPdfAndroid(PedidoResponse pedido, string mesero, string ruta, CabeceraRecibo cab)
     {
         const int ancho  = 420;
         const int margen = 28;
 
         // Altura dinámica: cabecera fija (≈280 px) + 18 px por ítem + pie fijo (≈120 px)
         int numItems = pedido.Detalle?.Count ?? 0;
-        int alto = 280 + (numItems * 20) + 120;
+        int alto = 310 + (numItems * 20) + 120;
         if (alto < 600) alto = 600;  // mínimo razonable
 
         using var documento = new PdfDocument();
@@ -48,8 +57,18 @@ public class ReceiptPdfService
         using var linePaint = new AndroidPaint { Color = AndroidColor.Rgb(229, 231, 235), StrokeWidth = 1 };
 
         var y = 38;
-        canvas.DrawText("LA CHOZA", margen, y, tituloPaint);
+        canvas.DrawText(Truncar(cab.Nombre.ToUpperInvariant(), 28), margen, y, tituloPaint);
         y += 18;
+        if (cab.Ruc is not null)
+        {
+            canvas.DrawText($"RUC: {cab.Ruc}", margen, y, subtituloPaint);
+            y += 14;
+        }
+        if (cab.Leyenda is not null)
+        {
+            canvas.DrawText(Truncar(cab.Leyenda, 50), margen, y, subtituloPaint);
+            y += 14;
+        }
         canvas.DrawText("Recibo de consumo", margen, y, subtituloPaint);
         y += 26;
         canvas.DrawLine(margen, y, ancho - margen, y, linePaint);
@@ -71,7 +90,7 @@ public class ReceiptPdfService
         {
             var nombre = item.Producto?.Nombre ?? "Producto";
             canvas.DrawText($"{item.Cantidad}x {Truncar(nombre, 25)}", margen, y, textoPaint);
-            canvas.DrawText($"${item.Subtotal:0.00}", ancho - margen - 74, y, textoPaint);
+            canvas.DrawText($"{cab.Simbolo}{item.Subtotal:0.00}", ancho - margen - 74, y, textoPaint);
             y += 18;
 
             if (y > alto - 90)
@@ -82,12 +101,12 @@ public class ReceiptPdfService
         canvas.DrawLine(margen, y, ancho - margen, y, linePaint);
         y += 28;
         canvas.DrawText("TOTAL", margen, y, boldPaint);
-        canvas.DrawText($"${pedido.Total:0.00}", ancho - margen - 95, y, totalPaint);
+        canvas.DrawText($"{cab.Simbolo}{pedido.Total:0.00}", ancho - margen - 95, y, totalPaint);
 
         y += 44;
-        canvas.DrawText("Gracias por su visita.", margen, y, subtituloPaint);
+        canvas.DrawText(Truncar(cab.Pie, 55), margen, y, subtituloPaint);
         y += 16;
-        canvas.DrawText("Comprobante generado desde Choza POS.", margen, y, subtituloPaint);
+        canvas.DrawText("Comprobante generado por el sistema POS.", margen, y, subtituloPaint);
 
         documento.FinishPage(pagina);
 

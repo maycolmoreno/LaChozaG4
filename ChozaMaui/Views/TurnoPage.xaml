@@ -26,7 +26,7 @@
                    VerticalOptions="Center" Margin="0,0,10,0" />
 
             <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
-                <Label Text="Choza POS · Cajero"
+                <Label Text="{Binding TituloCajero}"
                        FontSize="17" FontAttributes="Bold" TextColor="White" />
                 <Label Text="{Binding NombreUsuario}"
                        FontSize="12" TextColor="#FFE3D0" />

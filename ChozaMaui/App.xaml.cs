@@ -9,10 +9,12 @@ public partial class App : Application
     private readonly ConnectivityService _connectivity;
     private readonly SessionService _session;
     private readonly INavigationService _navigation;
+    private readonly NegocioService _negocio;
     private bool _autoLoginAttempted;
 
-    public App(IServiceProvider services, SessionService session, INavigationService navigation, ConnectivityService connectivity)
+    public App(IServiceProvider services, SessionService session, INavigationService navigation, ConnectivityService connectivity, NegocioService negocio)
     {
+        _negocio = negocio;
         InitializeComponent();
         _services = services;
         _connectivity = connectivity;
@@ -31,6 +33,7 @@ public partial class App : Application
 
         await _session.CargarSesionAsync();
         await _connectivity.InitializeAsync();
+        _ = _negocio.RefrescarAsync();
         if (_session.EstaAutenticado)
             _navigation.IrAlShellSegunRol();
     }

@@ -17,6 +17,13 @@
                    HorizontalOptions="Center"
                    Margin="0,20,0,10"/>
 
+			<!-- Nombre del negocio (lo configura el admin en la web) -->
+			<Label Text="{Binding NombreNegocio}"
+                   FontSize="24"
+                   FontAttributes="Bold"
+                   HorizontalOptions="Center"
+                   TextColor="{StaticResource TextPrimary}" />
+
 			<!-- Subtítulo -->
 			<Label Text="Sistema POS"
                    FontSize="16"
