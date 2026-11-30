@@ -155,7 +155,7 @@ public class DropboxServiceImpl implements IDropboxService {
         } catch (DbxException e) {
             log.error("[Dropbox] Conexion no disponible: {}", e.getMessage());
             throw new DropboxException(
-                    "Dropbox rechazo el token configurado o no permitio la autenticacion. Revise que sea un access token vigente de la app correcta.", e);
+                    "Dropbox no acepto las credenciales: revisa que DROPBOX_APP_KEY, DROPBOX_APP_SECRET y DROPBOX_REFRESH_TOKEN esten configurados y sean vigentes.", e);
         }
     }
 

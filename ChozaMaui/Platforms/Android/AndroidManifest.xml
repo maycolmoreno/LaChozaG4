@@ -7,10 +7,6 @@
         android:roundIcon="@mipmap/appicon_round"
         android:supportsRtl="true"
         android:networkSecurityConfig="@xml/network_security_config">
-        <!-- Google Maps API Key — reemplazar con tu clave real de https://console.cloud.google.com -->
-        <meta-data
-            android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyDVEe8ruia_9zVdWbiFyrxHu4RgVwzF7pM" />
     </application>
 
     <!-- Red -->

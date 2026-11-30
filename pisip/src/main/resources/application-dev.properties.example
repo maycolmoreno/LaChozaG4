@@ -1,0 +1,16 @@
+# ─────────────────────────────────────────────────────────────
+# PLANTILLA del perfil local. Copiala como application-dev.properties (que NO se sube a Git) y llena los valores.
+# NUNCA escribas claves reales en este archivo de ejemplo.
+# ─────────────────────────────────────────────────────────────
+
+# Base de datos (PostgreSQL). Tambien puede darse por la variable de entorno DB_PASSWORD.
+spring.datasource.password=CAMBIA_ESTA_CLAVE
+
+# Firma de las sesiones (JWT): una cadena larga y aleatoria (al menos 64 caracteres).
+# Se puede generar con:  python -c "import secrets,base64;print(base64.b64encode(secrets.token_bytes(64)).decode())"
+jwt.secret=CAMBIA_POR_UNA_CADENA_LARGA_Y_ALEATORIA
+
+# Dropbox (opcional: comprobantes de transferencia). Sin estos valores el resto del sistema funciona.
+dropbox.app-key=
+dropbox.app-secret=
+dropbox.refresh-token=

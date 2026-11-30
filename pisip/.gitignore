@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Claves locales (nunca versionar) ###
+src/main/resources/application-dev.properties

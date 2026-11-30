@@ -21,6 +21,7 @@ import org.springframework.context.annotation.Configuration;
  * <p><strong>Nota de seguridad:</strong> Las credenciales deben inyectarse
  * mediante variables de entorno, nunca hardcodeadas en el código fuente ni en repositorios.
  */
+@lombok.extern.slf4j.Slf4j
 @Configuration
 public class DropboxConfig {
 
@@ -39,42 +40,26 @@ public class DropboxConfig {
      * en los logs de la API de Dropbox.
      */
     @Bean
-public DbxClientV2 dbxClientV2() {
-    validarConfiguracion();
+    public DbxClientV2 dbxClientV2() {
+        DbxRequestConfig config = DbxRequestConfig
+                .newBuilder("LaChoza-POS/1.0")
+                .build();
 
-    DbxRequestConfig config = DbxRequestConfig
-            .newBuilder("LaChoza-POS/1.0")
-            .build();
+        if (!estaConfigurado()) {
+            // Dropbox es opcional: sin credenciales el sistema arranca igual y solo falla (con un mensaje claro)
+            // lo que necesite Dropbox, como guardar el comprobante de una transferencia.
+            log.warn("[Dropbox] No esta configurado (DROPBOX_APP_KEY, DROPBOX_APP_SECRET y DROPBOX_REFRESH_TOKEN): "
+                    + "los comprobantes de transferencia no se guardaran en Dropbox.");
+            return new DbxClientV2(config, new DbxCredential("", -1L, null, null, null));
+        }
 
-    // Pasar un string vacío en lugar de null para el access token
-    DbxCredential credential = new DbxCredential(
-            "",                    // accessToken — vacío, se renovará con refresh
-            -1L,                   // expiresAt — forzar renovación inmediata
-            refreshToken.trim(),
-            appKey.trim(),
-            appSecret.trim()
-    );
-
-    DbxClientV2 client = new DbxClientV2(config, credential);
-
-    try {
-        client.refreshAccessToken();
-    } catch (Exception ex) {
-        throw new IllegalStateException(
-                "No se pudo autenticar con Dropbox. Verifica DROPBOX_APP_KEY, DROPBOX_APP_SECRET y DROPBOX_REFRESH_TOKEN.", ex);
+        // El token de acceso se renueva solo en el primer uso (expiresAt = -1): no se llama a Dropbox al arrancar.
+        return new DbxClientV2(config, new DbxCredential("", -1L, refreshToken.trim(), appKey.trim(), appSecret.trim()));
     }
 
-    return client;
-}
-    private void validarConfiguracion() {
-        if (appKey == null || appKey.isBlank()) {
-            throw new IllegalStateException("Falta configurar la variable de entorno DROPBOX_APP_KEY.");
-        }
-        if (appSecret == null || appSecret.isBlank()) {
-            throw new IllegalStateException("Falta configurar la variable de entorno DROPBOX_APP_SECRET.");
-        }
-        if (refreshToken == null || refreshToken.isBlank()) {
-            throw new IllegalStateException("Falta configurar la variable de entorno DROPBOX_REFRESH_TOKEN.");
-        }
+    private boolean estaConfigurado() {
+        return appKey != null && !appKey.isBlank()
+                && appSecret != null && !appSecret.isBlank()
+                && refreshToken != null && !refreshToken.isBlank();
     }
 }
