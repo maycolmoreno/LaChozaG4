@@ -114,6 +114,22 @@ class NotaCreditoUseCaseTest {
 	}
 
 	@Test
+	void unaFacturaAConsumidorFinalNoSePuedeAcreditarYNoSeEnviaNadaAlSri() {
+		var f = factura;
+		var aConsumidorFinal = facturas.guardar(new Factura(0, f.idcuenta(), f.establecimiento(), f.puntoEmision(), 8,
+				f.claveAcceso().substring(0, 40) + "00000008", f.ambiente(), Factura.AUTORIZADA, f.fechaEmision(), "07",
+				"9999999999999", "CONSUMIDOR FINAL", null, null, f.subtotal(), f.iva(), f.total(), f.xml(),
+				f.numeroAutorizacion(), f.fechaAutorizacion(), null, "cajero", null, null));
+
+		assertThatThrownBy(() -> useCase.emitir(aConsumidorFinal.idfactura(), List.of(), "Anulación", "c"))
+				.isInstanceOf(BusinessException.class).hasMessageContaining("consumidor final");
+		assertThatThrownBy(() -> useCase.lineasDisponibles(aConsumidorFinal.idfactura()))
+				.isInstanceOf(BusinessException.class).hasMessageContaining("consumidor final");
+		assertThat(sri.enviados).isZero();
+		assertThat(notas.datos).isEmpty();
+	}
+
+	@Test
 	void sinItemsAcreditaTodaLaFacturaYQuedaAutorizada() {
 		sri.autorizaciones.add(autorizada());
 

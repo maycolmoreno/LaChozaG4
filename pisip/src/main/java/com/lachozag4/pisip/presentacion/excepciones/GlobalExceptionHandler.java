@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -51,6 +52,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
         log.warn("DataIntegrityViolationException: {}", ex.getMessage());
         return build(HttpStatus.CONFLICT, "DATA_INTEGRITY", mensajeIntegridad(ex), request);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiError> handleCuerpoIlegible(HttpMessageNotReadableException ex, HttpServletRequest request) {
+        log.warn("Cuerpo de la peticion ilegible: {}", ex.getMostSpecificCause().getMessage());
+        return build(HttpStatus.BAD_REQUEST, "BAD_REQUEST",
+                "El contenido enviado no se pudo leer. Revisa el formato y los caracteres especiales.", request);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

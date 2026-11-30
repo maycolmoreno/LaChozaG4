@@ -122,7 +122,7 @@
                                class="btn btn-sm btn-outline-danger" title="PDF"><i class="bi bi-filetype-pdf"></i></a>
                             <a th:href="@{'/facturas/' + ${f.idfactura} + '/xml'}"
                                class="btn btn-sm btn-outline-secondary" title="Descargar XML"><i class="bi bi-filetype-xml"></i></a>
-                            <button type="button" th:if="${f.enviable}"
+                            <button type="button" th:if="${f.acreditable}"
                                     th:attr="data-id=${f.idfactura},data-numero=${f.numero}"
                                     onclick="abrirNotaCredito(this.dataset.id, this.dataset.numero)"
                                     class="btn btn-sm btn-outline-dark" title="Nota de crédito (devolución o anulación)">

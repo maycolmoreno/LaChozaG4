@@ -233,6 +233,10 @@ public class NotaCreditoUseCaseImpl implements INotaCreditoUseCase {
 				.orElseThrow(() -> new NotFoundException("Factura no encontrada con ID: " + idfactura));
 		if (!Factura.AUTORIZADA.equals(f.estado()))
 			throw new BusinessException("Solo se puede acreditar una factura autorizada por el SRI");
+		if ("07".equals(f.tipoIdentificacion()))
+			throw new BusinessException("El SRI no permite notas de crédito a consumidor final (error 69). "
+					+ "Para anular esta venta usa la anulación de comprobantes en el SRI en línea; "
+					+ "para futuras ventas con devolución, emite la factura con la identificación del cliente");
 		return f;
 	}
 

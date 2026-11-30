@@ -221,6 +221,31 @@ class NotasCreditoControladorTest {
     }
 
     @Test
+    void aConsumidorFinalNoSeOfreceLaNotaDeCredito() throws Exception {
+        var consumidorFinal = new com.choza.consumochoza.modelo.dto.FacturaDTO();
+        consumidorFinal.setIdfactura(7);
+        consumidorFinal.setNumero("001-001-000000007");
+        consumidorFinal.setEstado("AUTORIZADA");
+        consumidorFinal.setIdentificacion("9999999999999");
+        consumidorFinal.setFechaEmision(LocalDateTime.of(2026, 11, 29, 15, 30));
+        var conCedula = new com.choza.consumochoza.modelo.dto.FacturaDTO();
+        conCedula.setIdfactura(8);
+        conCedula.setNumero("001-001-000000008");
+        conCedula.setEstado("AUTORIZADA");
+        conCedula.setIdentificacion("1710034065");
+        conCedula.setFechaEmision(LocalDateTime.of(2026, 11, 29, 15, 31));
+        when(facturaService.listar(any())).thenReturn(List.of(consumidorFinal, conCedula));
+
+        mvc.perform(get("/facturas"))
+                .andExpect(status().isOk())
+                // la factura a consumidor final conserva PDF y correo, pero solo la de la cedula ofrece la nota de credito
+                .andExpect(result -> org.assertj.core.api.Assertions.assertThat(
+                        result.getResponse().getContentAsString().split("onclick=\"abrirNotaCredito\\(", -1).length - 1)
+                        .isEqualTo(1))
+                .andExpect(content().string(containsString("/facturas/7/pdf")));
+    }
+
+    @Test
     void laListaDeFacturasOfreceLaNotaDeCreditoSoloEnLasAutorizadas() throws Exception {
         var autorizada = new com.choza.consumochoza.modelo.dto.FacturaDTO();
         autorizada.setIdfactura(1);

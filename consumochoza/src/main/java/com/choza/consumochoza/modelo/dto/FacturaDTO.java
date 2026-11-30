@@ -38,6 +38,11 @@ public class FacturaDTO {
         return "AUTORIZADA".equals(estado);
     }
 
+    /** Se puede acreditar: autorizada y a un cliente identificado (el SRI no permite notas a consumidor final). */
+    public boolean isAcreditable() {
+        return isEnviable() && !"9999999999999".equals(identificacion);
+    }
+
     /** Se puede volver a intentar (no llego al SRI o falta su autorizacion). */
     public boolean isReintentable() {
         return "ERROR".equals(estado) || "ENVIADA".equals(estado) || "PENDIENTE".equals(estado);

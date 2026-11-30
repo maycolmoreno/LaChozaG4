@@ -38,6 +38,18 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody().path()).isEqualTo("/api/cuentas");
     }
 
+    @Test
+    void unCuerpoIlegibleEsUnErrorDelClienteNoUnErrorInterno() {
+        var ex = new org.springframework.http.converter.HttpMessageNotReadableException("JSON parse error: Invalid UTF-8",
+                new org.springframework.mock.http.MockHttpInputMessage(new byte[0]));
+
+        var response = handler.handleCuerpoIlegible(ex, request("/api/facturas/2/nota-credito"));
+
+        assertThat(response.getStatusCode().value()).isEqualTo(400);
+        assertThat(response.getBody().codigo()).isEqualTo("BAD_REQUEST");
+        assertThat(response.getBody().mensaje()).contains("no se pudo leer");
+    }
+
     private MockHttpServletRequest request(String uri) {
         return new MockHttpServletRequest("POST", uri);
     }
