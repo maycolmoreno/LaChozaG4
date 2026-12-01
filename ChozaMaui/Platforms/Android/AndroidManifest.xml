@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:icon="@mipmap/appicon"
         android:roundIcon="@mipmap/appicon_round"
         android:supportsRtl="true"
@@ -16,10 +16,6 @@
     <!-- Vibración para notificaciones de pedidos listos -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
-    <!-- GPS / Ubicación -->
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-
     <!-- Cámara -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -30,7 +26,7 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
                      android:maxSdkVersion="29" />
 
-    <!-- Tráfico HTTP en claro (necesario para http://10.0.2.2 en emulador) -->
+    <!-- Estado del Wi-Fi (para avisar si se pierde la conexion con el servidor del local) -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
 </manifest>

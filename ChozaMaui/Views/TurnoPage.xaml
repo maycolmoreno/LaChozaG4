@@ -641,10 +641,10 @@
                                 <Border Grid.Row="1" Grid.Column="1" BackgroundColor="#FFF7ED"
                                         StrokeThickness="1" Stroke="{StaticResource Orange}"
                                         StrokeShape="RoundRectangle 10" Padding="12,10"
-                                        IsVisible="{Binding PuedeGestionarCaja}">
+                                        IsVisible="{Binding PuedeGestionarCaja}"
+                                        IsEnabled="{Binding TieneTurnoAbierto}">
                                     <Border.GestureRecognizers>
-                                        <TapGestureRecognizer Command="{Binding ToggleFormCierreCommand}"
-                                            IsEnabled="{Binding TieneTurnoAbierto}" />
+                                        <TapGestureRecognizer Command="{Binding ToggleFormCierreCommand}" />
                                     </Border.GestureRecognizers>
                                     <VerticalStackLayout Spacing="4" HorizontalOptions="Center">
                                         <Label Text="[Caja]" FontSize="20" HorizontalOptions="Center"

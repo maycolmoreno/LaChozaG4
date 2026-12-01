@@ -16,6 +16,17 @@ public class SessionService
     public string? Rol { get; private set; }
     public bool EstaAutenticado => !string.IsNullOrEmpty(Token);
 
+    /// <summary>Se dispara (una sola vez) cuando el servidor ya no acepta el token: venció o cambió la clave del servidor.</summary>
+    public event Action? SesionExpirada;
+
+    /// <summary>Cierra la sesion local y avisa que hay que volver a iniciar sesion. Si ya no hay sesion, no hace nada.</summary>
+    public void MarcarSesionExpirada()
+    {
+        if (!EstaAutenticado) return;
+        CerrarSesion();
+        SesionExpirada?.Invoke();
+    }
+
     public async Task GuardarSesionAsync(string token, int userId, string username, string nombre, string rol)
     {
         Token = token;

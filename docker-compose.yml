@@ -1,0 +1,68 @@
+# La Choza: base de datos + API + web, todo en Docker.
+#
+#   Primera vez:   copiar .env.example como .env, llenarlo y ejecutar:  docker compose up -d --build
+#   Todos los dias: no hace falta hacer nada (Docker Desktop los inicia solos con Windows).
+#
+# Guia completa: docs\docker.md
+name: lachoza
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: lachoza-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lachoza
+      POSTGRES_USER: lachoza
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en el archivo .env}
+      TZ: America/Guayaquil
+      PGTZ: America/Guayaquil
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lachoza -d lachoza"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # La base de datos NO se expone fuera de Docker: solo el API puede hablar con ella.
+
+  api:
+    build: ./pisip
+    container_name: lachoza-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/lachoza
+      DB_USER: lachoza
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en el archivo .env}
+      DROPBOX_APP_KEY: ${DROPBOX_APP_KEY:-}
+      DROPBOX_APP_SECRET: ${DROPBOX_APP_SECRET:-}
+      DROPBOX_REFRESH_TOKEN: ${DROPBOX_REFRESH_TOKEN:-}
+      APP_CLAVE_MAESTRA_RUTA: /datos/clave-maestra.key
+      SPRING_PROFILES_ACTIVE: prod
+      TZ: America/Guayaquil
+    volumes:
+      - llaves:/datos
+    ports:
+      - "8081:8081"   # lo usan los celulares (app) y la web
+
+  web:
+    build: ./consumochoza
+    container_name: lachoza-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_BASE_URL: http://api:8081/api
+      SPRING_PROFILES_ACTIVE: prod
+      TZ: America/Guayaquil
+    ports:
+      - "8085:8085"   # la pagina del sistema: http://IP-DEL-COMPUTADOR:8085
+
+volumes:
+  pgdata:    # la base de datos (ventas, clientes, facturas...)
+  llaves:    # la llave maestra que cifra la firma electronica y la clave del correo

@@ -53,3 +53,6 @@ build/
 # Secretos locales (nunca versionar)
 ChozaMaui/appsettings.json
 **/appsettings.Local.json
+
+### Docker: claves de esta instalacion (nunca versionar) ###
+.env

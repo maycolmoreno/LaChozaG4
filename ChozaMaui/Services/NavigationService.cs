@@ -14,6 +14,20 @@ public class NavigationService : INavigationService
     {
         _services = services;
         _session = session;
+        _session.SesionExpirada += AlVencerLaSesion;
+    }
+
+    /// <summary>El servidor ya no acepta el token: se vuelve al login y se explica por que.</summary>
+    private void AlVencerLaSesion()
+    {
+        MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            IrAlLogin();
+            await Task.Delay(400);
+            var pagina = Application.Current?.Windows.FirstOrDefault()?.Page;
+            if (pagina is not null)
+                await pagina.DisplayAlertAsync("Sesión vencida", "Ingresa de nuevo para continuar.", "Aceptar");
+        });
     }
 
     public void IrAlShellSegunRol()
